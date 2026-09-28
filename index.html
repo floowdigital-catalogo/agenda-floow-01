@@ -923,7 +923,7 @@ const PRIO={red:{label:'Urgente',color:'#f2675c'},yellow:{label:'Importante',col
 function pickPrio(p){draftPrio=(draftPrio===p)?'':p;renderPrio();}
 function renderPrio(){document.querySelectorAll('#fPrio .prio-btn').forEach(b=>b.classList.toggle('on',b.dataset.p===draftPrio));}
 function prioDot(ev){const p=ev&&ev.priority;return p&&PRIO[p]?`<span class="prio-tag" style="background:${PRIO[p].color}" title="${PRIO[p].label}"></span> `:'';}
-let fClient='', fResp='';            // calendar filters
+let fClient='', fResp='', fType='';  // calendar filters (cliente · responsável · demanda)
 const isAdmin=()=>!!(currentUser&&currentUser.isAdmin);
 const isCS=()=>!!(currentUser&&currentUser.isCS&&!currentUser.isAdmin); // Customer Success: gerencia, mas SEM Financeiro/Config/Horas
 const canManage=()=>isAdmin()||isCS(); // pode criar/editar tarefas e ver dados de toda a equipe
@@ -1169,6 +1169,7 @@ function visibleEvents(){
   if(!canManage()){return evs.filter(e=>evTemResp(e,myMember()));}
   if(fClient)evs=evs.filter(e=>e.clientId===fClient);
   if(fResp)evs=evs.filter(e=>evTemResp(e,fResp));
+  if(fType)evs=evs.filter(e=>e.type===fType);
   return evs;
 }
 function eventsOn(d){return visibleEvents().filter(e=>e.date===iso(d)).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));}
@@ -2007,6 +2008,7 @@ function renderCal(app){
     <div class="spacer"></div>
     <select class="filter" id="cFilter" onchange="fClient=this.value;render()"></select>
     <select class="filter" id="rFilter" onchange="fResp=this.value;render()"></select>
+    <select class="filter" id="tFilter" onchange="fType=this.value;render()"></select>
     <button class="btn primary" onclick="openEv(null,view==='day'?iso(cursor):null)">+ Nova</button>`
     :`<div class="spacer"></div><span class="mine-badge">★ Suas demandas</span>`;
   tb.innerHTML=`
@@ -2024,6 +2026,8 @@ function renderCal(app){
     cf.innerHTML=`<option value="">Todos os clientes</option>`+state.clients.filter(c=>c.status!=='arquivado').sort((a,b)=>a.name.localeCompare(b.name,'pt')).map(c=>`<option value="${c.id}" ${c.id===fClient?'selected':''}>${esc(c.name)}</option>`).join('');
     const rf=tb.querySelector('#rFilter');
     rf.innerHTML=`<option value="">Todos os responsáveis</option>`+state.users.map(m=>`<option value="${m.id}" ${m.id===fResp?'selected':''}>${esc(m.name)}</option>`).join('');
+    const tf=tb.querySelector('#tFilter');
+    tf.innerHTML=`<option value="">Todas as entregas</option>`+TYPES_().map(t=>`<option value="${t.id}" ${t.id===fType?'selected':''}>${t.em} ${esc(t.label)}</option>`).join('');
     const lg=document.createElement('div');lg.className='legend';
     lg.innerHTML=state.users.map(m=>`<span class="chip"><span class="dot" style="background:${m.color||'#888'}"></span>${esc(m.name)}</span>`).join('');
     app.appendChild(lg);
@@ -2195,7 +2199,7 @@ function renderList(app){
   let evs=visibleEvents().slice().sort((a,b)=>(a.date+(a.time||'00:00')).localeCompare(b.date+(b.time||'00:00')));
   const who=!canManage()?currentUser.name:(fResp?respName(fResp):'toda a equipe');
   const head=document.createElement('div');head.className='list-head';
-  head.innerHTML=`Mostrando <b>${evs.length}</b> demanda${evs.length===1?'':'s'} de <b>${esc(who)}</b>`;
+  head.innerHTML=`Mostrando <b>${evs.length}</b> demanda${evs.length===1?'':'s'} de <b>${esc(who)}</b>${fType?` · <b>${esc(typeOf(fType).label)}</b>`:''}`;
   app.appendChild(head);
   if(!evs.length){app.insertAdjacentHTML('beforeend',`<div class="empty-state">Nenhuma demanda com os filtros atuais.</div>`);return;}
   // group by date

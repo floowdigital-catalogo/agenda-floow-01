@@ -715,7 +715,14 @@
       <label class="f">Status</label>
       <select class="t" id="clStatus" onchange="toggleArchDate()"><option value="ativo">Ativo</option><option value="pausado">Pausado</option><option value="arquivado">Arquivado</option></select>
     </div>
-    <div id="clArchWrap" style="display:none"><label class="f">📅 Data de saída <span style="text-transform:none;color:var(--txt-faint)">(pra contar o churn do mês)</span></label><input class="t" type="date" id="clArch"></div>
+    <div id="clArchWrap" style="display:none">
+      <label class="f">📅 Data de saída <span style="text-transform:none;color:var(--txt-faint)">(pra contar o churn do mês)</span></label>
+      <input class="t" type="date" id="clArch">
+      <label class="f">💬 Motivo da saída</label>
+      <select class="t" id="clChurn"></select>
+      <label class="f">📝 O que aconteceu <span style="text-transform:none;color:var(--txt-faint)">(opcional)</span></label>
+      <textarea class="t" id="clChurnNote" placeholder="Conte em uma linha o que levou o cliente a sair…" style="min-height:56px;font-size:13px"></textarea>
+    </div>
     <label class="f">Gestor de Projetos</label>
     <select class="t" id="clOwner"></select>
     <label class="f">📁 Pasta no Google Drive <span style="text-transform:none;color:var(--txt-faint)">(link)</span></label>
@@ -2267,17 +2274,31 @@ function renderClientGrid(){
   grid.innerHTML=list.map(c=>{
     const nx=clientNext(c.id);const pend=clientPending(c.id);const hl=resultMeta(clientSituacao(c));
     const nxTxt=(c.status==='arquivado')
-      ?(c.archivedAt?`📅 Saiu em <b>${String(c.archivedAt).split('-').reverse().join('/')}</b>`:'📅 Saída sem data registrada')
+      ?(c.archivedAt?`📅 Saiu em <b>${String(c.archivedAt).split('-').reverse().join('/')}</b>`:'📅 Saída sem data registrada')+(churnLabel(c)?` · ${esc(churnLabel(c))}`:'')
       :(nx?`Próx.: <b>${esc(typeOf(nx.type).label)}</b> · ${parseISO(nx.date).getDate()}/${pad(parseISO(nx.date).getMonth()+1)}`:'Sem tarefas futuras');
     return `<div class="ccard" onclick="openClient('${c.id}')">
       <div class="ctop">${c.code?`<span class="ccode">#${esc(c.code)}</span>`:''}<span class="cname">${esc(c.name)}</span>${c.instagram?`<span class="ccode" style="cursor:pointer" title="Abrir @${esc(c.instagram)} no Instagram" onclick="event.stopPropagation();openClientCardIg('${c.id}')">📷</span>`:''}${c.driveUrl?`<span class="ccode" style="cursor:pointer" title="Abrir pasta do Drive" onclick="event.stopPropagation();openClientCardDrive('${c.id}')">📁</span>`:''}<span class="hbadge" style="--h:${hl.color}">${hl.em} ${hl.label}</span></div>
       <div class="cmeta"><span><span class="cdot" style="background:${respColor(c.owner)}"></span>${esc(respName(c.owner))}</span><span><b>${pend}</b> pend. · ${c.status}</span></div>
       ${(c.segment||c.instagram)?`<div class="cmeta" style="margin-top:2px">${c.segment?`<span title="Segmento">🏷️ ${esc(c.segment)}</span>`:'<span></span>'}${c.instagram?`<span title="Instagram">@${esc(c.instagram)}</span>`:''}</div>`:''}
-      <div class="cnext">${nxTxt}</div></div>`;
+      <div class="cnext"${c.churnNote?` title="${esc(c.churnNote)}"`:''}>${nxTxt}</div></div>`;
   }).join('');
   wrap.innerHTML='';if(head)wrap.insertAdjacentHTML('beforeend',head);wrap.appendChild(grid);
 }
-/* 📉 resumo de churn: quantos clientes saíram por mês */
+/* 📉 por que o cliente saiu — motivos do churn (o texto livre fica em c.churnNote) */
+const CHURN_MOTIVOS=[
+  {id:'preco',      em:'💸', label:'Preço / não cabia no orçamento'},
+  {id:'resultado',  em:'📉', label:'Sem resultado / não trouxe retorno'},
+  {id:'fechou',     em:'🏚️', label:'Fechou a empresa / parou de vender'},
+  {id:'concorrente',em:'🔁', label:'Foi para outra agência'},
+  {id:'interno',    em:'🏠', label:'Passou a fazer internamente'},
+  {id:'atendimento',em:'🤝', label:'Relacionamento / atendimento'},
+  {id:'inadimplente',em:'🚫',label:'Inadimplência'},
+  {id:'pausa',      em:'⏸️', label:'Pausa temporária (pretende voltar)'},
+  {id:'outro',      em:'❓', label:'Outro motivo'}
+];
+const churnMeta=id=>CHURN_MOTIVOS.find(m=>m.id===id)||null;
+function churnLabel(c){const m=churnMeta(c&&c.churnReason);return m?`${m.em} ${m.label}`:'';}
+/* 📉 resumo de churn: quantos clientes saíram por mês e por quê */
 function churnResumoHTML(){
   const arq=state.clients.filter(c=>c.status==='arquivado');
   const byMonth={};let semData=0;
@@ -2286,10 +2307,18 @@ function churnResumoHTML(){
   const keys=Object.keys(byMonth).sort().reverse();
   const chips=keys.map(k=>{const p=k.split('-');return `<span class="saldo-chip">${MES[Number(p[1])-1]}/${p[0]} · <b>${byMonth[k]}</b></span>`;}).join('')
     +(semData?`<span class="saldo-chip" style="opacity:.6">sem data · <b>${semData}</b></span>`:'');
+  // motivos, do mais comum pro menos
+  const byMot={};let semMot=0;
+  arq.forEach(c=>{if(churnMeta(c.churnReason))byMot[c.churnReason]=(byMot[c.churnReason]||0)+1;else semMot++;});
+  const mots=Object.keys(byMot).sort((a,b)=>byMot[b]-byMot[a])
+    .map(id=>{const m=churnMeta(id);return `<span class="saldo-chip">${m.em} ${esc(m.label)} · <b>${byMot[id]}</b></span>`;}).join('')
+    +(semMot?`<span class="saldo-chip" style="opacity:.6">sem motivo · <b>${semMot}</b></span>`:'');
   return `<div class="panel">
     <h3>📉 Clientes que saíram <span class="h3-side">${arq.length} no total</span></h3>
     <div class="empty-hint">Quantos clientes você arquivou por mês. Ajuste a data no cliente se precisar.</div>
     <div class="saldo-list" style="margin-top:10px">${chips||'<span class="empty-hint" style="margin:0">Nenhuma saída registrada ainda.</span>'}</div>
+    ${arq.length?`<div class="empty-hint" style="margin:14px 0 0">Por que saíram:</div>
+    <div class="saldo-list" style="margin-top:8px">${mots}</div>`:''}
   </div>`;
 }
 function parseClientLine(line){
@@ -2349,6 +2378,8 @@ function openClient(id){
   if($('#clSeg'))$('#clSeg').value=c.segment||'';
   $('#clStatus').value=c.status;
   if($('#clArch'))$('#clArch').value=c.archivedAt||'';
+  if($('#clChurn'))$('#clChurn').innerHTML=`<option value="">— escolha o motivo —</option>`+CHURN_MOTIVOS.map(m=>`<option value="${m.id}" ${m.id===c.churnReason?'selected':''}>${m.em} ${esc(m.label)}</option>`).join('');
+  if($('#clChurnNote'))$('#clChurnNote').value=c.churnNote||'';
   toggleArchDate();
   $('#clOwner').innerHTML=adminUsers().map(m=>`<option value="${m.id}" ${m.id===c.owner?'selected':''}>${esc(m.name)}</option>`).join('');
   $('#clDrive').value=c.driveUrl||'';
@@ -2370,13 +2401,22 @@ function renderTimeline(){
 function addTaskForClient(){const c=clientById(openClientId);closeClient();openEv(null,null,c?c.name:'');}
 function saveClient(){
   const c=clientById(openClientId);if(!c)return;
+  // arquivando agora: o motivo é obrigatório (é o que alimenta o resumo de churn)
+  if($('#clStatus').value==='arquivado'&&c.status!=='arquivado'&&!($('#clChurn')&&$('#clChurn').value)){
+    toast('Escolha o motivo da saída pra arquivar');
+    if($('#clChurn'))$('#clChurn').focus();
+    return;
+  }
   const newName=($('#clName').value||'').trim();if(newName)c.name=newName;
   c.code=($('#clCode').value||'').trim();
   c.instagram=normIg($('#clIg')?$('#clIg').value:'');
   c.segment=($('#clSeg')?$('#clSeg').value:'').trim();
   const antigo=c.status, novo=$('#clStatus').value;
-  if(novo==='arquivado')c.archivedAt=($('#clArch')&&$('#clArch').value)?$('#clArch').value:(c.archivedAt||iso(new Date())); // usa a data informada, ou mantém, ou hoje
-  else delete c.archivedAt;                                                                                                  // voltou a ativo/pausado → limpa
+  if(novo==='arquivado'){
+    c.archivedAt=($('#clArch')&&$('#clArch').value)?$('#clArch').value:(c.archivedAt||iso(new Date())); // usa a data informada, ou mantém, ou hoje
+    c.churnReason=($('#clChurn')?$('#clChurn').value:'')||'';                                          // motivo da saída
+    c.churnNote=($('#clChurnNote')?$('#clChurnNote').value:'').trim();                                 // o que aconteceu, em texto
+  }else{delete c.archivedAt;delete c.churnReason;delete c.churnNote;}                                  // voltou a ativo/pausado → limpa
   c.status=novo;c.owner=$('#clOwner').value;c.driveUrl=($('#clDrive').value||'').trim();touch(c);
   saveData();closeClient();render();toast(novo==='arquivado'&&antigo!=='arquivado'?'Cliente arquivado — saída registrada 📅':'Cliente atualizado');
 }

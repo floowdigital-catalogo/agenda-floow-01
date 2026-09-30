@@ -1221,6 +1221,7 @@ const NAV_ICONS={
   deliver:_svg('<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>'),
   otim:_svg('<polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/>'),
   resultados:_svg('<line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/>'),
+  rastreio:_svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/><line x1="12" y1="1" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="23"/><line x1="1" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="23" y2="12"/>'),
   relacao:_svg('<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8z"/>'),
   melhorias:_svg('<path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/>'),
   horas:_svg('<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>'),
@@ -1246,10 +1247,10 @@ function render(){
   const item=(t,ic,tx,badge)=>`<button class="snav${tab===t?' on':''}" onclick="setTab('${t}')"><span class="snav-ic">${NAV_ICONS[t]||ic}</span><span class="snav-tx">${tx}</span>${badge?`<span class="snav-badge">${badge}</span>`:''}</button>`;
   if(canManage()){
     const full=isAdmin(); // só admin vê Horas, Financeiro e Config
-    const allowed=full?['dash','cal','tasks','deliver','otim','resultados','relacao','horas','financeiro','clients','melhorias','config']:['dash','cal','tasks','deliver','otim','resultados','relacao','clients','melhorias'];
+    const allowed=full?['dash','cal','tasks','deliver','otim','resultados','rastreio','relacao','horas','financeiro','clients','melhorias','config']:['dash','cal','tasks','deliver','otim','resultados','rastreio','relacao','clients','melhorias'];
     if(!allowed.includes(tab))tab='dash'; // CS não cai numa aba restrita
     if(side)side.innerHTML=
-      item('dash','📊','Painel')+item('cal','📅','Calendário')+item('tasks','✅','Tarefas')+item('deliver','📦','Entregas')+item('otim','📈','Otimizações')+item('resultados','📊','Resultados')+item('relacao','🤝','Relacionamento')
+      item('dash','📊','Painel')+item('cal','📅','Calendário')+item('tasks','✅','Tarefas')+item('deliver','📦','Entregas')+item('otim','📈','Otimizações')+item('resultados','📊','Resultados')+item('rastreio','📲','Rastreio')+item('relacao','🤝','Relacionamento')
       +(full?item('horas','⏱️','Horas'):'')+(full?item('financeiro','💰','Financeiro'):'')
       +item('clients','👥','Clientes',state.clients.filter(c=>c.status!=='arquivado'&&!clientInterno(c)).length)+item('melhorias','💡','Melhorias')+(full?item('config','⚙️','Config'):'');
     if(tab==='dash')renderDash(app);
@@ -1258,6 +1259,7 @@ function render(){
     else if(tab==='deliver')renderDeliver(app);
     else if(tab==='otim')renderOpt(app);
     else if(tab==='resultados')renderResultados(app);
+    else if(tab==='rastreio')renderRastreio(app);
     else if(tab==='relacao')renderRelacao(app);
     else if(tab==='horas')renderHours(app);
     else if(tab==='financeiro')renderFinance(app);
@@ -3194,6 +3196,195 @@ function renderResultadosInner(){
         })()}<th>📋 Relatório</th><th>Obs.</th></tr></thead>
         <tbody>${body||`<tr><td colspan="12" class="empty-hint">${resSearch?'Nenhum cliente encontrado para "'+esc(resSearch)+'".':'Nenhum cliente.'}</td></tr>`}</tbody>
       </table>
+    </div>`;
+}
+
+/* ---------- 📲 Rastreio (FLOOW Rastreio: conversas e vendas vindas de anúncio) ----------
+   Os dados vêm da função rastreio-api do projeto Supabase "floow-rastreio" (separado deste).
+   A senha da FLOOW fica salva só neste navegador (localStorage), nunca no código. */
+const RAST_API='https://uqyyjokexnyrvlpaktup.supabase.co/functions/v1/rastreio-api';
+let rastPeriod='semana',rastFrom='',rastTo='',rastData=null,rastLoading=false,rastErro='',rastCli=null,rastSearch='',rastAbertas={};
+const rastGasto={}; // cache do investimento por "código|de|até"
+function rastSenha(){try{return localStorage.getItem('floow-rastreio-senha')||'';}catch(e){return '';}}
+function rastSalvarSenha(){const v=($('#rastSenhaIn')||{}).value||'';if(!v.trim())return;try{localStorage.setItem('floow-rastreio-senha',v.trim());}catch(e){}rastErro='';loadRastreio();}
+function rastSair(){try{localStorage.removeItem('floow-rastreio-senha');}catch(e){}rastData=null;renderRastreioInner();}
+async function rastCall(body){
+  const r=await fetch(RAST_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({},body,{senha:rastSenha()}))});
+  const j=await r.json().catch(()=>({}));
+  if(!j.ok){const e=new Error(j.erro||('Erro '+r.status));e.status=r.status;throw e;}
+  return j;
+}
+const rastCod=c=>{const n=parseInt(String(c==null?'':c).replace(/\D/g,''),10);return isNaN(n)?'':String(n);};
+function rastRange(){
+  const hoje=new Date();let de;
+  if(rastPeriod==='mes')de=new Date(hoje.getFullYear(),hoje.getMonth(),1);
+  else if(rastPeriod==='30d'){de=new Date(hoje);de.setDate(de.getDate()-29);}
+  else if(rastPeriod==='custom')return {de:rastFrom||iso(startOfWeek(hoje)),ate:rastTo||iso(hoje)};
+  else de=startOfWeek(hoje);
+  return {de:iso(de),ate:iso(hoje)};
+}
+function setRastPeriod(p){rastPeriod=p;if(p==='custom'&&!rastFrom){const r=rastRange();rastFrom=r.de;rastTo=r.ate;}loadRastreio();}
+function setRastCustom(){rastFrom=($('#rastFrom')||{}).value||rastFrom;rastTo=($('#rastTo')||{}).value||rastTo;loadRastreio();}
+function setRastSearch(v){rastSearch=v;renderRastreioInner();focoBusca('#rastSearch');}
+function loadRastreio(){
+  if(!rastSenha()){renderRastreioInner();return;}
+  rastLoading=true;renderRastreioInner();
+  const {de,ate}=rastRange();
+  rastCall({acao:'painel',de,ate}).then(j=>{rastData=j;rastErro='';})
+    .catch(e=>{rastErro=e.message;if(e.status===403){try{localStorage.removeItem('floow-rastreio-senha');}catch(x){}}})
+    .finally(()=>{rastLoading=false;renderRastreioInner();if(rastCli)loadRastGasto(rastCli);});
+}
+function loadRastGasto(code){
+  const {de,ate}=rastRange(),k=code+'|'+de+'|'+ate;
+  if(rastGasto[k])return;
+  rastGasto[k]={carregando:true};renderRastreioInner();
+  rastCall({acao:'gasto',code,de,ate}).then(j=>{rastGasto[k]=j;}).catch(e=>{rastGasto[k]={erro:e.message};}).finally(()=>renderRastreioInner());
+}
+function rastAbrir(code){rastCli=code;rastAbertas={};renderRastreioInner();loadRastGasto(code);window.scrollTo({top:0,behavior:'smooth'});}
+function rastFechar(){rastCli=null;renderRastreioInner();}
+function rastToggleCamp(id){rastAbertas[id]=!rastAbertas[id];renderRastreioInner();}
+async function rastCopiarLink(code,tipo){
+  try{const j=await rastCall({acao:'links',code});await navigator.clipboard.writeText(j[tipo]);
+    toast(tipo==='vendas'?'🔗 Link de vendas copiado — mande para a loja':'🔗 Link de conexão copiado');}
+  catch(e){toast('Não consegui gerar o link: '+e.message);}
+}
+/* agrega as linhas da API (loja × campanha × anúncio) por cliente */
+function rastPorCliente(){
+  const m={};
+  ((rastData&&rastData.linhas)||[]).forEach(l=>{
+    const k=rastCod(l.code);if(!k)return;
+    const o=m[k]||(m[k]={conv:0,vend:0,fat:0,pend:0,novos:0,loja:l.loja,linhas:[]});
+    o.conv+=Number(l.conversas)||0;o.vend+=Number(l.vendas)||0;o.fat+=Number(l.faturamento)||0;
+    o.pend+=Number(l.pendentes)||0;o.novos+=Number(l.novos)||0;o.linhas.push(l);
+  });
+  return m;
+}
+function rastConectadas(){const s={};((rastData&&rastData.lojas)||[]).forEach(l=>{if(l.ativo!==false)s[rastCod(l.code)]=l;});return s;}
+const rastPct=(a,b)=>b>0?(a/b*100).toFixed(1).replace('.',',')+'%':'—';
+function renderRastreio(app){app.insertAdjacentHTML('beforeend','<div id="rastWrap"></div>');if(!rastData&&!rastLoading&&rastSenha())loadRastreio();else renderRastreioInner();}
+function renderRastreioInner(){
+  const wrap=$('#rastWrap');if(!wrap)return;
+  // 1) sem senha salva neste navegador
+  if(!rastSenha()){
+    wrap.innerHTML=`<div class="panel" style="max-width:520px">
+      <h3 style="margin:0 0 6px">📲 FLOOW Rastreio</h3>
+      <p class="empty-hint" style="margin:0 0 12px">Mostra quais anúncios trouxeram conversas e vendas no WhatsApp de cada cliente. Digite a <b>senha da FLOOW</b> (a mesma da página de conexão). Ela fica salva só neste navegador.</p>
+      ${rastErro?`<p style="color:var(--danger);margin:0 0 10px">${esc(rastErro)}</p>`:''}
+      <div class="cfg-row" style="gap:8px"><input class="t" id="rastSenhaIn" type="password" autocomplete="current-password" placeholder="Senha da FLOOW" style="flex:1" onkeydown="if(event.key==='Enter')rastSalvarSenha()">
+      <button class="btn primary" onclick="rastSalvarSenha()">Entrar</button></div></div>`;
+    return;
+  }
+  const {de,ate}=rastRange();
+  const periodoTxt=`${de.split('-').reverse().join('/')} a ${ate.split('-').reverse().join('/')}`;
+  const barra=`<div class="panel">
+      <div class="cfg-row" style="gap:8px;align-items:center;flex-wrap:wrap">
+        ${rastCli?`<button class="btn ghost" onclick="rastFechar()">← Todos os clientes</button>`:`<input class="search" id="rastSearch" style="max-width:240px" placeholder="🔍 Buscar cliente…" value="${esc(rastSearch)}" oninput="setRastSearch(this.value)">`}
+        <span class="cfg-dem-lbl" style="margin:0">📅 Conversas que chegaram:</span>
+        <div class="seg">
+          <button class="${rastPeriod==='semana'?'on':''}" onclick="setRastPeriod('semana')">Semana</button>
+          <button class="${rastPeriod==='mes'?'on':''}" onclick="setRastPeriod('mes')">Mês</button>
+          <button class="${rastPeriod==='30d'?'on':''}" onclick="setRastPeriod('30d')">30 dias</button>
+          <button class="${rastPeriod==='custom'?'on':''}" onclick="setRastPeriod('custom')">Personalizado</button>
+        </div>
+        ${rastPeriod==='custom'?`<span style="display:flex;align-items:center;gap:6px">de <input class="t" type="date" id="rastFrom" value="${rastFrom}" onchange="setRastCustom()"> até <input class="t" type="date" id="rastTo" value="${rastTo}" onchange="setRastCustom()"></span>`:''}
+        <span class="empty-hint" style="margin:0">${periodoTxt}</span>
+        <div class="spacer"></div>
+        <button class="btn ghost" onclick="loadRastreio()" ${rastLoading?'disabled':''}>${rastLoading?'⏳ Carregando…':'🔄 Atualizar'}</button>
+        <button class="btn ghost" onclick="rastSair()" title="Esquecer a senha neste navegador">🔒 Sair</button>
+      </div>
+      ${rastErro?`<div style="color:var(--danger);margin-top:8px">⚠️ ${esc(rastErro)}</div>`:''}
+    </div>`;
+  if(!rastData){wrap.innerHTML=barra+`<div class="panel"><div class="empty-hint" style="padding:14px">${rastLoading?'Carregando…':'Sem dados ainda.'}</div></div>`;return;}
+  wrap.innerHTML=barra+(rastCli?rastDetalheHTML(rastCli,de,ate):rastVisaoGeralHTML());
+}
+function rastVisaoGeralHTML(){
+  const por=rastPorCliente(),con=rastConectadas();
+  const cs=state.clients.filter(c=>c.status!=='arquivado'&&(!clientInterno(c)||por[rastCod(c.code)]||con[rastCod(c.code)])).sort(byCode);
+  let tConv=0,tVend=0,tFat=0,tPend=0;Object.values(por).forEach(o=>{tConv+=o.conv;tVend+=o.vend;tFat+=o.fat;tPend+=o.pend;});
+  const nCon=cs.filter(c=>con[rastCod(c.code)]).length,nTotal=cs.filter(c=>!clientInterno(c)).length;
+  const lista=cs.filter(c=>matchCliente(c,rastSearch));
+  const linhas=lista.map(c=>{
+    const k=rastCod(c.code),o=por[k],ligado=!!con[k];
+    const top=o?(()=>{const cp={};o.linhas.forEach(l=>{const n=l.campanha_nome||'(carregando nome)';cp[n]=(cp[n]||0)+(Number(l.vendas)||0);});
+      const b=Object.entries(cp).sort((a,b)=>b[1]-a[1])[0];return b&&b[1]>0?`${esc(b[0])} <span class="empty-hint">(${b[1]})</span>`:'—';})():'—';
+    return `<tr>
+      <td class="res-cli">${c.code?`<span class="ccode">#${esc(c.code)}</span> `:''}${esc(c.name)}</td>
+      <td>${ligado?'<span class="hbadge" style="--h:#18a058">✓ conectado</span>':'<span class="empty-hint">não conectado</span>'}</td>
+      <td>${o?o.conv:'—'}</td><td><b>${o?o.vend:'—'}</b></td><td>${o?rastPct(o.vend,o.conv):'—'}</td>
+      <td>${o?fmtBRL(o.fat):'—'}</td>
+      <td>${o&&o.pend?`<span style="color:#f5b400;font-weight:600">${o.pend}</span>`:(o?'0':'—')}</td>
+      <td style="max-width:220px">${top}</td>
+      <td style="white-space:nowrap">${o?`<button class="btn ghost opt-link" onclick="rastAbrir('${k}')">📊 Detalhes</button> `:''}
+        ${ligado?`<button class="btn ghost opt-link" onclick="rastCopiarLink('${k}','vendas')" title="Link da página Vendeu desta loja">🔗 Vendeu</button>`
+          :`<button class="btn ghost opt-link" onclick="rastCopiarLink('${k}','conectar')" title="Link de conexão do WhatsApp desta loja">🔗 Conectar</button>`}</td>
+    </tr>`;}).join('');
+  return `<div class="metrics" style="margin-bottom:14px">
+      <div class="metric"><div class="mv">${tConv}</div><div class="ml">Conversas de anúncio</div></div>
+      <div class="metric"><div class="mv">${tVend}</div><div class="ml">Vendas marcadas</div></div>
+      <div class="metric"><div class="mv">${rastPct(tVend,tConv)}</div><div class="ml">Conversão</div></div>
+      <div class="metric"><div class="mv" style="color:var(--ok)">${fmtBRL(tFat)}</div><div class="ml">Faturamento dos anúncios</div></div>
+      <div class="metric"><div class="mv" style="${tPend?'color:#f5b400':''}">${tPend}</div><div class="ml">Conversas sem venda</div></div>
+      <div class="metric"><div class="mv">${nCon}<span style="font-size:14px;opacity:.6"> / ${nTotal}</span></div><div class="ml">Lojas conectadas</div></div>
+    </div>
+    <div class="panel" style="overflow-x:auto">
+      <table class="res-table">
+        <thead><tr><th>Cliente</th><th>WhatsApp</th><th>Conversas</th><th>Vendas</th><th>Conversão</th><th>Faturamento</th><th>Sem venda</th><th>Campanha que mais vendeu</th><th></th></tr></thead>
+        <tbody>${linhas||`<tr><td colspan="9" class="empty-hint">${rastSearch?'Nenhum cliente encontrado.':'Nenhum cliente.'}</td></tr>`}</tbody>
+      </table>
+      <div class="empty-hint" style="margin-top:8px">Conversas contam na data em que <b>chegaram</b>; vendas, na data da <b>venda</b> (sempre para o anúncio que trouxe a cliente, inclusive recompras). "Sem venda" = conversa de anúncio que ainda não recebeu "Pedido confirmado".</div>
+    </div>`;
+}
+function rastDetalheHTML(code,de,ate){
+  const o=rastPorCliente()[code];
+  const cli=state.clients.find(c=>rastCod(c.code)===code);
+  const nome=cli?cli.name:((o&&o.loja)||'Loja');
+  const g=rastGasto[code+'|'+de+'|'+ate]||{};
+  const gAn=g.anuncios||{},gCj=g.conjuntos||{},gCp=g.campanhas||{},temGasto=!!g.anuncios;
+  // monta a árvore Campanha → Conjunto → Anúncio (o criativo)
+  const soma=(o,l)=>{o.conv+=Number(l.conversas)||0;o.vend+=Number(l.vendas)||0;o.fat+=Number(l.faturamento)||0;};
+  const camps={};
+  ((o&&o.linhas)||[]).forEach(l=>{
+    const cid=l.campanha_id||'sem',jid=l.conjunto_id||'sem';
+    const c=camps[cid]||(camps[cid]={id:cid,nome:l.campanha_nome||'(nome ainda não carregado)',conv:0,vend:0,fat:0,conj:{}});
+    const j=c.conj[jid]||(c.conj[jid]={id:jid,nome:l.conjunto_nome||'(conjunto)',conv:0,vend:0,fat:0,ads:[]});
+    soma(c,l);soma(j,l);j.ads.push(l);
+  });
+  const ordena=(a,b)=>b.vend-a.vend||b.conv-a.conv;
+  const lista=Object.values(camps).sort(ordena);
+  const inv=v=>temGasto?(v!=null?fmtBRL(v):'R$ 0,00'):(g.carregando?'…':'—');
+  const cpv=(i,v)=>temGasto&&v>0&&i!=null?fmtBRL(i/v):'—';
+  const roas=(f,i)=>temGasto&&i>0?(f/i).toFixed(1).replace('.',',')+'x':'—';
+  const tInv=temGasto?lista.reduce((s,c)=>s+(Number(gCp[c.id])||0),0):null;
+  const cels=(x,i)=>`<td>${x.conv}</td><td><b>${x.vend}</b></td><td>${rastPct(x.vend,x.conv)}</td><td>${fmtBRL(x.fat)}</td><td>${inv(i)}</td><td>${cpv(i,x.vend)}</td><td>${roas(x.fat,i)}</td>`;
+  const linhas=lista.map(c=>{
+    const iC=temGasto?(Number(gCp[c.id])||0):null,conjs=Object.values(c.conj).sort(ordena);
+    const nAds=conjs.reduce((s,j)=>s+j.ads.length,0);
+    const filhos=rastAbertas[c.id]?conjs.map(j=>{
+      const iJ=temGasto?(Number(gCj[j.id])||0):null;
+      const ads=j.ads.map(a=>({nome:a.anuncio_nome||a.anuncio_titulo||a.anuncio_id||'anúncio',id:a.anuncio_id,conv:Number(a.conversas)||0,vend:Number(a.vendas)||0,fat:Number(a.faturamento)||0}))
+        .sort(ordena).map(a=>{const iA=temGasto?(Number(gAn[a.id])||0):null;
+          return `<tr style="background:var(--ink-2)"><td style="padding-left:44px">🎬 ${esc(a.nome)}</td>${cels(a,iA)}</tr>`;}).join('');
+      return `<tr style="background:var(--ink-2)"><td style="padding-left:22px;font-weight:600">↳ 🎯 ${esc(j.nome)}</td>${cels(j,iJ)}</tr>${ads}`;}).join(''):'';
+    return `<tr><td><a href="#" onclick="event.preventDefault();rastToggleCamp('${esc(c.id)}')" style="color:inherit;font-weight:600">${rastAbertas[c.id]?'▾':'▸'} 📣 ${esc(c.nome)}</a>
+        <span class="empty-hint">(${conjs.length} conjunto${conjs.length>1?'s':''} · ${nAds} anúncio${nAds>1?'s':''})</span></td>${cels(c,iC)}</tr>${filhos}`;}).join('');
+  return `<div class="metrics" style="margin-bottom:14px">
+      <div class="metric"><div class="mv">${o?o.conv:0}</div><div class="ml">Conversas de anúncio</div></div>
+      <div class="metric"><div class="mv">${o?o.vend:0}</div><div class="ml">Vendas${o&&o.vend?` · ${o.novos} novos`:''}</div></div>
+      <div class="metric"><div class="mv" style="color:var(--ok)">${fmtBRL(o?o.fat:0)}</div><div class="ml">Faturamento</div></div>
+      <div class="metric"><div class="mv">${tInv!=null?fmtBRL(tInv):(g.carregando?'…':'—')}</div><div class="ml">Investido nessas campanhas</div></div>
+      <div class="metric"><div class="mv">${tInv!=null&&o&&o.vend?fmtBRL(tInv/o.vend):'—'}</div><div class="ml">Custo por venda</div></div>
+    </div>
+    <div class="panel" style="overflow-x:auto">
+      <div class="cfg-row" style="align-items:center;margin-bottom:10px;gap:8px">
+        <h3 style="margin:0">${cli&&cli.code?`<span class="ccode">#${esc(cli.code)}</span> `:''}${esc(nome)}</h3>
+        <div class="spacer"></div>
+        <button class="btn ghost opt-link" onclick="rastCopiarLink('${code}','vendas')">🔗 Link Vendeu da loja</button>
+      </div>
+      <table class="res-table">
+        <thead><tr><th>📣 Campanha › 🎯 Conjunto › 🎬 Anúncio</th><th>Conversas</th><th>Vendas</th><th>Conversão</th><th>Faturamento</th><th>Investido</th><th>Custo/venda</th><th>ROAS</th></tr></thead>
+        <tbody>${linhas||'<tr><td colspan="8" class="empty-hint">Nenhuma conversa de anúncio neste período.</td></tr>'}</tbody>
+      </table>
+      <div class="empty-hint" style="margin-top:8px">${g.erro?`⚠️ Investimento: ${esc(g.erro)}`:(g.aviso?`⚠️ ${esc(g.aviso)}`:'Investido = gasto no Meta no período (inclui anúncios dessas campanhas que não trouxeram conversa).')} Clique na campanha para abrir os conjuntos e os anúncios (criativos).</div>
     </div>`;
 }
 

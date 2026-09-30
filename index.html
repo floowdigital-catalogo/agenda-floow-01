@@ -429,6 +429,28 @@
   .prio-btn .prio-dot{width:11px;height:11px;border-radius:50%}
   .prio-btn.on{border-color:var(--txt-faint);color:var(--txt);background:var(--surface-2)}
   .prio-tag{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none;vertical-align:middle}
+  /* 📲 rastreio: gráficos (cores validadas no fundo escuro: conversas #3987e5 · vendas #c98500) */
+  .rast-viz{--r-conv:#3987e5;--r-vend:#c98500;--r-track:#2c2c2d;display:grid;grid-template-columns:minmax(260px,1fr) minmax(0,2fr);gap:14px;margin-bottom:14px}
+  .rast-viz .panel{margin:0}
+  .rast-h{font-size:13px;font-weight:700;color:var(--txt-dim);margin:0 0 10px}
+  .rast-gauge{display:block;width:100%;max-width:240px;margin:4px auto 0}
+  .rast-gauge-num{text-align:center;margin-top:-46px;font-family:'Bricolage Grotesque',system-ui,sans-serif;font-size:30px;font-weight:800;color:var(--txt)}
+  .rast-gauge-lbl{text-align:center;font-size:11.5px;color:var(--txt-faint);margin:2px 0 14px}
+  .rast-funil{display:grid;gap:8px}
+  .rast-funil-row{display:grid;grid-template-columns:110px 1fr auto;align-items:center;gap:8px;font-size:12.5px;color:var(--txt-dim)}
+  .rast-funil-bar{height:14px;border-radius:4px;min-width:4px}
+  .rast-funil-row b{color:var(--txt);font-variant-numeric:tabular-nums}
+  .rast-leg{display:flex;gap:16px;font-size:12px;color:var(--txt-dim);margin:0 0 6px}
+  .rast-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+  .rast-chart{display:block;width:100%;height:auto}
+  .rast-chart text{fill:var(--txt-faint);font-size:10px;font-variant-numeric:tabular-nums}
+  .rast-chart .hit{fill:transparent;cursor:crosshair}
+  .rast-chart .hit:hover{fill:rgba(255,255,255,.04)}
+  .rast-tip{position:fixed;z-index:80;pointer-events:none;display:none;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:8px 11px;font-size:12.5px;color:var(--txt);box-shadow:var(--shadow);line-height:1.5}
+  .rast-tip i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}
+  .rast-tabela{margin-top:8px;font-size:12px;color:var(--txt-dim)}
+  .rast-tabela summary{cursor:pointer;color:var(--txt-faint)}
+  @media(max-width:900px){.rast-viz{grid-template-columns:minmax(0,1fr)}}
   /* resultados (painel geral) */
   .res-table{width:100%;border-collapse:collapse;font-size:13px}
   .res-table th,.res-table td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}

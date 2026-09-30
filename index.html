@@ -3319,10 +3319,89 @@ function renderRastreioInner(){
   if(!rastData){wrap.innerHTML=barra+`<div class="panel"><div class="empty-hint" style="padding:14px">${rastLoading?'Carregando…':'Sem dados ainda.'}</div></div>`;return;}
   wrap.innerHTML=barra+(rastCli?rastDetalheHTML(rastCli,de,ate):rastVisaoGeralHTML());
 }
+/* gráficos do Rastreio — cores validadas no fundo escuro (dataviz): conversas azul, vendas dourado */
+const RAST_COR={conv:'#3987e5',vend:'#c98500',trilho:'#2c2c2d'};
+function rastSerie(code){
+  const {de,ate}=rastRange(),m={};
+  ((rastData&&rastData.dias)||[]).forEach(d=>{
+    if(code&&rastCod(d.code)!==code)return;
+    const o=m[d.dia]||(m[d.dia]={conv:0,vend:0,fat:0,novos:0});
+    o.conv+=Number(d.conversas)||0;o.vend+=Number(d.vendas)||0;o.fat+=Number(d.faturamento)||0;o.novos+=Number(d.novos)||0;
+  });
+  const dias=[];
+  for(let d=new Date(de+'T12:00:00'),fim=new Date(ate+'T12:00:00');d<=fim;d.setDate(d.getDate()+1)){
+    const k=iso(d),o=m[k]||{conv:0,vend:0,fat:0,novos:0};
+    dias.push({rot:`${pad(d.getDate())}/${pad(d.getMonth()+1)}`,conv:o.conv,vend:o.vend,fat:o.fat,novos:o.novos});
+  }
+  if(dias.length<=62)return {itens:dias,porSemana:false};
+  const sem=[]; // período longo: agrupa por semana para as barras não virarem fios
+  for(let i=0;i<dias.length;i+=7){const g=dias.slice(i,i+7),s=(k)=>g.reduce((a,x)=>a+x[k],0);
+    sem.push({rot:g[0].rot+'–'+g[g.length-1].rot,conv:s('conv'),vend:s('vend'),fat:s('fat'),novos:s('novos')});}
+  return {itens:sem,porSemana:true};
+}
+function rastGaugeHTML(novos,conv){
+  const pct=conv>0?Math.min(100,novos/conv*100):0,arco='M18 100 A82 82 0 0 1 182 100';
+  return `<svg class="rast-gauge" viewBox="0 0 200 108" role="img" aria-label="Conversão: ${conv>0?pct.toFixed(1):'sem dados'}%">
+      <path d="${arco}" fill="none" style="stroke:${RAST_COR.trilho}" stroke-width="14" stroke-linecap="round"/>
+      ${pct>0?`<path d="${arco}" fill="none" style="stroke:${RAST_COR.vend}" stroke-width="14" stroke-linecap="round" pathLength="100" stroke-dasharray="${pct.toFixed(2)} 100"/>`:''}
+    </svg>
+    <div class="rast-gauge-num">${conv>0?pct.toFixed(1).replace('.',','):'—'}%</div>
+    <div class="rast-gauge-lbl">conversão · clientes novos ÷ conversas</div>`;
+}
+function rastFunilHTML(conv,vend,novos){
+  const rec=Math.max(0,vend-novos),max=Math.max(conv,vend,1);
+  const row=(lbl,n,cor,extra)=>`<div class="rast-funil-row"><span>${lbl}</span>
+    <div>${n>0?`<div class="rast-funil-bar" style="width:${Math.max(2,n/max*100)}%;background:${cor}"></div>`:''}</div><b>${n}${extra||''}</b></div>`;
+  return `<div class="rast-funil">${row('Conversas',conv,RAST_COR.conv)}
+    ${row('Clientes novos',novos,RAST_COR.vend,conv?` <span class="empty-hint" style="font-weight:400;margin:0">${rastPct(novos,conv)}</span>`:'')}
+    ${row('Recompras',rec,RAST_COR.vend)}</div>`;
+}
+function rastBarra(x,y,w,h){if(h<=0)return '';const r=Math.min(4,w/2,h);return `M${x},${y+h}V${y+r}Q${x},${y} ${x+r},${y}H${x+w-r}Q${x+w},${y} ${x+w},${y+r}V${y+h}Z`;}
+function rastBarrasHTML(serie){
+  const it=serie.itens,n=it.length;if(!n)return '';
+  window._rastSerie=it;
+  const W=640,H=190,pl=32,pr=6,pt=8,pb=22,cw=W-pl-pr,ch=H-pt-pb;
+  const max=Math.max(1,...it.map(d=>Math.max(d.conv,d.vend)));
+  const bruto=max/4,mag=Math.pow(10,Math.floor(Math.log10(bruto)));
+  const passo=Math.max(1,[1,2,5,10].find(k=>k*mag>=bruto)*mag),topo=passo*Math.ceil(max/passo);
+  const y=v=>pt+ch-(v/topo)*ch,gw=cw/n,bw=Math.max(2,Math.min(18,(gw-6)/2));
+  let g='';
+  for(let v=0;v<=topo;v+=passo)g+=`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="${v?'#232323':'#383835'}" stroke-width="1"/><text x="${pl-6}" y="${y(v)+3}" text-anchor="end">${v}</text>`;
+  const cada=Math.ceil(n/8);
+  it.forEach((d,i)=>{
+    const cx=pl+i*gw+gw/2,x1=cx-bw-1,x2=cx+1;
+    g+=`<path d="${rastBarra(x1,y(d.conv),bw,pt+ch-y(d.conv))}" fill="${RAST_COR.conv}"/><path d="${rastBarra(x2,y(d.vend),bw,pt+ch-y(d.vend))}" fill="${RAST_COR.vend}"/>`;
+    if(i%cada===0)g+=`<text x="${cx}" y="${H-6}" text-anchor="middle">${serie.porSemana?d.rot.split('–')[0]:d.rot}</text>`;
+    g+=`<rect class="hit" x="${pl+i*gw}" y="${pt}" width="${gw}" height="${ch}" onmousemove="rastTip(event,${i})" onmouseleave="rastTipHide()"/>`;
+  });
+  const tab=it.filter(d=>d.conv||d.vend).map(d=>`<tr><td>${d.rot}</td><td>${d.conv}</td><td>${d.vend}</td><td>${fmtBRL(d.fat)}</td></tr>`).join('');
+  return `<svg class="rast-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Conversas e vendas por ${serie.porSemana?'semana':'dia'}">${g}</svg>
+    <details class="rast-tabela"><summary>Ver em tabela</summary>
+      <table class="res-table" style="margin-top:6px"><thead><tr><th>${serie.porSemana?'Semana':'Dia'}</th><th>Conversas</th><th>Vendas</th><th>Faturamento</th></tr></thead>
+      <tbody>${tab||'<tr><td colspan="4" class="empty-hint">Nenhum movimento no período.</td></tr>'}</tbody></table></details>`;
+}
+function rastTip(ev,i){
+  const d=(window._rastSerie||[])[i];if(!d)return;
+  let t=$('#rastTip');if(!t){t=document.createElement('div');t.id='rastTip';t.className='rast-tip';document.body.appendChild(t);}
+  t.innerHTML=`<b>${d.rot}</b><br><i style="background:${RAST_COR.conv}"></i>${d.conv} conversa${d.conv===1?'':'s'}<br><i style="background:${RAST_COR.vend}"></i>${d.vend} venda${d.vend===1?'':'s'}${d.fat?` · ${fmtBRL(d.fat)}`:''}`;
+  t.style.display='block';
+  t.style.left=Math.min(ev.clientX+14,window.innerWidth-t.offsetWidth-8)+'px';
+  t.style.top=(ev.clientY+14)+'px';
+}
+function rastTipHide(){const t=$('#rastTip');if(t)t.style.display='none';}
+function rastVizHTML(code,tot){
+  const s=rastSerie(code);
+  return `<div class="rast-viz">
+      <div class="panel"><div class="rast-h">🎯 Conversão</div>${rastGaugeHTML(tot.novos,tot.conv)}${rastFunilHTML(tot.conv,tot.vend,tot.novos)}</div>
+      <div class="panel"><div class="rast-h">📅 Conversas e vendas por ${s.porSemana?'semana':'dia'}</div>
+        <div class="rast-leg"><span><i style="background:${RAST_COR.conv}"></i>Conversas de anúncio</span><span><i style="background:${RAST_COR.vend}"></i>Vendas</span></div>
+        ${rastBarrasHTML(s)}</div>
+    </div>`;
+}
 function rastVisaoGeralHTML(){
   const por=rastPorCliente(),con=rastConectadas();
   const cs=state.clients.filter(c=>c.status!=='arquivado'&&(!clientInterno(c)||por[rastCod(c.code)]||con[rastCod(c.code)])).sort(byCode);
-  let tConv=0,tVend=0,tFat=0,tPend=0;Object.values(por).forEach(o=>{tConv+=o.conv;tVend+=o.vend;tFat+=o.fat;tPend+=o.pend;});
+  let tConv=0,tVend=0,tFat=0,tPend=0,tNovos=0;Object.values(por).forEach(o=>{tConv+=o.conv;tVend+=o.vend;tFat+=o.fat;tPend+=o.pend;tNovos+=o.novos;});
   const nCon=cs.filter(c=>con[rastCod(c.code)]).length,nTotal=cs.filter(c=>!clientInterno(c)).length;
   const lista=cs.filter(c=>matchCliente(c,rastSearch));
   const linhas=lista.map(c=>{
@@ -3332,7 +3411,7 @@ function rastVisaoGeralHTML(){
     return `<tr>
       <td class="res-cli">${c.code?`<span class="ccode">#${esc(c.code)}</span> `:''}${esc(c.name)}</td>
       <td>${ligado?'<span class="hbadge" style="--h:#18a058">✓ conectado</span>':'<span class="empty-hint">não conectado</span>'}</td>
-      <td>${o?o.conv:'—'}</td><td><b>${o?o.vend:'—'}</b></td><td>${o?rastPct(o.vend,o.conv):'—'}</td>
+      <td>${o?o.conv:'—'}</td><td><b>${o?o.vend:'—'}</b></td><td>${o?rastPct(o.novos,o.conv):'—'}</td>
       <td>${o?fmtBRL(o.fat):'—'}</td>
       <td>${o&&o.pend?`<span style="color:#f5b400;font-weight:600">${o.pend}</span>`:(o?'0':'—')}</td>
       <td style="max-width:220px">${top}</td>
@@ -3343,11 +3422,12 @@ function rastVisaoGeralHTML(){
   return `<div class="metrics" style="margin-bottom:14px">
       <div class="metric"><div class="mv">${tConv}</div><div class="ml">Conversas de anúncio</div></div>
       <div class="metric"><div class="mv">${tVend}</div><div class="ml">Vendas marcadas</div></div>
-      <div class="metric"><div class="mv">${rastPct(tVend,tConv)}</div><div class="ml">Conversão</div></div>
+      <div class="metric"><div class="mv">${tVend?fmtBRL(tFat/tVend):'—'}</div><div class="ml">Ticket médio</div></div>
       <div class="metric"><div class="mv" style="color:var(--ok)">${fmtBRL(tFat)}</div><div class="ml">Faturamento dos anúncios</div></div>
       <div class="metric"><div class="mv" style="${tPend?'color:#f5b400':''}">${tPend}</div><div class="ml">Conversas sem venda</div></div>
       <div class="metric"><div class="mv">${nCon}<span style="font-size:14px;opacity:.6"> / ${nTotal}</span></div><div class="ml">Lojas conectadas</div></div>
     </div>
+    ${rastVizHTML(null,{conv:tConv,vend:tVend,novos:tNovos})}
     <div class="panel" style="overflow-x:auto">
       <table class="res-table">
         <thead><tr><th>Cliente</th><th>WhatsApp</th><th>Conversas</th><th>Vendas</th><th>Conversão</th><th>Faturamento</th><th>Sem venda</th><th>Campanha que mais vendeu</th><th></th></tr></thead>
@@ -3363,12 +3443,12 @@ function rastDetalheHTML(code,de,ate){
   const g=rastGasto[code+'|'+de+'|'+ate]||{};
   const gAn=g.anuncios||{},gCj=g.conjuntos||{},gCp=g.campanhas||{},temGasto=!!g.anuncios;
   // monta a árvore Campanha → Conjunto → Anúncio (o criativo)
-  const soma=(o,l)=>{o.conv+=Number(l.conversas)||0;o.vend+=Number(l.vendas)||0;o.fat+=Number(l.faturamento)||0;};
+  const soma=(o,l)=>{o.conv+=Number(l.conversas)||0;o.vend+=Number(l.vendas)||0;o.fat+=Number(l.faturamento)||0;o.novos+=Number(l.novos)||0;};
   const camps={};
   ((o&&o.linhas)||[]).forEach(l=>{
     const cid=l.campanha_id||'sem',jid=l.conjunto_id||'sem';
-    const c=camps[cid]||(camps[cid]={id:cid,nome:l.campanha_nome||'(nome ainda não carregado)',conv:0,vend:0,fat:0,conj:{}});
-    const j=c.conj[jid]||(c.conj[jid]={id:jid,nome:l.conjunto_nome||'(conjunto)',conv:0,vend:0,fat:0,ads:[]});
+    const c=camps[cid]||(camps[cid]={id:cid,nome:l.campanha_nome||'(nome ainda não carregado)',conv:0,vend:0,fat:0,novos:0,conj:{}});
+    const j=c.conj[jid]||(c.conj[jid]={id:jid,nome:l.conjunto_nome||'(conjunto)',conv:0,vend:0,fat:0,novos:0,ads:[]});
     soma(c,l);soma(j,l);j.ads.push(l);
   });
   const ordena=(a,b)=>b.vend-a.vend||b.conv-a.conv;
@@ -3377,13 +3457,13 @@ function rastDetalheHTML(code,de,ate){
   const cpv=(i,v)=>temGasto&&v>0&&i!=null?fmtBRL(i/v):'—';
   const roas=(f,i)=>temGasto&&i>0?(f/i).toFixed(1).replace('.',',')+'x':'—';
   const tInv=temGasto?lista.reduce((s,c)=>s+(Number(gCp[c.id])||0),0):null;
-  const cels=(x,i)=>`<td>${x.conv}</td><td><b>${x.vend}</b></td><td>${rastPct(x.vend,x.conv)}</td><td>${fmtBRL(x.fat)}</td><td>${inv(i)}</td><td>${cpv(i,x.vend)}</td><td>${roas(x.fat,i)}</td>`;
+  const cels=(x,i)=>`<td>${x.conv}</td><td><b>${x.vend}</b></td><td>${rastPct(x.novos,x.conv)}</td><td>${fmtBRL(x.fat)}</td><td>${inv(i)}</td><td>${cpv(i,x.vend)}</td><td>${roas(x.fat,i)}</td>`;
   const linhas=lista.map(c=>{
     const iC=temGasto?(Number(gCp[c.id])||0):null,conjs=Object.values(c.conj).sort(ordena);
     const nAds=conjs.reduce((s,j)=>s+j.ads.length,0);
     const filhos=rastAbertas[c.id]?conjs.map(j=>{
       const iJ=temGasto?(Number(gCj[j.id])||0):null;
-      const ads=j.ads.map(a=>({nome:a.anuncio_nome||a.anuncio_titulo||a.anuncio_id||'anúncio',id:a.anuncio_id,conv:Number(a.conversas)||0,vend:Number(a.vendas)||0,fat:Number(a.faturamento)||0}))
+      const ads=j.ads.map(a=>({nome:a.anuncio_nome||a.anuncio_titulo||a.anuncio_id||'anúncio',id:a.anuncio_id,conv:Number(a.conversas)||0,vend:Number(a.vendas)||0,fat:Number(a.faturamento)||0,novos:Number(a.novos)||0}))
         .sort(ordena).map(a=>{const iA=temGasto?(Number(gAn[a.id])||0):null;
           return `<tr style="background:var(--ink-2)"><td style="padding-left:44px">🎬 ${esc(a.nome)}</td>${cels(a,iA)}</tr>`;}).join('');
       return `<tr style="background:var(--ink-2)"><td style="padding-left:22px;font-weight:600">↳ 🎯 ${esc(j.nome)}</td>${cels(j,iJ)}</tr>${ads}`;}).join(''):'';
@@ -3396,6 +3476,7 @@ function rastDetalheHTML(code,de,ate){
       <div class="metric"><div class="mv">${tInv!=null?fmtBRL(tInv):(g.carregando?'…':'—')}</div><div class="ml">Investido nessas campanhas</div></div>
       <div class="metric"><div class="mv">${tInv!=null&&o&&o.vend?fmtBRL(tInv/o.vend):'—'}</div><div class="ml">Custo por venda</div></div>
     </div>
+    ${rastVizHTML(code,{conv:o?o.conv:0,vend:o?o.vend:0,novos:o?o.novos:0})}
     <div class="panel" style="overflow-x:auto">
       <div class="cfg-row" style="align-items:center;margin-bottom:10px;gap:8px">
         <h3 style="margin:0">${cli&&cli.code?`<span class="ccode">#${esc(cli.code)}</span> `:''}${esc(nome)}</h3>

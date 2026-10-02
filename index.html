@@ -472,6 +472,29 @@
   .rast-heat-leg{display:flex;align-items:center;gap:4px;font-size:11.5px;color:var(--txt-faint);margin-top:10px;flex-wrap:wrap}
   .rast-heat-leg i{display:inline-block;width:16px;height:10px;border-radius:2px}
   .rast-heat-leg b{color:var(--txt-dim)}
+  .rast-guias{display:flex;gap:4px;margin-top:14px;border-bottom:1px solid var(--line-soft)}
+  .rast-guia{background:none;border:0;color:var(--txt-dim);font:inherit;font-weight:700;font-size:14px;padding:10px 14px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+  .rast-guia:hover{color:var(--txt)}
+  .rast-guia.on{color:var(--txt);border-bottom-color:var(--brand)}
+  .rast-resumo{border-color:color-mix(in srgb,var(--brand) 35%,transparent);background:color-mix(in srgb,var(--brand) 6%,var(--ink-2))}
+  .rast-resumo p{margin:4px 0 0;font-size:16px;line-height:1.55;color:var(--txt)}
+  .rast-resumo b{color:var(--brand)}
+  .rast-resumo-sub{display:block;margin-top:6px;font-size:13.5px;color:var(--txt-dim)}
+  .rast-qc td.c,.rast-qc th.c{text-align:center}
+  .rast-cel{display:inline-block;min-width:96px;border-radius:8px;padding:5px 8px;line-height:1.25}
+  .rast-cel small{display:block;color:var(--txt-dim);font-size:11px;font-weight:400}
+  .rast-cel.melhor{outline:2px solid var(--brand);background:color-mix(in srgb,var(--brand) 12%,transparent)}
+  .rast-cel.pior{background:color-mix(in srgb,var(--danger) 14%,transparent)}
+  .rast-barra{display:grid;grid-template-columns:120px minmax(0,1fr) auto;align-items:center;gap:10px;margin:7px 0;font-size:13px}
+  .rast-barra span{color:var(--txt-dim)}
+  .rast-barra i{display:block;height:12px;border-radius:4px;background:#c98500}
+  .rast-barra b{font-variant-numeric:tabular-nums;white-space:nowrap}
+  .rast-rec{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line-soft)}
+  .rast-rec:first-of-type{border-top:0}
+  .rast-rec i{font-style:normal;font-size:17px}
+  .rast-rec b{color:var(--txt);font-size:13.5px}
+  .rast-rec small{display:block;color:var(--txt-faint);font-size:12px;margin-top:2px}
+  .rast-pend{border:1px dashed var(--line);border-radius:10px;padding:9px 12px;color:var(--txt-faint);font-size:12px;margin:0 0 10px}
   @media(max-width:900px){.rast-viz,.rast-duo{grid-template-columns:minmax(0,1fr)}}
   /* resultados (painel geral) */
   .res-table{width:100%;border-collapse:collapse;font-size:13px}
@@ -3249,7 +3272,10 @@ function renderResultadosInner(){
 const RAST_API='https://uqyyjokexnyrvlpaktup.supabase.co/functions/v1/rastreio-api';
 let rastPeriod='semana',rastFrom='',rastTo='',rastData=null,rastDataAnt=null,rastLoading=false,rastErro='',rastCli=null,rastSearch='',rastAbertas={};
 const rastGasto={}; // cache do investimento por "código|de|até"
-const rastDet={};   // cache de tempo até a venda + mapa dia×horário por "código|de|até"
+const rastDet={};   // cache de tempo até a venda + mapa dia×horário + DDD por "código|de|até"
+const rastQC={};    // cache "Quem compra" (Meta: criativo × posicionamento, idade × gênero) por "código|de|até"
+let rastGuia='geral'; // guia aberta no painel do cliente: geral | compra | camp
+function setRastGuia(g){rastGuia=g;rastTipHide();renderRastreioInner();}
 function rastSenha(){try{return localStorage.getItem('floow-rastreio-senha')||'';}catch(e){return '';}}
 function rastSalvarSenha(){const v=($('#rastSenhaIn')||{}).value||'';if(!v.trim())return;try{localStorage.setItem('floow-rastreio-senha',v.trim());}catch(e){}rastErro='';loadRastreio();}
 function rastSair(){try{localStorage.removeItem('floow-rastreio-senha');}catch(e){}rastData=null;renderRastreioInner();}
@@ -3298,6 +3324,7 @@ function loadRastGasto(code){
   rastCarregar(rastGasto,'gasto',code,r);
   rastCarregar(rastGasto,'gasto',code,rastRangeAnt());
   rastCarregar(rastDet,'loja_detalhe',code,r);
+  rastCarregar(rastQC,'quem_compra',code,r);
   renderRastreioInner();
 }
 function rastAbrir(code){rastCli=code;rastAbertas={};rastTipHide();loadRastGasto(code);window.scrollTo({top:0,behavior:'smooth'});}
@@ -3598,15 +3625,30 @@ function rastDetalheHTML(code,de,ate){
   const tile=(valor,rotulo,delta,cor)=>`<div class="metric"><div class="mv"${cor?` style="color:${cor}"`:''}>${valor}</div><div class="ml">${rotulo}</div>${delta||''}</div>`;
   const tempoTxt=det&&!det.carregando&&!det.erro?rastHoras(det.tempo_horas_mediana):'…';
 
-  return `<div class="panel">
+  const qc=rastQC[code+'|'+de+'|'+ate];
+  const guia=(id,rot)=>`<button class="rast-guia${rastGuia===id?' on':''}" onclick="setRastGuia('${id}')">${rot}</button>`;
+  const cabecalho=`<div class="panel">
       <div class="cfg-row" style="align-items:center;gap:10px;flex-wrap:wrap">
         <h2 style="margin:0;font-size:22px">${cli&&cli.code?`<span class="ccode">#${esc(cli.code)}</span> `:''}${esc(nome)}</h2>
         ${ligado?'<span class="hbadge" style="--h:#18a058">✓ WhatsApp conectado</span>':'<span class="empty-hint" style="margin:0">WhatsApp não conectado</span>'}
         <div class="spacer"></div>
-        ${temAnt?`<span class="empty-hint" style="margin:0">▲▼ comparado a ${ant.de.split('-').reverse().slice(0,2).join('/')} – ${ant.ate.split('-').reverse().slice(0,2).join('/')}</span>`:''}
+        ${temAnt&&rastGuia==='geral'?`<span class="empty-hint" style="margin:0">▲▼ comparado a ${ant.de.split('-').reverse().slice(0,2).join('/')} – ${ant.ate.split('-').reverse().slice(0,2).join('/')}</span>`:''}
       </div>
-    </div>
-    <div class="metrics" style="margin-bottom:14px">
+      <div class="rast-guias">${guia('geral','Visão geral')}${guia('compra','Quem compra')}${guia('camp','Campanhas')}</div>
+    </div>`;
+
+  if(rastGuia==='compra')return cabecalho+rastQuemCompraHTML(code,o,g,det,qc);
+
+  if(rastGuia==='camp')return cabecalho+`<div class="panel" style="overflow-x:auto">
+      <div class="rast-h">📣 Campanhas › 🎯 Conjuntos › 🎬 Anúncios</div>
+      <table class="res-table">
+        <thead><tr><th>Campanha / conjunto / anúncio</th><th>Conversas</th><th>Vendas</th><th>Conversão</th><th>Faturamento</th><th>Investido</th><th>Custo/venda</th><th>ROAS</th></tr></thead>
+        <tbody>${linhas||'<tr><td colspan="8" class="empty-hint">Nenhuma conversa de anúncio neste período.</td></tr>'}</tbody>
+      </table>
+      <div class="empty-hint" style="margin-top:8px">${g.erro?`⚠️ Investimento: ${esc(g.erro)}`:(g.aviso?`⚠️ ${esc(g.aviso)}`:'Investido = gasto no Meta no período (inclui anúncios dessas campanhas que não trouxeram conversa).')} Clique na campanha para abrir os conjuntos e os anúncios (criativos).</div>
+    </div>`;
+
+  return cabecalho+`<div class="metrics" style="margin-bottom:14px">
       ${tile(x.conv,'Conversas de anúncio',d(x.conv,oa.conv))}
       ${tile(x.vend,`Vendas${x.vend?` · ${x.novos} novos`:''}`,d(x.vend,oa.vend))}
       ${tile(fmtBRL(x.fat),'Faturamento',d(x.fat,oa.fat),'var(--ok)')}
@@ -3617,15 +3659,110 @@ function rastDetalheHTML(code,de,ate){
       ${tile(tempoTxt,'Tempo até a 1ª compra',det&&det.n_tempo?`<div class="rast-delta flat">mediana de ${det.n_tempo} cliente${det.n_tempo===1?'':'s'}</div>`:'')}
     </div>
     ${rastVizHTML(code,{conv:x.conv,vend:x.vend,novos:x.novos})}
-    ${rastCartoesHTML(o,g)}
-    <div class="panel" style="margin-bottom:14px"><div class="rast-h">🕒 Melhor dia e horário</div>${rastMapaHTML(det)}</div>
-    <div class="panel" style="overflow-x:auto">
-      <div class="rast-h">📣 Campanhas › 🎯 Conjuntos › 🎬 Anúncios</div>
-      <table class="res-table">
-        <thead><tr><th>Campanha / conjunto / anúncio</th><th>Conversas</th><th>Vendas</th><th>Conversão</th><th>Faturamento</th><th>Investido</th><th>Custo/venda</th><th>ROAS</th></tr></thead>
-        <tbody>${linhas||'<tr><td colspan="8" class="empty-hint">Nenhuma conversa de anúncio neste período.</td></tr>'}</tbody>
-      </table>
-      <div class="empty-hint" style="margin-top:8px">${g.erro?`⚠️ Investimento: ${esc(g.erro)}`:(g.aviso?`⚠️ ${esc(g.aviso)}`:'Investido = gasto no Meta no período (inclui anúncios dessas campanhas que não trouxeram conversa).')} Clique na campanha para abrir os conjuntos e os anúncios (criativos).</div>
+    ${rastCartoesHTML(o,g)}`;
+}
+
+/* ===== guia "Quem compra" ===== */
+const RAST_DDD_UF={11:'SP',12:'SP',13:'SP',14:'SP',15:'SP',16:'SP',17:'SP',18:'SP',19:'SP',21:'RJ',22:'RJ',24:'RJ',27:'ES',28:'ES',
+  31:'MG',32:'MG',33:'MG',34:'MG',35:'MG',37:'MG',38:'MG',41:'PR',42:'PR',43:'PR',44:'PR',45:'PR',46:'PR',47:'SC',48:'SC',49:'SC',
+  51:'RS',53:'RS',54:'RS',55:'RS',61:'DF',62:'GO',64:'GO',63:'TO',65:'MT',66:'MT',67:'MS',68:'AC',69:'RO',71:'BA',73:'BA',74:'BA',75:'BA',77:'BA',
+  79:'SE',81:'PE',87:'PE',82:'AL',83:'PB',84:'RN',85:'CE',88:'CE',86:'PI',89:'PI',91:'PA',93:'PA',94:'PA',92:'AM',97:'AM',95:'RR',96:'AP',98:'MA',99:'MA'};
+const RAST_POS=['Stories','Feed','Reels','Outros'];
+/* agrupa os posicionamentos do Meta em 4 colunas */
+function rastPosGrupo(pos){const s=String(pos||'').toLowerCase();
+  if(s.includes('stor'))return 'Stories';if(s.includes('reels'))return 'Reels';
+  if(s.includes('feed')||s.includes('explore')||s.includes('marketplace')||s.includes('search'))return 'Feed';return 'Outros';}
+const RAST_DIAS_SEM=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+function rastQuemCompraHTML(code,o,g,det,qc){
+  const carregando='<div class="empty-hint">Carregando…</div>';
+  // modo: compras (quando o Meta já recebe as vendas) ou conversas (até lá)
+  const pos=(qc&&qc.posicoes)||[],perf=(qc&&qc.perfil)||[];
+  const comCompras=pos.some(p=>Number(p.compras)>0)||perf.some(p=>Number(p.compras)>0);
+  const un=comCompras?'compra':'conversa',campo=comCompras?'compras':'conversas';
+  const n=v=>Number(v)||0,plural=(k,s)=>`${k} ${s}${k===1?'':'s'}`;
+  const avisoMeta=comCompras?'':'<div class="rast-pend">Até as vendas serem enviadas ao Meta (fase 3), este bloco mostra <b>conversas</b>. Depois, troca sozinho para <b>compras</b>.</div>';
+
+  // ---- criativo × posicionamento
+  let tabela='';const ads={};
+  pos.forEach(p=>{const a=ads[p.ad_id]||(ads[p.ad_id]={nome:p.ad_name||p.ad_id,cel:{},tot:{q:0,g:0}});
+    const k=rastPosGrupo(p.posicao),c=a.cel[k]||(a.cel[k]={q:0,g:0});c.q+=n(p[campo]);c.g+=n(p.gasto);a.tot.q+=n(p[campo]);a.tot.g+=n(p.gasto);});
+  const lista=Object.values(ads).filter(a=>a.tot.q>0).sort((a,b)=>b.tot.q-a.tot.q).slice(0,8);
+  const colunas=RAST_POS.filter(k=>lista.some(a=>a.cel[k]&&a.cel[k].q>0));
+  const celulas=[];lista.forEach(a=>colunas.forEach(k=>{const c=a.cel[k];if(c&&c.q>0&&c.g>0)celulas.push({a,k,custo:c.g/c.q});}));
+  const melhor=celulas.length>1?celulas.reduce((m,c)=>c.custo<m.custo?c:m):null;
+  const pior=celulas.length>1?celulas.reduce((m,c)=>c.custo>m.custo?c:m):null;
+  if(!qc||qc.carregando)tabela=carregando;
+  else if(qc.erro)tabela=`<div class="empty-hint">⚠️ ${esc(qc.erro)}</div>`;
+  else if(!lista.length)tabela='<div class="empty-hint">Ainda não há resultado de anúncio neste período.</div>';
+  else tabela=`<div style="overflow-x:auto"><table class="res-table rast-qc">
+      <thead><tr><th>Criativo</th>${colunas.map(k=>`<th class="c">${k}</th>`).join('')}<th class="c">Total</th></tr></thead>
+      <tbody>${lista.map(a=>`<tr><td>🎬 ${esc(a.nome)}</td>${colunas.map(k=>{const c=a.cel[k];
+        if(!c||!c.q)return '<td class="c"><span class="empty-hint">—</span></td>';
+        const cls=melhor&&melhor.a===a&&melhor.k===k?' melhor':(pior&&pior.a===a&&pior.k===k?' pior':'');
+        return `<td class="c"><span class="rast-cel${cls}"><b>${plural(c.q,un)}</b><small>${c.g>0?fmtBRL(c.g/c.q)+(c.q>1?' cada':''):'sem gasto'}</small></span></td>`;}).join('')}
+        <td class="c"><b>${a.tot.q}</b>${a.tot.g>0?` · ${fmtBRL(a.tot.g/a.tot.q)}`:''}</td></tr>`).join('')}</tbody></table></div>
+      <div class="empty-hint" style="margin-top:6px">Contorno amarelo = ${un} mais barata; fundo vermelho = mais cara. Custo = investimento do Meta ÷ ${un}s.</div>`;
+
+  // ---- onde moram (DDD) — dados nossos, exatos
+  const ddd=((det&&det.ddd)||[]).map(r=>({ddd:r.ddd,uf:RAST_DDD_UF[r.ddd]||'?',q:n(r.compradores),c:n(r.conversas),f:n(r.faturamento)}));
+  const dddUsa=ddd.some(r=>r.q>0)?'q':'c';
+  const dddLista=ddd.filter(r=>r[dddUsa]>0).sort((a,b)=>b[dddUsa]-a[dddUsa]);
+  const dddMax=dddLista.length?dddLista[0][dddUsa]:1,dddTot=dddLista.reduce((s,r)=>s+r[dddUsa],0);
+  const barras=(itens,max,rot)=>itens.map(r=>`<div class="rast-barra"><span>${rot(r)}</span><div><i style="width:${Math.max(3,r.v/max*100)}%"></i></div><b>${r.txt}</b></div>`).join('');
+  const regiao=!det||det.carregando?carregando:(!dddLista.length?'<div class="empty-hint">Ainda não há conversas de anúncio neste período.</div>'
+    :barras(dddLista.slice(0,6).map(r=>({...r,v:r[dddUsa],txt:dddUsa==='q'?plural(r.q,'comprador'):plural(r.c,'conversa')})),dddMax,r=>`${r.uf} · DDD ${esc(r.ddd)}`)
+      +(dddUsa==='c'?'<div class="empty-hint" style="margin-top:6px">Ainda sem compradores no período — mostrando conversas.</div>':''));
+
+  // ---- perfil (idade × gênero) — Meta
+  const idades={},gen={female:0,male:0};
+  perf.forEach(p=>{idades[p.idade]=(idades[p.idade]||0)+n(p[campo]);if(gen[p.genero]!=null)gen[p.genero]+=n(p[campo]);});
+  const idLista=Object.entries(idades).filter(([,v])=>v>0).sort((a,b)=>a[0].localeCompare(b[0])).map(([k,v])=>({k,v,txt:plural(v,un)}));
+  const idMax=Math.max(1,...idLista.map(r=>r.v));
+  const perfil=!qc||qc.carregando?carregando:(!idLista.length?'<div class="empty-hint">Ainda não há resultado de anúncio neste período.</div>'
+    :barras(idLista,idMax,r=>`${esc(r.k)} anos`)+`<div class="empty-hint" style="margin-top:6px">Mulheres: ${plural(gen.female,un)} · Homens: ${plural(gen.male,un)}</div>`);
+
+  // ---- resumo em uma frase + recomendações
+  const ad=rastAnuncios(o,g).filter(a=>a.vend>0).sort((a,b)=>b.vend-a.vend)[0];
+  const posTop=(()=>{const t={};lista.forEach(a=>RAST_POS.forEach(k=>{if(a.cel[k])t[k]=(t[k]||0)+a.cel[k].q;}));return Object.entries(t).sort((a,b)=>b[1]-a[1])[0];})();
+  const dddTop=dddLista[0],idTop=idLista.slice().sort((a,b)=>b.v-a.v)[0];
+  const heat=((det&&det.heat)||[]).filter(h=>n(h.vendas)>0).sort((a,b)=>n(b.vendas)-n(a.vendas))[0];
+  // frase 1 = só fatos de COMPRADOR (dados nossos e, com as vendas no Meta, posicionamento/idade);
+  // frase 2 = o que o Meta diz das CONVERSAS, enquanto as vendas ainda não vão para ele
+  const junta=ps=>ps.length>1?ps.slice(0,-1).join(', ')+' e '+ps.at(-1):ps[0];
+  const fCompra=[],fConversa=[];
+  if(ad)fCompra.push(`chega pelo criativo <b>“${esc(ad.nome)}”</b>`);
+  if(posTop)(comCompras?fCompra:fConversa).push(comCompras?`no <b>${posTop[0]}</b>`:`do <b>${posTop[0]}</b>`);
+  if(dddTop&&dddUsa==='q')fCompra.push(`é de <b>${dddTop.uf} (DDD ${esc(dddTop.ddd)})</b>`);
+  if(idTop)(comCompras?fCompra:fConversa).push(comCompras?`tem <b>${esc(idTop.k)} anos</b>`:`de quem tem <b>${esc(idTop.k)} anos</b>`);
+  if(heat)fCompra.push(`chama na <b>${RAST_DIAS_SEM.at(n(heat.dow))}, ${n(heat.bloco)*3}h–${n(heat.bloco)*3+3}h</b>`);
+  const frases=[];
+  if(fCompra.length)frases.push(`Quem compra ${junta(fCompra)}.`);
+  if(fConversa.length)frases.push(`<span class="rast-resumo-sub">As conversas vêm mais ${junta(fConversa)}${comCompras?'':' — vira dado de comprador quando as vendas forem enviadas ao Meta'}.</span>`);
+  const resumo=frases.length?`<div class="panel rast-resumo"><div class="rast-h">⭐ Quem compra, em uma frase</div><p>${frases.join(' ')}</p></div>`:'';
+
+  const recs=[];
+  if(melhor){const linhaPior=RAST_POS.map(k=>melhor.a.cel[k]&&melhor.a.cel[k].q&&melhor.a.cel[k].g?{k,c:melhor.a.cel[k].g/melhor.a.cel[k].q}:null).filter(Boolean).sort((a,b)=>b.c-a.c)[0];
+    if(linhaPior&&linhaPior.k!==melhor.k&&linhaPior.c>=melhor.custo*1.5)
+      recs.push(['📈',`Concentrar “${esc(melhor.a.nome)}” no ${melhor.k}.`,`${fmtBRL(melhor.custo)} por ${un} lá, contra ${fmtBRL(linhaPior.c)} no ${linhaPior.k}.`]);}
+  if(pior&&melhor&&pior.custo>=melhor.custo*2)
+    recs.push(['✂️',`Rever “${esc(pior.a.nome)}” no ${pior.k}.`,`${fmtBRL(pior.custo)} por ${un} — a combinação mais cara do período.`]);
+  if(dddLista.length>=2&&dddTot>0){const dois=dddLista.slice(0,2),s=dois.reduce((t,r)=>t+r[dddUsa],0);
+    if(s/dddTot>=0.5)recs.push(['📍',`Reforçar ${dois.map(r=>`${r.uf} (DDD ${esc(r.ddd)})`).join(' e ')}.`,`${Math.round(s/dddTot*100)}% dos ${dddUsa==='q'?'compradores':'contatos'} vêm daí.`]);}
+  if(heat)recs.push(['🕒',`Atendimento rápido na ${RAST_DIAS_SEM.at(n(heat.dow))}, ${n(heat.bloco)*3}h–${n(heat.bloco)*3+3}h.`,`É a faixa com mais vendas (${plural(n(heat.vendas),'venda')}).`]);
+  const sem=g&&g.anuncios?rastAnuncios(o,g).filter(a=>a.gasto>0&&a.vend===0):[];
+  if(sem.length)recs.push(['⚠️',`${plural(sem.length,'criativo')} gastando sem vender.`,`${fmtBRL(sem.reduce((s,a)=>s+a.gasto,0))} no período — veja em Visão geral.`]);
+  const recHTML=recs.length?recs.map(r=>`<div class="rast-rec"><i>${r[0]}</i><div><b>${r[1]}</b><small>${r[2]}</small></div></div>`).join('')
+    :'<div class="empty-hint">As recomendações aparecem quando houver resultado suficiente no período.</div>';
+
+  return `${resumo}
+    <div class="panel"><div class="rast-h">🎬 Criativo × posicionamento — onde cada criativo ${comCompras?'vende':'gera conversa'} e quanto custa</div>${avisoMeta}${tabela}</div>
+    <div class="rast-duo">
+      <div class="panel"><div class="rast-h">📍 Onde moram ${dddUsa==='q'?'os compradores':'os contatos'}</div><div class="empty-hint" style="margin:-4px 0 10px">Pelo DDD do telefone (o DDD indica o estado e a região, não a cidade).</div>${regiao}</div>
+      <div class="panel"><div class="rast-h">👥 Perfil de quem ${comCompras?'compra':'chama'}</div><div class="empty-hint" style="margin:-4px 0 10px">Idade e gênero, calculados pelo Meta.</div>${avisoMeta}${perfil}</div>
+    </div>
+    <div class="rast-duo">
+      <div class="panel"><div class="rast-h">🕒 Quando chamam</div>${rastMapaHTML(det)}</div>
+      <div class="panel"><div class="rast-h">💡 O que fazer</div><div class="empty-hint" style="margin:-4px 0 6px">Gerado a partir dos números desta guia.</div>${recHTML}</div>
     </div>`;
 }
 

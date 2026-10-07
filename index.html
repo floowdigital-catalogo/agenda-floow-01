@@ -2043,10 +2043,7 @@ function renderSuporteInner(){
       ${c?`<div class="empty-hint">#${esc(c.code)} ${esc(c.name)}${sit?` · ${sit.em} ${sit.label}`:''}${h&&h.level!=='ok'?` · ${HEALTH_META[h.level].em} ${HEALTH_META[h.level].label}`:''}</div>`:'<div class="empty-hint">Grupo sem #código de cliente no nome.</div>'}
     </div>
     ${status}
-    <div class="panel">
-      <h3>🤖 Claude</h3>
-      <button class="btn primary" onclick="toast('🤖 A análise do Claude entra quando a chave da Anthropic estiver configurada.')">Analisar atendimento e criar mensagens</button>
-    </div>
+    ${supClaudeHTML()}
     <div class="panel">
       <h3>✍️ Mensagem</h3>
       <textarea class="t" id="supMsg" rows="4" placeholder="Escreva ou cole a mensagem..."></textarea>
@@ -2058,6 +2055,83 @@ function renderSuporteInner(){
     </div>
     <div class="panel"><h3>💬 Últimas mensagens <span class="h3-side">${msgs.length} lidas</span></h3>${ult||'<div class="empty-hint">Nenhuma mensagem carregada.</div>'}</div>`+supRelatorioHTML();
 }
+/* ---- 🤖 Claude (função suporte-ia no Supabase; usa a mesma senha da FLOOW do Rastreio) ---- */
+const SUP_IA='https://uqyyjokexnyrvlpaktup.supabase.co/functions/v1/suporte-ia';
+let supAnalises={};                 // nome do grupo → {carregando, erro, analise, msgEm}
+let supRelIA=null;                  // {carregando, erro, relatorio}
+async function supChamarIA(body){
+  const r=await fetch(SUP_IA,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({},body,{senha:rastSenha(),agora:new Date().toString()}))});
+  const j=await r.json().catch(()=>({}));
+  if(r.status===403){try{localStorage.removeItem('floow-rastreio-senha');}catch(e){}}
+  if(!r.ok||!j.ok)throw new Error(j.erro||('Erro '+r.status));
+  return j;
+}
+function supSenhaHTML(){
+  return `<div class="panel"><h3>🔒 Senha da FLOOW</h3><div class="empty-hint">A mesma senha do Rastreio. É pedida uma vez só neste computador.</div>
+    <div style="display:flex;gap:8px;margin-top:8px"><input class="t" id="supSenhaIn" type="password" placeholder="Senha da FLOOW" onkeydown="if(event.key==='Enter')supSalvarSenha()"><button class="btn primary" onclick="supSalvarSenha()">Entrar</button></div></div>`;
+}
+function supSalvarSenha(){const v=($('#supSenhaIn')||{}).value||'';if(!v.trim())return;try{localStorage.setItem('floow-rastreio-senha',v.trim());}catch(e){}renderSuporteInner();}
+function supClienteInfo(c){
+  if(!c)return null;
+  const sit=typeof clientSituacao==='function'?resultMeta(clientSituacao(c)):null, h=health(c);
+  return {code:c.code,nome:c.name,situacao:sit?sit.label:'',risco:HEALTH_META[h.level]?HEALTH_META[h.level].label:'',motivos:h.motivos};
+}
+const supMsgsIA=msgs=>(msgs||[]).map(m=>({autor:m.autor,equipe:supDaEquipe(m),data:m.data,hora:m.hora,tipo:m.tipo,texto:m.texto}));
+async function supAnalisar(){
+  if(!supChat)return;
+  const nome=supChat.nome;
+  supAnalises[nome]={carregando:true};renderSuporteInner();
+  try{
+    const j=await supChamarIA({acao:'analisar',grupo:nome,cliente:supClienteInfo(supCliente(nome)),mensagens:supMsgsIA(supChat.mensagens)});
+    supAnalises[nome]={analise:j.analise,msgEm:new Date()};
+  }catch(e){supAnalises[nome]={erro:e.message};}
+  if(tab==='suporte')renderSuporteInner();
+}
+async function supReescrever(pedido){
+  const nome=supChat&&supChat.nome, a=nome&&supAnalises[nome];
+  if(!a||!a.analise)return;
+  a.reescrevendo=true;renderSuporteInner();
+  try{
+    const j=await supChamarIA({acao:'reescrever',grupo:nome,cliente:supClienteInfo(supCliente(nome)),mensagem:a.analise.mensagem.completa,pedido,mensagens:supMsgsIA(supChat.mensagens).slice(-60)});
+    a.analise.mensagem.curta=j.mensagem.curta;a.analise.mensagem.completa=j.mensagem.completa;
+  }catch(e){toast('⚠️ '+e.message);}
+  a.reescrevendo=false;if(tab==='suporte')renderSuporteInner();
+}
+function supTextoBotoes(texto){ // botões Colocar no chat / Copiar para um texto
+  const k='supT'+Math.random().toString(36).slice(2,8);window[k]=texto;
+  return `<div style="display:flex;gap:6px;margin-top:6px"><button class="btn primary opt-link" onclick="supInserir(window['${k}'])">✍️ Colocar no chat</button><button class="btn ghost opt-link" onclick="navigator.clipboard.writeText(window['${k}']).then(()=>toast('📋 Copiado'))">📋 Copiar</button></div>`;
+}
+function supClaudeHTML(){
+  if(!rastSenha())return supSenhaHTML();
+  const a=supChat&&supAnalises[supChat.nome];
+  if(!a)return `<div class="panel"><h3>🤖 Claude</h3><div class="empty-hint">Lê a conversa carregada ao lado e cria a análise e as mensagens prontas (custa centavos por análise).</div>
+    <button class="btn primary" style="margin-top:8px" onclick="supAnalisar()">🤖 Analisar atendimento e criar mensagens</button></div>`;
+  if(a.carregando)return `<div class="panel"><h3>🤖 Claude</h3><div class="empty-hint">Analisando a conversa... (10 a 30 segundos)</div></div>`;
+  if(a.erro)return `<div class="panel"><h3>🤖 Claude</h3><div class="empty-hint" style="color:#f2675c">⚠️ ${esc(a.erro)}</div><button class="btn primary" style="margin-top:8px" onclick="supAnalisar()">Tentar de novo</button></div>`;
+  const x=a.analise, sitCor={resolvido:'#36d399',pendente:'#f5b400',insatisfeito:'#f2675c',oportunidade:'#5598e7',sem_atendimento:'var(--txt-faint)'};
+  const lista=arr=>(arr||[]).map(t=>`<li>${esc(t)}</li>`).join('');
+  return `<div class="panel">
+      <h3>🤖 Análise do Claude <span class="h3-side">${x.nota>=0?'Nota '+x.nota:''}</span></h3>
+      <div class="empty-hint"><b style="color:${sitCor[x.situacao]||'inherit'}">${esc(String(x.situacao).replace('_',' '))}</b>${x.atendente?' · '+esc(x.atendente):''}</div>
+      ${x.alerta?`<div style="margin:8px 0;padding:8px;border-radius:8px;background:color-mix(in srgb,#f2675c 14%,transparent);font-size:13px">🚨 ${esc(x.alerta)}</div>`:''}
+      <div style="font-size:13px;margin-top:6px">⏱️ ${esc(x.tempo)}</div>
+      ${x.bom&&x.bom.length?`<div style="font-size:13px;margin-top:6px">✅ <b>Bom</b><ul style="margin:4px 0 0 18px">${lista(x.bom)}</ul></div>`:''}
+      ${x.ruim&&x.ruim.length?`<div style="font-size:13px;margin-top:6px">❌ <b>Não foi bom</b><ul style="margin:4px 0 0 18px">${lista(x.ruim)}</ul></div>`:''}
+      ${x.melhorar?`<div style="font-size:13px;margin-top:6px">🔧 ${esc(x.melhorar)}</div>`:''}
+    </div>
+    <div class="panel">
+      <h3>💬 Mensagem pronta <span class="h3-side">⏰ ${esc(x.mensagem.quando)}</span></h3>
+      ${a.reescrevendo?'<div class="empty-hint">Reescrevendo...</div>':`
+      <div class="empty-hint">Curta</div><div style="white-space:pre-wrap;font-size:13px">${esc(x.mensagem.curta)}</div>${supTextoBotoes(x.mensagem.curta)}
+      <div class="empty-hint" style="margin-top:10px">Completa</div><div style="white-space:pre-wrap;font-size:13px">${esc(x.mensagem.completa)}</div>${supTextoBotoes(x.mensagem.completa)}
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
+        <button class="btn ghost opt-link" onclick="supReescrever('escreva outra versão diferente')">🔄 Gerar outra</button>
+        <button class="btn ghost opt-link" onclick="supReescrever('deixe mais curta e direta')">✂️ Mais curta</button>
+        <button class="btn ghost opt-link" onclick="supReescrever('deixe mais acolhedora e calorosa')">😊 Mais acolhedora</button>
+        <button class="btn ghost opt-link" onclick="supAnalisar()">↻ Analisar de novo</button>
+      </div>`}
+    </div>`;
+}
 /* ---- 📊 Relatório diário: a extensão varre os grupos "Marca & Floow Digital | #código" (sem ❌) ---- */
 let supVarr=null;                       // {fase, atual, total, nome, grupos, desde, erro}
 let supRel=null;                        // último relatório montado {geradoEm, desde, grupos:[...]}
@@ -2066,7 +2140,7 @@ function supUltimoRelatorio(){try{return localStorage.getItem(SUP_ULTIMO_KEY)||'
 function supGerarRelatorio(){
   if(!supOrigem){toast('Abra pelo botão ∞ dentro do WhatsApp Web');return;}
   const desde=supUltimoRelatorio()||new Date(Date.now()-864e5).toISOString();
-  supVarr={fase:'lista'};supRel=null;renderSuporteInner();
+  supVarr={fase:'lista'};supRel=null;supRelIA=null;renderSuporteInner();
   supAvisarExtensao({tipo:'floow-varrer',desde});
 }
 function supCancelarVarredura(){supAvisarExtensao({tipo:'floow-varrer-cancelar'});}
@@ -2075,6 +2149,7 @@ function supVarreduraMsg(d){
   if(d.fase==='fim'||d.fase==='cancelada'||(d.fase==='erro'&&(d.grupos||[]).length)){
     supRel=supMontarRelatorio(d.grupos||[],d.desde);
     if(d.fase==='fim'){try{localStorage.setItem(SUP_ULTIMO_KEY,supRel.geradoEm);}catch(e){}}
+    if(rastSenha()&&(d.grupos||[]).some(g=>(g.mensagens||[]).length))supRelatorioIA(d.grupos,d.desde);
   }
   if(tab==='suporte')renderSuporteInner();
 }
@@ -2102,7 +2177,31 @@ function supRelatorioTexto(r){
   t+='_Análise de qualidade, notas e mensagens prontas: em breve com o Claude._';
   return t;
 }
-function supCopiarRelatorio(){if(!supRel)return;navigator.clipboard.writeText(supRelatorioTexto(supRel)).then(()=>toast('📋 Relatório copiado'));}
+function supCopiarRelatorio(){if(!supRel)return;const t=supRelIA&&supRelIA.relatorio?supRelIA.relatorio.texto:supRelatorioTexto(supRel);navigator.clipboard.writeText(t).then(()=>toast('📋 Relatório copiado'));}
+async function supRelatorioIA(grupos,desde){
+  supRelIA={carregando:true};if(tab==='suporte')renderSuporteInner();
+  try{
+    const lista=(grupos||[]).filter(g=>(g.mensagens||[]).length).map(g=>({nome:g.nome,cliente:supClienteInfo(supCliente(g.nome)),mensagens:supMsgsIA(g.mensagens)}));
+    const j=await supChamarIA({acao:'relatorio',desde,grupos:lista});
+    supRelIA={relatorio:j.relatorio};
+  }catch(e){supRelIA={erro:e.message};}
+  if(tab==='suporte')renderSuporteInner();
+}
+function supAbrirGrupo(nome,texto){supAvisarExtensao({tipo:'floow-abrir-grupo',nome:String(nome),texto:String(texto||'')});toast('📂 Abrindo o grupo no WhatsApp...');}
+function supRelIAHTML(){
+  if(!supRelIA)return '';
+  if(supRelIA.carregando)return `<div class="panel"><h3>🤖 Claude escrevendo o relatório...</h3><div class="empty-hint">Pode levar 1 a 2 minutos.</div></div>`;
+  if(supRelIA.erro)return `<div class="panel"><h3>🤖 Relatório do Claude</h3><div class="empty-hint" style="color:#f2675c">⚠️ ${esc(supRelIA.erro)}</div><button class="btn primary" style="margin-top:8px" onclick="supRelatorioIA(supVarr&&supVarr.grupos,supRel&&supRel.desde)">Tentar de novo</button></div>`;
+  const r=supRelIA.relatorio, cor={urgente:'#f2675c',atencao:'#f5b400',normal:'var(--txt-dim)'};
+  const envios=(r.envios||[]).map((e,i)=>{const k='supE'+i;window[k]=e;
+    return `<div style="padding:8px 0;border-bottom:1px solid var(--line-soft);font-size:13px">
+      <b style="color:${cor[e.prioridade]||'inherit'}">${e.prioridade==='urgente'?'🔴':e.prioridade==='atencao'?'🟡':'⚪'} ${esc(e.grupo)}</b><div class="empty-hint">${esc(e.motivo)}</div>
+      <div style="white-space:pre-wrap;margin-top:4px">${esc(e.mensagem)}</div>
+      <div style="display:flex;gap:6px;margin-top:6px"><button class="btn primary opt-link" onclick="supAbrirGrupo(window['${k}'].grupo,window['${k}'].mensagem)">📂 Abrir grupo e colocar no chat</button><button class="btn ghost opt-link" onclick="navigator.clipboard.writeText(window['${k}'].mensagem).then(()=>toast('📋 Copiado'))">📋 Copiar</button></div></div>`;}).join('');
+  return `<div class="panel"><h3>📋 Mensagens para enviar <span class="h3-side">${(r.envios||[]).length}</span></h3>${envios||'<div class="empty-hint">Nenhuma.</div>'}</div>
+    <div class="panel"><h3>🤖 Relatório completo</h3><div style="white-space:pre-wrap;font-size:13px;max-height:60vh;overflow:auto">${esc(r.texto)}</div>
+    <button class="btn primary" style="margin-top:10px" onclick="supCopiarRelatorio()">📋 Copiar relatório para a administração</button></div>`;
+}
 function supRelatorioHTML(){
   if(supVarr&&(supVarr.fase==='lista'||supVarr.fase==='lendo')){
     const pct=supVarr.total?Math.round(100*supVarr.atual/supVarr.total):0;
@@ -2124,6 +2223,7 @@ function supRelatorioHTML(){
     h+=`<div class="panel"><h3>Resultado <span class="h3-side">🔴 ${n('risco')} · 🟡 ${n('atencao')} · ⚪ ${n('semretorno')} · 🟢 ${n('ok')}</span></h3>
       ${g.filter(x=>x.nivel!=='vazio').map(item).join('')||'<div class="empty-hint">Nenhuma mensagem no período.</div>'}
       <button class="btn primary" style="margin-top:10px" onclick="supCopiarRelatorio()">📋 Copiar relatório</button></div>`;
+    h=supRelIAHTML()+h;
   }
   return h;
 }

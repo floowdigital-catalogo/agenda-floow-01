@@ -2005,6 +2005,7 @@ function supPendencia(msgs){ // última mensagem do cliente que ainda não teve 
 }
 function renderSuporte(app){
   app.insertAdjacentHTML('beforeend','<div id="suporteWrap"></div>');
+  csLigarAtualizacao();
   renderSuporteInner();
   supAvisarExtensao({tipo:'floow-pedir-chat'});
   if(SUP_EMBED&&window.parent!==window)window.parent.postMessage({tipo:'floow-pronto'},'*'); // a ponte da extensão responde com a conversa
@@ -2012,14 +2013,14 @@ function renderSuporte(app){
 function renderSuporteInner(){
   const wrap=$('#suporteWrap');if(!wrap)return;
   if(!SUP_EMBED){
-    wrap.innerHTML=`<div class="panel"><h3>🎧 Suporte</h3>
-      <div class="empty-hint">Esta guia funciona <b>ao lado do WhatsApp Web</b>, pela extensão <b>FLOOW Suporte</b>. Abra o <b>web.whatsapp.com</b> no Chrome e clique no botão amarelo <b>∞</b> na barra da esquerda.<br><br>Em breve aqui: relatório do dia do atendimento, pendências de todos os grupos e desempenho das atendentes.</div></div>`;
+    wrap.innerHTML=`<div class="panel"><h3>🎧 Central de CS</h3>
+      <div class="empty-hint">Alertas e fila de trabalho dos grupos de clientes (atualizados pela Z-API em tempo real). Para atender com o copiloto, abra o <b>web.whatsapp.com</b> no Chrome e clique no <b>∞</b>.</div></div>`+csCentralHTML();
     return;
   }
   const emVarredura=supVarr&&(supVarr.fase==='lista'||supVarr.fase==='lendo');
   if(emVarredura||supRel){wrap.innerHTML=supRelatorioHTML()+(supRel?'<div class="empty-hint" style="text-align:center;margin:8px 0"><a href="#" onclick="supRel=null;supVarr=null;renderSuporteInner();return false">← voltar para o grupo aberto</a></div>':'');return;}
   if(!supChat||!supChat.nome){
-    wrap.innerHTML=`<div class="panel"><h3>🎧 Suporte</h3><div class="empty-hint">Abra um grupo de cliente no WhatsApp ao lado. A análise aparece aqui.</div></div>`+supRelatorioHTML();
+    wrap.innerHTML=`<div class="panel"><h3>🎧 Suporte</h3><div class="empty-hint">Abra um grupo de cliente no WhatsApp ao lado para ver a análise dele. Abaixo, os alertas e a fila do dia.</div></div>`+csCentralHTML();
     return;
   }
   const msgs=supChat.mensagens, c=supCliente(supChat.nome), p=supPendencia(msgs);
@@ -2053,7 +2054,7 @@ function renderSuporteInner(){
       </div>
       <div class="empty-hint" style="margin-top:6px">"Colocar no chat" só escreve na caixa do WhatsApp. Quem envia é você.</div>
     </div>
-    <div class="panel"><h3>💬 Últimas mensagens <span class="h3-side">${msgs.length} lidas</span></h3>${ult||'<div class="empty-hint">Nenhuma mensagem carregada.</div>'}</div>`+supRelatorioHTML();
+    <div class="panel"><h3>💬 Últimas mensagens <span class="h3-side">${msgs.length} lidas</span></h3>${ult||'<div class="empty-hint">Nenhuma mensagem carregada.</div>'}</div>`+csCentralHTML();
 }
 /* ---- 🤖 Claude (função suporte-ia no Supabase; usa a mesma senha da FLOOW do Rastreio) ---- */
 const SUP_IA='https://uqyyjokexnyrvlpaktup.supabase.co/functions/v1/suporte-ia';
@@ -2061,8 +2062,10 @@ let supAnalises={};                 // nome do grupo → {carregando, erro, anal
 let supRelIA=null;                  // {carregando, erro, relatorio}
 async function supChamarIA(body){
   const r=await fetch(SUP_IA,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({},body,{senha:rastSenha(),agora:new Date().toString()}))});
-  const j=await r.json().catch(()=>({}));
+  const bruto=await r.text().catch(e=>'[sem corpo: '+e.message+']');
+  let j=null;try{j=JSON.parse(bruto);}catch(e){console.error('suporte-ia resposta inválida',r.status,bruto);}
   if(r.status===403){try{localStorage.removeItem('floow-rastreio-senha');}catch(e){}}
+  if(!j)throw new Error(`Resposta inesperada (${r.status}, ${bruto.length} caracteres): ${bruto.slice(0,160)||'vazia'}`);
   if(!r.ok||!j.ok)throw new Error(j.erro||('Erro '+r.status));
   return j;
 }
@@ -2225,6 +2228,116 @@ function supRelatorioHTML(){
       <button class="btn primary" style="margin-top:10px" onclick="supCopiarRelatorio()">📋 Copiar relatório</button></div>`;
     h=supRelIAHTML()+h;
   }
+  return h;
+}
+/* ---- 🧠 Central de CS (agente no servidor: Z-API → cs-agente) ---- */
+const CS_AGENTE='https://uqyyjokexnyrvlpaktup.supabase.co/functions/v1/cs-agente';
+let csPainel=null, csCarregando=false, csErro='', csGerando=false, csAlertasVistos=null, csTimer=null;
+async function csChamar(body){
+  const r=await fetch(CS_AGENTE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({},body,{senha:rastSenha()}))});
+  const j=await r.json().catch(()=>({}));
+  if(r.status===403){try{localStorage.removeItem('floow-rastreio-senha');}catch(e){}}
+  if(!r.ok||!j.ok)throw new Error(j.erro||('Erro '+r.status));
+  return j;
+}
+async function csCarregar(silencioso){
+  if(!rastSenha()||csCarregando)return;
+  csCarregando=true;if(!silencioso&&tab==='suporte')renderSuporteInner();
+  try{
+    const j=await csChamar({acao:'painel'});csErro='';
+    csAvisarNovos(j.alertas||[]);
+    csPainel=j;
+  }catch(e){csErro=e.message;}
+  csCarregando=false;if(tab==='suporte')renderSuporteInner();
+}
+function csAvisarNovos(alertas){ // notificação do navegador para alertas novos
+  const chave=a=>a.tipo+'|'+a.criado_em;
+  if(csAlertasVistos===null){csAlertasVistos=new Set(alertas.map(chave));return;}
+  const novos=alertas.filter(a=>!csAlertasVistos.has(chave(a)));
+  novos.forEach(a=>csAlertasVistos.add(chave(a)));
+  if(!novos.length||!('Notification' in window)||Notification.permission!=='granted')return;
+  const ic={sem_resposta:'⏱️',risco:'🚨',promessa:'⏰'};
+  novos.slice(0,3).forEach(a=>{try{new Notification(`${ic[a.tipo]||'∞'} ${(a.cs_grupos&&a.cs_grupos.nome)||'FLOOW CS'}`,{body:a.texto||''});}catch(e){}});
+}
+function csLigarAtualizacao(){if(csTimer)return;csTimer=setInterval(()=>{if(tab==='suporte'&&!document.hidden)csCarregar(true);},120000);}
+async function csGerarAgora(){
+  if(csGerando)return;
+  csGerando=true;renderSuporteInner();
+  try{await csChamar({acao:'relatorio'});toast('📊 Relatório gerado');}catch(e){toast('⚠️ '+e.message);}
+  csGerando=false;await csCarregar();
+}
+async function csMarcarFeito(idx,desfazer){
+  const rel=csPainel&&csPainel.relatorio;if(!rel)return;
+  try{const j=await csChamar({acao:'feito',id:rel.id,idx,desfazer:!!desfazer,por:currentUser?currentUser.name:''});rel.feitos=j.feitos;}catch(e){toast('⚠️ '+e.message);}
+  renderSuporteInner();
+}
+const CS_MOMENTOS=[['agora','🚨 AGORA'],['hoje','📅 AINDA HOJE'],['amanha','🌅 AMANHÃ DE MANHÃ']];
+function csTextoRelatorio(rel){ // o relatório no formato "QUALIDADE DE ATENDIMENTO"
+  const d=rel.dados||{}, ate=new Date(rel.ate), de=new Date(rel.desde);
+  const hm=x=>x.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}).replace(':','h');
+  const periodo=ate.getHours()<12?'manhã':ate.getHours()<18?'tarde':'noite';
+  const L='━━━━━━━━━━━━━━';
+  let t=`*📊 QUALIDADE DE ATENDIMENTO – ${ate.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} (${periodo})*\n\n`;
+  t+=`Celine e Lorhany, segue a leitura dos ${rel.grupos_lidos} grupos (${de.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} ${hm(de)} às ${hm(ate)}). Hoje temos *${d.sem_retorno||0} clientes sem retorno*, *${d.riscos||0} riscos* e *${d.promessas_abertas||0} promessas com prazo em aberto*.\n\n`;
+  t+=`As mensagens já estão prontas: é só enviar *de cima para baixo* e completar o que está entre [colchetes].\n`;
+  let n=0;
+  CS_MOMENTOS.forEach(([k,tit])=>{
+    const it=(d.itens||[]).filter(x=>x.momento===k);if(!it.length)return;
+    t+=`\n${L}\n${tit.replace(/^(\S+) (.*)$/,'$1 *$2*')}\n\n`;
+    it.forEach(x=>{n++;
+      t+=`*${n}. ${x.titulo}*${x.motivo?': '+x.motivo:''}\n`;
+      if(x.aviso)t+=`⚠️ ${x.aviso}\n`;
+      t+=`_"${x.mensagem}"_\n`;
+      (x.complementos||[]).forEach(c=>t+=`• ${c}\n`);
+      if(x.acao_interna)t+=`👉 ${x.acao_interna}\n`;
+      t+='\n';
+    });
+  });
+  t+=`${L}\n📌 *FEEDBACK DO DIA*\n\n`;
+  (d.feedback||[]).forEach(f=>{t+=`*${f.atendente} – nota média ${String(f.nota_media).replace('.',',')}*\n✅ ${f.bom}\n❌ ${f.ruim}\n\n`;});
+  if((d.erros_repetidos||[]).length)t+=`🔁 *ERROS QUE MAIS SE REPETIRAM*\n${d.erros_repetidos.map((e,i)=>`${i+1}. ${e}`).join('\n')}\n\n`;
+  if((d.combinados||[]).length)t+=`🎯 *COMBINADOS*\n${d.combinados.map((e,i)=>`${i+1}. ${e}`).join('\n')}\n\n`;
+  return t+'Qualquer dúvida, me chamem! 🙏';
+}
+function csCopiarRelatorio(){const rel=csPainel&&csPainel.relatorio;if(!rel)return;navigator.clipboard.writeText(csTextoRelatorio(rel)).then(()=>toast('📋 Relatório copiado'));}
+function csCentralHTML(){
+  if(!rastSenha())return (SUP_EMBED&&supChat&&supChat.nome)?'':supSenhaHTML(); // com grupo aberto, a caixa de senha já aparece no quadro do Claude
+  if(!csPainel&&!csErro){csCarregar();return `<div class="panel"><div class="empty-hint">Carregando a central de CS...</div></div>`;}
+  if(csErro&&!csPainel)return `<div class="panel"><div class="empty-hint" style="color:#f2675c">⚠️ ${esc(csErro)}</div><button class="btn primary" style="margin-top:8px" onclick="csErro='';csCarregar()">Tentar de novo</button></div>`;
+  const al=(csPainel.alertas||[]), rel=csPainel.relatorio, ic={sem_resposta:'⏱️',risco:'🚨',promessa:'⏰'};
+  let h=`<div class="panel"><h3>🔔 Alertas de hoje <span class="h3-side">${al.length}</span></h3>
+    ${al.slice(0,30).map(a=>`<div style="padding:6px 0;border-bottom:1px solid var(--line-soft);font-size:13px">${ic[a.tipo]||'•'} <b>${esc((a.cs_grupos&&a.cs_grupos.nome)||'')}</b><span style="color:var(--txt-faint);font-size:11px"> ${new Date(a.criado_em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</span><br>${esc(a.texto||'')}</div>`).join('')||'<div class="empty-hint">Nenhum alerta nas últimas 24h. 👏</div>'}
+    <div class="empty-hint" style="margin-top:6px">Atualiza sozinho a cada 2 minutos.</div></div>`;
+  if(!rel)return h+`<div class="panel"><h3>📋 Fila de trabalho</h3><div class="empty-hint">O primeiro relatório sai às 18h.</div>
+    <button class="btn primary" style="margin-top:8px" ${csGerando?'disabled':''} onclick="csGerarAgora()">${csGerando?'Gerando... (1 a 2 min)':'📊 Gerar relatório agora'}</button></div>`;
+  const d=rel.dados||{}, feitos=rel.feitos||{};
+  let n=0, fila='';
+  CS_MOMENTOS.forEach(([k,tit])=>{
+    const it=(d.itens||[]).map((x,i)=>({x,i})).filter(o=>o.x.momento===k);if(!it.length)return;
+    fila+=`<div style="margin:10px 0 4px;font-weight:700">${tit}</div>`;
+    it.forEach(({x,i})=>{n++;const f=feitos[i], kk='csI'+i;window[kk]=x;
+      fila+=`<div style="padding:8px 0;border-bottom:1px solid var(--line-soft);font-size:13px;${f?'opacity:.5':''}">
+        <b>${n}. ${esc(x.titulo)}</b>${x.motivo?': '+esc(x.motivo):''}
+        ${x.aviso?`<div style="color:#f5b400">⚠️ ${esc(x.aviso)}</div>`:''}
+        <div style="white-space:pre-wrap;margin-top:4px;font-style:italic">"${esc(x.mensagem)}"</div>
+        ${(x.complementos||[]).map(c=>`<div>• ${esc(c)}</div>`).join('')}
+        ${x.acao_interna?`<div>👉 ${esc(x.acao_interna)}</div>`:''}
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
+          ${SUP_EMBED&&(x.grupos||[]).length?`<button class="btn primary opt-link" onclick="supAbrirGrupo(window['${kk}'].grupos[0],window['${kk}'].mensagem)">📂 Abrir grupo e colocar no chat</button>`:''}
+          <button class="btn ghost opt-link" onclick="navigator.clipboard.writeText(window['${kk}'].mensagem).then(()=>toast('📋 Copiado'))">📋 Copiar</button>
+          ${f?`<button class="btn ghost opt-link" onclick="csMarcarFeito(${i},true)">↩ Desfazer (${esc(f.por||'')})</button>`:`<button class="btn ghost opt-link" onclick="csMarcarFeito(${i})">✔ Feito</button>`}
+        </div></div>`;});
+  });
+  const total=(d.itens||[]).length, ok=Object.keys(feitos).length;
+  h+=`<div class="panel"><h3>📋 Fila de trabalho <span class="h3-side">${ok} de ${total} feitos</span></h3>
+    <div class="empty-hint">Relatório de ${new Date(rel.ate).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})} · ${rel.grupos_lidos} grupos · ${d.sem_retorno||0} sem retorno · ${d.riscos||0} riscos · ${d.promessas_abertas||0} promessas em aberto</div>
+    ${fila||'<div class="empty-hint">Nada pendente. 🎉</div>'}</div>
+    <div class="panel"><h3>📌 Feedback do dia</h3>
+      ${(d.feedback||[]).map(f=>`<div style="font-size:13px;margin-bottom:8px"><b>${esc(f.atendente)} – nota média ${esc(String(f.nota_media).replace('.',','))}</b><br>✅ ${esc(f.bom)}<br>❌ ${esc(f.ruim)}</div>`).join('')||'<div class="empty-hint">Sem atendimento avaliado.</div>'}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+        <button class="btn primary" onclick="csCopiarRelatorio()">📋 Copiar relatório completo</button>
+        <button class="btn ghost" ${csGerando?'disabled':''} onclick="csGerarAgora()">${csGerando?'Gerando... (1 a 2 min)':'🔄 Gerar de novo agora'}</button>
+      </div></div>`;
   return h;
 }
 function supInserir(texto){

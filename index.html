@@ -52,6 +52,9 @@
   .side-ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:35}
   body:not(.logged) .side,body:not(.logged) .topbar{display:none}
   body:not(.logged) .main{padding:0;margin-left:0}
+  /* modo painel (extensão FLOOW Suporte, ao lado do WhatsApp Web): só a guia, sem menu */
+  body.embed .side,body.embed .topbar,body.embed .side-ov{display:none!important}
+  body.embed .main{margin-left:0;padding:0 12px 40px}
   @media(max-width:860px){
     .side{width:242px;transform:translateX(-100%);transition:transform .2s;box-shadow:var(--shadow)}
     .side:hover{width:242px}
@@ -984,6 +987,7 @@ const MONTHS_S=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov
 let state=null;
 let currentUser=null;
 let tab='cal';            // 'cal' | 'clients'
+const SUP_EMBED=new URLSearchParams(location.search).get('modo')==='suporte'; // aberto pela extensão FLOOW Suporte
 let view='day';
 let cursor=new Date();
 let hoursWeek=new Date();
@@ -1290,6 +1294,7 @@ const NAV_ICONS={
   resultados:_svg('<line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/>'),
   rastreio:_svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/><line x1="12" y1="1" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="23"/><line x1="1" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="23" y2="12"/>'),
   relacao:_svg('<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8z"/>'),
+  suporte:_svg('<path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>'),
   melhorias:_svg('<path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/>'),
   horas:_svg('<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>'),
   financeiro:_svg('<line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>'),
@@ -1298,6 +1303,7 @@ const NAV_ICONS={
 };
 function render(){
   document.body.classList.toggle('logged',!!currentUser);
+  document.body.classList.toggle('embed',SUP_EMBED);
   if(!currentUser){renderLogin();return;}
   if(canManage()&&!painelLoaded&&!painelLoading)loadPainel(); // carrega a situação (aba Resultados) p/ Painel/Otimizações
   if(canManage()&&!saldosLoaded&&!saldosLoading)loadSaldos(); // carrega os saldos das contas (alerta de saldo baixo)
@@ -1314,10 +1320,11 @@ function render(){
   const item=(t,ic,tx,badge)=>`<button class="snav${tab===t?' on':''}" onclick="setTab('${t}')"><span class="snav-ic">${NAV_ICONS[t]||ic}</span><span class="snav-tx">${tx}</span>${badge?`<span class="snav-badge">${badge}</span>`:''}</button>`;
   if(canManage()){
     const full=isAdmin(); // só admin vê Horas, Financeiro e Config
-    const allowed=full?['dash','cal','tasks','deliver','otim','resultados','rastreio','relacao','horas','financeiro','clients','melhorias','config']:['dash','cal','tasks','deliver','otim','resultados','rastreio','relacao','clients','melhorias'];
+    const allowed=full?['dash','cal','tasks','deliver','otim','resultados','rastreio','relacao','suporte','horas','financeiro','clients','melhorias','config']:['dash','cal','tasks','deliver','otim','resultados','rastreio','relacao','suporte','clients','melhorias'];
+    if(SUP_EMBED)tab='suporte'; // aberto pela extensão: fica só na guia Suporte
     if(!allowed.includes(tab))tab='dash'; // CS não cai numa aba restrita
     if(side)side.innerHTML=
-      item('dash','📊','Painel')+item('cal','📅','Calendário')+item('tasks','✅','Tarefas')+item('deliver','📦','Entregas')+item('otim','📈','Otimizações')+item('resultados','📊','Resultados')+item('rastreio','📲','Rastreio')+item('relacao','🤝','Relacionamento')
+      item('dash','📊','Painel')+item('cal','📅','Calendário')+item('tasks','✅','Tarefas')+item('deliver','📦','Entregas')+item('otim','📈','Otimizações')+item('resultados','📊','Resultados')+item('rastreio','📲','Rastreio')+item('relacao','🤝','Relacionamento')+item('suporte','🎧','Suporte')
       +(full?item('horas','⏱️','Horas'):'')+(full?item('financeiro','💰','Financeiro'):'')
       +item('clients','👥','Clientes',state.clients.filter(c=>c.status!=='arquivado'&&!clientInterno(c)).length)+item('melhorias','💡','Melhorias')+(full?item('config','⚙️','Config'):'');
     if(tab==='dash')renderDash(app);
@@ -1328,6 +1335,7 @@ function render(){
     else if(tab==='resultados')renderResultados(app);
     else if(tab==='rastreio')renderRastreio(app);
     else if(tab==='relacao')renderRelacao(app);
+    else if(tab==='suporte')renderSuporte(app);
     else if(tab==='horas')renderHours(app);
     else if(tab==='financeiro')renderFinance(app);
     else if(tab==='melhorias')renderMelhorias(app);
@@ -1942,6 +1950,187 @@ function markContact(cid){
   c.lastContact=iso(new Date());touch(c);saveData();toast('✅ Contato registrado hoje');
   if(openClientId===cid)renderContactLine();
   if(tab==='relacao')renderRelacaoInner(); else render();
+}
+/* ---------- 🎧 Suporte (CS) — conversa vem da extensão FLOOW Suporte (WhatsApp Web) ---------- */
+let supChat=null, supOrigem='';     // conversa aberta no WhatsApp e a origem da extensão
+const SUP_AVISO=5, SUP_CRITICO=15;  // minutos úteis sem resposta (8h–18h)
+window.addEventListener('message',ev=>{
+  if(ev.source!==window.parent||!String(ev.origin).startsWith('chrome-extension://'))return;
+  const d=ev.data||{};
+  if(d.tipo==='floow-varredura'){supOrigem=ev.origin;supVarreduraMsg(d);return;}
+  if(d.tipo!=='floow-chat'||!Array.isArray(d.mensagens))return;
+  supOrigem=ev.origin;
+  supChat={nome:String(d.nome||''),mensagens:d.mensagens.slice(-200),lidoEm:d.lidoEm};
+  if(tab==='suporte')renderSuporteInner();
+});
+function supAvisarExtensao(msg){if(SUP_EMBED&&window.parent!==window&&supOrigem)window.parent.postMessage(msg,supOrigem);}
+function supCliente(nome){
+  const code=(String(nome).match(/#\s*(\d+)/)||[])[1];
+  if(!code)return null;
+  return state.clients.find(c=>String(c.code||'').replace(/\D/g,'').replace(/^0+(?=\d)/,'')===code.replace(/^0+(?=\d)/,''))||null;
+}
+function supDaEquipe(m){
+  if(m.de_mim)return true;
+  const a=String(m.autor||'').toLowerCase();
+  if(!a)return false;
+  if(/floow/.test(a))return true;
+  return (state.users||[]).some(u=>{const p=String(u.name||'').trim().toLowerCase().split(/\s+/)[0];return p&&p.length>2&&a.split(/[\s|]+/)[0]===p;});
+}
+function supData(m){ // "07/10/2026" + "11:46" → Date
+  const d=String(m.data||'').match(/(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})/), h=String(m.hora||'').match(/(\d{1,2}):(\d{2})/);
+  if(!h)return null;
+  const hoje=new Date();
+  const ano=d?(d[3].length===2?2000+Number(d[3]):Number(d[3])):hoje.getFullYear();
+  return new Date(ano,d?Number(d[2])-1:hoje.getMonth(),d?Number(d[1]):hoje.getDate(),Number(h[1]),Number(h[2]));
+}
+function supMinutosUteis(a,b){ // minutos entre a e b contando só 8h–18h
+  if(!a||!b||b<=a)return 0;
+  let tot=0;const d=new Date(a.getFullYear(),a.getMonth(),a.getDate());
+  for(let i=0;i<60&&d<=b;i++,d.setDate(d.getDate()+1)){
+    const ini=new Date(d.getFullYear(),d.getMonth(),d.getDate(),8),fim=new Date(d.getFullYear(),d.getMonth(),d.getDate(),18);
+    const x=Math.max(ini,a),y=Math.min(fim,b);if(y>x)tot+=(y-x)/60000;
+  }
+  return Math.round(tot);
+}
+function supFmtMin(m){if(m<60)return m+' min';const h=Math.floor(m/60),r=m%60;return h+'h'+(r?String(r).padStart(2,'0'):'');}
+function supPendencia(msgs){ // última mensagem do cliente que ainda não teve resposta da equipe
+  let i=msgs.length-1;
+  if(i<0||supDaEquipe(msgs[i]))return null;
+  while(i>0&&!supDaEquipe(msgs[i-1]))i--;
+  const primeira=msgs[i], ultima=msgs[msgs.length-1];
+  const t=supData(primeira);
+  const min=supMinutosUteis(t,new Date());
+  const arquivos=msgs.slice(i).filter(m=>m.tipo!=='texto').map(m=>m.tipo);
+  return {primeira,ultima,qtd:msgs.length-i,min,arquivos,nivel:min>=SUP_CRITICO?'critico':(min>=SUP_AVISO?'aviso':'ok')};
+}
+function renderSuporte(app){
+  app.insertAdjacentHTML('beforeend','<div id="suporteWrap"></div>');
+  renderSuporteInner();
+  supAvisarExtensao({tipo:'floow-pedir-chat'});
+  if(SUP_EMBED&&window.parent!==window)window.parent.postMessage({tipo:'floow-pronto'},'*'); // a ponte da extensão responde com a conversa
+}
+function renderSuporteInner(){
+  const wrap=$('#suporteWrap');if(!wrap)return;
+  if(!SUP_EMBED){
+    wrap.innerHTML=`<div class="panel"><h3>🎧 Suporte</h3>
+      <div class="empty-hint">Esta guia funciona <b>ao lado do WhatsApp Web</b>, pela extensão <b>FLOOW Suporte</b>. Abra o <b>web.whatsapp.com</b> no Chrome e clique no botão amarelo <b>∞</b> na barra da esquerda.<br><br>Em breve aqui: relatório do dia do atendimento, pendências de todos os grupos e desempenho das atendentes.</div></div>`;
+    return;
+  }
+  const emVarredura=supVarr&&(supVarr.fase==='lista'||supVarr.fase==='lendo');
+  if(emVarredura||supRel){wrap.innerHTML=supRelatorioHTML()+(supRel?'<div class="empty-hint" style="text-align:center;margin:8px 0"><a href="#" onclick="supRel=null;supVarr=null;renderSuporteInner();return false">← voltar para o grupo aberto</a></div>':'');return;}
+  if(!supChat||!supChat.nome){
+    wrap.innerHTML=`<div class="panel"><h3>🎧 Suporte</h3><div class="empty-hint">Abra um grupo de cliente no WhatsApp ao lado. A análise aparece aqui.</div></div>`+supRelatorioHTML();
+    return;
+  }
+  const msgs=supChat.mensagens, c=supCliente(supChat.nome), p=supPendencia(msgs);
+  const sit=c&&typeof clientSituacao==='function'?resultMeta(clientSituacao(c)):null;
+  const h=c?health(c):null;
+  const cor={critico:'#f2675c',aviso:'#f5b400',ok:'#36d399'};
+  const status=p
+    ?`<div class="panel" style="border-left:4px solid ${cor[p.nivel]}">
+        <b style="color:${cor[p.nivel]}">${p.nivel==='critico'?'🔴':p.nivel==='aviso'?'🟡':'🟢'} Cliente aguardando resposta${p.min?` há ${supFmtMin(p.min)} úteis`:''}</b>
+        <div class="empty-hint" style="margin-top:6px">${p.qtd} mensagem(ns) sem retorno${p.arquivos.length?` · 📎 ${p.arquivos.join(', ')} sem "recebido"`:''}<br>
+        <i>${esc(p.primeira.autor||'Cliente')} (${esc(p.primeira.hora||'')}): "${esc((p.primeira.texto||'['+p.primeira.tipo+']').slice(0,160))}"</i></div>
+      </div>`
+    :`<div class="panel" style="border-left:4px solid #36d399"><b style="color:#36d399">✅ A última mensagem é da equipe</b></div>`;
+  const ult=msgs.slice(-12).map(m=>{const eq=supDaEquipe(m);
+    return `<div style="padding:6px 0;border-bottom:1px solid var(--line-soft);font-size:13px">
+      <span style="color:${eq?'var(--brand)':'var(--txt-dim)'};font-weight:600">${eq?'🟡 ':''}${esc(m.autor||(eq?'Equipe':'Cliente'))}</span>
+      <span style="color:var(--txt-faint);font-size:11px"> ${esc(m.hora||'')}</span><br>${m.texto?esc(m.texto.slice(0,220)):`<i style="color:var(--txt-faint)">[${esc(m.tipo)}]</i>`}</div>`;}).join('');
+  wrap.innerHTML=`
+    <div class="panel">
+      <h3 style="margin-bottom:4px">${esc(supChat.nome)}</h3>
+      ${c?`<div class="empty-hint">#${esc(c.code)} ${esc(c.name)}${sit?` · ${sit.em} ${sit.label}`:''}${h&&h.level!=='ok'?` · ${HEALTH_META[h.level].em} ${HEALTH_META[h.level].label}`:''}</div>`:'<div class="empty-hint">Grupo sem #código de cliente no nome.</div>'}
+    </div>
+    ${status}
+    <div class="panel">
+      <h3>🤖 Claude</h3>
+      <button class="btn primary" onclick="toast('🤖 A análise do Claude entra quando a chave da Anthropic estiver configurada.')">Analisar atendimento e criar mensagens</button>
+    </div>
+    <div class="panel">
+      <h3>✍️ Mensagem</h3>
+      <textarea class="t" id="supMsg" rows="4" placeholder="Escreva ou cole a mensagem..."></textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn primary" onclick="supInserir($('#supMsg').value)">Colocar no chat</button>
+        <button class="btn ghost" onclick="navigator.clipboard.writeText($('#supMsg').value).then(()=>toast('📋 Copiado'))">Copiar</button>
+      </div>
+      <div class="empty-hint" style="margin-top:6px">"Colocar no chat" só escreve na caixa do WhatsApp. Quem envia é você.</div>
+    </div>
+    <div class="panel"><h3>💬 Últimas mensagens <span class="h3-side">${msgs.length} lidas</span></h3>${ult||'<div class="empty-hint">Nenhuma mensagem carregada.</div>'}</div>`+supRelatorioHTML();
+}
+/* ---- 📊 Relatório diário: a extensão varre os grupos "Marca & Floow Digital | #código" (sem ❌) ---- */
+let supVarr=null;                       // {fase, atual, total, nome, grupos, desde, erro}
+let supRel=null;                        // último relatório montado {geradoEm, desde, grupos:[...]}
+const SUP_ULTIMO_KEY='floow-sup-ultimo-relatorio';
+function supUltimoRelatorio(){try{return localStorage.getItem(SUP_ULTIMO_KEY)||'';}catch(e){return '';}}
+function supGerarRelatorio(){
+  if(!supOrigem){toast('Abra pelo botão ∞ dentro do WhatsApp Web');return;}
+  const desde=supUltimoRelatorio()||new Date(Date.now()-864e5).toISOString();
+  supVarr={fase:'lista'};supRel=null;renderSuporteInner();
+  supAvisarExtensao({tipo:'floow-varrer',desde});
+}
+function supCancelarVarredura(){supAvisarExtensao({tipo:'floow-varrer-cancelar'});}
+function supVarreduraMsg(d){
+  supVarr=Object.assign({},supVarr||{},d);
+  if(d.fase==='fim'||d.fase==='cancelada'||(d.fase==='erro'&&(d.grupos||[]).length)){
+    supRel=supMontarRelatorio(d.grupos||[],d.desde);
+    if(d.fase==='fim'){try{localStorage.setItem(SUP_ULTIMO_KEY,supRel.geradoEm);}catch(e){}}
+  }
+  if(tab==='suporte')renderSuporteInner();
+}
+function supMontarRelatorio(grupos,desde){ // versão sem IA: regras de tempo e quem ficou sem resposta
+  const linhas=grupos.map(g=>{
+    const msgs=g.mensagens||[], p=supPendencia(msgs), c=supCliente(g.nome);
+    const doCliente=msgs.filter(m=>!supDaEquipe(m)).length, daEquipe=msgs.length-doCliente;
+    let nivel='ok';
+    if(p&&p.nivel==='critico')nivel='risco';else if(p)nivel='atencao';else if(!doCliente&&daEquipe)nivel='semretorno';else if(!msgs.length)nivel='vazio';
+    return {nome:g.nome,cliente:c,msgs,p,doCliente,daEquipe,nivel,erro:g.erro};
+  });
+  const ordem={risco:0,atencao:1,semretorno:2,ok:3,vazio:4};
+  linhas.sort((a,b)=>ordem[a.nivel]-ordem[b.nivel]||(b.p?b.p.min:0)-(a.p?a.p.min:0));
+  return {geradoEm:new Date().toISOString(),desde,grupos:linhas};
+}
+function supRelatorioTexto(r){
+  const dt=s=>new Date(s).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+  const g=r.grupos,n=k=>g.filter(x=>x.nivel===k);
+  let t=`*📊 RELATÓRIO DE ATENDIMENTO*\n*Período:* ${dt(r.desde)} até ${dt(r.geradoEm)}\n*Grupos lidos:* ${g.length}\n\n`;
+  const bloco=(tit,arr,fn)=>{if(!arr.length)return;t+=`━━━━━━━━━━━━━━━\n*${tit}*\n━━━━━━━━━━━━━━━\n`;arr.forEach(x=>t+=fn(x)+'\n');t+='\n';};
+  bloco('🔴 CLIENTE ESPERANDO (+15 min)',n('risco'),x=>`• ${x.nome}: ${x.p.qtd} msg sem retorno há ${supFmtMin(x.p.min)} úteis — "${(x.p.primeira.texto||'['+x.p.primeira.tipo+']').slice(0,90)}"`);
+  bloco('🟡 AGUARDANDO (5–15 min)',n('atencao'),x=>`• ${x.nome}: ${supFmtMin(x.p.min)}`);
+  bloco('⚪ SÓ A EQUIPE FALOU (cliente não respondeu)',n('semretorno'),x=>`• ${x.nome}`);
+  bloco('🟢 EM DIA',n('ok'),x=>`• ${x.nome}`);
+  t+='_Análise de qualidade, notas e mensagens prontas: em breve com o Claude._';
+  return t;
+}
+function supCopiarRelatorio(){if(!supRel)return;navigator.clipboard.writeText(supRelatorioTexto(supRel)).then(()=>toast('📋 Relatório copiado'));}
+function supRelatorioHTML(){
+  if(supVarr&&(supVarr.fase==='lista'||supVarr.fase==='lendo')){
+    const pct=supVarr.total?Math.round(100*supVarr.atual/supVarr.total):0;
+    return `<div class="panel"><h3>📊 Gerando relatório...</h3>
+      <div class="empty-hint">${supVarr.fase==='lista'?'Procurando os grupos de clientes...':`Lendo ${supVarr.atual} de ${supVarr.total}: <b>${esc(supVarr.nome||'')}</b>`}</div>
+      <div style="height:8px;background:var(--surface);border-radius:8px;margin:10px 0"><div style="height:8px;width:${pct}%;background:var(--brand);border-radius:8px"></div></div>
+      <div class="empty-hint">Não mexa no WhatsApp até terminar.</div>
+      <button class="btn ghost" style="margin-top:8px" onclick="supCancelarVarredura()">Cancelar</button></div>`;
+  }
+  const ult=supUltimoRelatorio();
+  let h=`<div class="panel"><h3>📊 Relatório diário</h3>
+    <div class="empty-hint">Lê todos os grupos "Marca &amp; Floow Digital | #código" (pula os com ❌) desde ${ult?'o último relatório ('+new Date(ult).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+')':'as últimas 24h'}. Leva alguns minutos e marca as mensagens como lidas.</div>
+    <button class="btn primary" style="margin-top:8px" onclick="supGerarRelatorio()">📊 Gerar relatório diário</button>
+    ${supVarr&&supVarr.fase==='erro'?`<div class="empty-hint" style="color:#f2675c;margin-top:6px">⚠️ ${esc(supVarr.erro||'Erro na varredura')}</div>`:''}
+    ${supVarr&&supVarr.fase==='cancelada'?`<div class="empty-hint" style="margin-top:6px">Varredura cancelada — relatório parcial abaixo.</div>`:''}</div>`;
+  if(supRel){
+    const g=supRel.grupos,n=k=>g.filter(x=>x.nivel===k).length;
+    const item=x=>`<div style="padding:6px 0;border-bottom:1px solid var(--line-soft);font-size:13px">${x.nivel==='risco'?'🔴':x.nivel==='atencao'?'🟡':x.nivel==='semretorno'?'⚪':'🟢'} <b>${esc(x.nome)}</b>${x.p?` · ${supFmtMin(x.p.min)} sem retorno`:''}${x.erro?' · ⚠️ não abriu':''}</div>`;
+    h+=`<div class="panel"><h3>Resultado <span class="h3-side">🔴 ${n('risco')} · 🟡 ${n('atencao')} · ⚪ ${n('semretorno')} · 🟢 ${n('ok')}</span></h3>
+      ${g.filter(x=>x.nivel!=='vazio').map(item).join('')||'<div class="empty-hint">Nenhuma mensagem no período.</div>'}
+      <button class="btn primary" style="margin-top:10px" onclick="supCopiarRelatorio()">📋 Copiar relatório</button></div>`;
+  }
+  return h;
+}
+function supInserir(texto){
+  if(!String(texto||'').trim()){toast('Escreva a mensagem primeiro');return;}
+  supAvisarExtensao({tipo:'floow-inserir',texto:String(texto)});
+  toast('✍️ Mensagem colocada na caixa do WhatsApp — confira e envie');
 }
 function renderRelacao(app){
   app.insertAdjacentHTML('beforeend','<div id="relacaoWrap"></div>');

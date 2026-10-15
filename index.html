@@ -504,6 +504,19 @@
   .res-table th,.res-table td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
   .res-table th{color:var(--txt-faint);font-weight:700;font-size:10.5px;text-transform:uppercase;letter-spacing:.04em}
   .res-table tbody tr:hover{background:var(--surface-2)}
+  .muted{color:var(--txt-dim)}
+  .robo-card{display:flex;gap:14px;align-items:center;background:var(--ink-2);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .robo-card.perigo{border-color:color-mix(in srgb,var(--danger) 45%,transparent)}
+  .robo-card .ic{font-size:26px;flex:none}
+  @media (max-width:640px){.robo-card{flex-wrap:wrap}.robo-card .btn{width:100%;justify-content:center}}
+  /* Minha área / lembretes */
+  .lem-item{display:flex;gap:10px;align-items:center;background:var(--ink-2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px}
+  .lem-item.feito{opacity:.5}.lem-item.feito .lem-tx{text-decoration:line-through}
+  .lem-item.atrasado{border-color:color-mix(in srgb,var(--danger) 55%,transparent)}
+  .lem-tx{flex:1;min-width:0;font-size:14px}.lem-sub{font-size:12px;color:var(--txt-dim);margin-top:2px}
+  .lem-pop{position:fixed;right:18px;bottom:18px;z-index:80;max-width:360px;background:var(--surface);border:2px solid var(--brand);border-radius:16px;box-shadow:var(--shadow);padding:16px 18px;animation:pop .2s ease}
+  .lem-pop h4{margin:0 0 6px;font-size:15px}.lem-pop .lem-acts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+  .top-area{margin-right:10px}
   .res-cli{font-weight:600}
   .res-note{width:150px;font-size:12px;padding:5px 7px}
   .res-man{font-size:11px;cursor:default}
@@ -704,6 +717,7 @@
   <main class="main">
     <div class="topbar">
       <button class="side-btn" onclick="toggleSide()" aria-label="Menu">☰</button>
+      <div id="topArea"></div>
       <div style="flex:1"></div>
       <div class="user-chip" id="userChip"></div>
     </div>
@@ -1110,6 +1124,8 @@ async function load(){
   if(!state.melhorias)state.melhorias=[];
   if(!state.tombstones)state.tombstones={events:{},clients:{}};
   if(!state.tombstones.melhorias)state.tombstones.melhorias={};
+  if(!state.lembretes)state.lembretes=[];
+  if(!state.tombstones.lembretes)state.tombstones.lembretes={};
   if(!state.expensesSeeded){if(!state.expenses.length)state.expenses=DEFAULT_EXPENSES();state.expensesSeeded=true;}
   if(!state.tombstones)state.tombstones={events:{},clients:{}};
   if(!state.tombstones.events)state.tombstones.events={};
@@ -1144,7 +1160,7 @@ function mergeStates(remote,local){
   if(!remote)return local;
   if(!local)return remote;
   const rt=remote.tombstones||{}, lt=local.tombstones||{};
-  const tomb={events:mergeTomb(rt.events,lt.events),clients:mergeTomb(rt.clients,lt.clients),melhorias:mergeTomb(rt.melhorias,lt.melhorias)};
+  const tomb={events:mergeTomb(rt.events,lt.events),clients:mergeTomb(rt.clients,lt.clients),melhorias:mergeTomb(rt.melhorias,lt.melhorias),lembretes:mergeTomb(rt.lembretes,lt.lembretes)};
   // CONFIG (usuários/demandas/checklist/drive) = a versão MAIS RECENTE pelo carimbo cfgUpdatedAt.
   // Assim a cópia antiga de outro usuário não apaga mudanças do Config (ex.: ✅ Agenda do responsável).
   const cfgSrc=((local.cfgUpdatedAt||0)>=(remote.cfgUpdatedAt||0))?local:remote;
@@ -1156,6 +1172,7 @@ function mergeStates(remote,local){
     events:mergeArrById(remote.events,local.events,tomb.events),
     clients:mergeArrById(remote.clients,local.clients,tomb.clients),
     melhorias:mergeArrById(remote.melhorias,local.melhorias,tomb.melhorias),
+    lembretes:mergeArrById(remote.lembretes,local.lembretes,tomb.lembretes),
     tombstones:tomb,
     version:9
   };
@@ -1295,6 +1312,8 @@ const NAV_ICONS={
   rastreio:_svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/><line x1="12" y1="1" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="23"/><line x1="1" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="23" y2="12"/>'),
   relacao:_svg('<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8z"/>'),
   suporte:_svg('<path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>'),
+  minha:_svg('<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>'),
+  robo:_svg('<rect x="4" y="7" width="16" height="12" rx="2"/><line x1="12" y1="3" x2="12" y2="7"/><circle cx="9" cy="13" r="1.3"/><circle cx="15" cy="13" r="1.3"/><line x1="9" y1="16.5" x2="15" y2="16.5"/>'),
   melhorias:_svg('<path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/>'),
   horas:_svg('<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>'),
   financeiro:_svg('<line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>'),
@@ -1304,7 +1323,7 @@ const NAV_ICONS={
 function render(){
   document.body.classList.toggle('logged',!!currentUser);
   document.body.classList.toggle('embed',SUP_EMBED);
-  if(!currentUser){renderLogin();return;}
+  if(!currentUser){const ta=$('#topArea');if(ta)ta.innerHTML='';renderLogin();return;}
   if(canManage()&&!painelLoaded&&!painelLoading)loadPainel(); // carrega a situação (aba Resultados) p/ Painel/Otimizações
   if(canManage()&&!saldosLoaded&&!saldosLoading)loadSaldos(); // carrega os saldos das contas (alerta de saldo baixo)
   renderUserChip();
@@ -1318,14 +1337,19 @@ function render(){
   const app=$('#app');app.innerHTML='';
   const side=$('#sideNav');
   const item=(t,ic,tx,badge)=>`<button class="snav${tab===t?' on':''}" onclick="setTab('${t}')"><span class="snav-ic">${NAV_ICONS[t]||ic}</span><span class="snav-tx">${tx}</span>${badge?`<span class="snav-badge">${badge}</span>`:''}</button>`;
+  // 👤 Minha área: abre um modal (não é aba); badge = lembretes de hoje ainda abertos
+  const lemHoje=meusLembretes().filter(l=>!l.feito&&String(l.quando).slice(0,10)<=iso(new Date())).length;
+  const minha=`<button class="snav" onclick="abrirMinhaArea()"><span class="snav-ic">${NAV_ICONS.minha}</span><span class="snav-tx">Minha área</span>${lemHoje?`<span class="snav-badge">${lemHoje}</span>`:''}</button>`;
+  lemIniciar();
   if(canManage()){
     const full=isAdmin(); // só admin vê Horas, Financeiro e Config
-    const allowed=full?['dash','cal','tasks','deliver','otim','resultados','rastreio','relacao','suporte','horas','financeiro','clients','melhorias','config']:['dash','cal','tasks','deliver','otim','resultados','rastreio','relacao','suporte','clients','melhorias'];
-    if(SUP_EMBED)tab='suporte'; // aberto pela extensão: fica só na guia Suporte
+    // guias Suporte e Financeiro escondidas do menu (out/2026, a pedido do Eduardo); o código continua, a extensão ainda abre o Suporte
+    const allowed=full?['dash','cal','tasks','deliver','otim','resultados','rastreio','robo','relacao','horas','clients','melhorias','config']:['dash','cal','tasks','deliver','otim','resultados','rastreio','robo','relacao','clients','melhorias'];
+    if(SUP_EMBED){tab='suporte';allowed.push('suporte');} // aberto pela extensão: fica só na guia Suporte
     if(!allowed.includes(tab))tab='dash'; // CS não cai numa aba restrita
-    if(side)side.innerHTML=
-      item('dash','📊','Painel')+item('cal','📅','Calendário')+item('tasks','✅','Tarefas')+item('deliver','📦','Entregas')+item('otim','📈','Otimizações')+item('resultados','📊','Resultados')+item('rastreio','📲','Rastreio')+item('relacao','🤝','Relacionamento')+item('suporte','🎧','Suporte')
-      +(full?item('horas','⏱️','Horas'):'')+(full?item('financeiro','💰','Financeiro'):'')
+    if(side)side.innerHTML=minha+
+      item('dash','📊','Painel')+item('cal','📅','Calendário')+item('tasks','✅','Tarefas')+item('deliver','📦','Entregas')+item('otim','📈','Otimizações')+item('resultados','📊','Resultados')+item('rastreio','📲','Rastreio')+item('robo','🤖','Robô')+item('relacao','🤝','Relacionamento')
+      +(full?item('horas','⏱️','Horas'):'')
       +item('clients','👥','Clientes',state.clients.filter(c=>c.status!=='arquivado'&&!clientInterno(c)).length)+item('melhorias','💡','Melhorias')+(full?item('config','⚙️','Config'):'');
     if(tab==='dash')renderDash(app);
     else if(tab==='clients')renderClients(app);
@@ -1334,6 +1358,7 @@ function render(){
     else if(tab==='otim')renderOpt(app);
     else if(tab==='resultados')renderResultados(app);
     else if(tab==='rastreio')renderRastreio(app);
+    else if(tab==='robo')renderRobo(app);
     else if(tab==='relacao')renderRelacao(app);
     else if(tab==='suporte')renderSuporte(app);
     else if(tab==='horas')renderHours(app);
@@ -1343,7 +1368,7 @@ function render(){
     else renderCal(app);
   }else{
     if(tab!=='tasks')tab='cal';
-    if(side)side.innerHTML=item('cal','📅','Calendário')+item('tasks','✅','Minhas tarefas');
+    if(side)side.innerHTML=minha+item('cal','📅','Calendário')+item('tasks','✅','Minhas tarefas');
     (tab==='tasks')?renderTasks(app):renderCal(app);
   }
   refreshClientDatalist();
@@ -1373,6 +1398,9 @@ function renderUserChip(){
   const notifOn=hasNotif&&Notification.permission==='granted';
   const notifBtn=hasNotif?`<button class="uc-btn" onclick="requestNotifyPermission()" title="${notifOn?'Avisos de tarefas ativados':'Ativar avisos de tarefas (20 min antes)'}">${notifOn?'🔔':'🔕'}</button>`:'';
   const gBtn=(canManage()&&googleClientId())?`<button class="uc-btn" onclick="connectGoogle()" title="${gConnectedFlag()?'Google conectado (reconectar)':'Conectar Google Drive'}">${gConnectedFlag()?'🔗✓':'🔗'}</button>`:'';
+  const ta=$('#topArea');
+  if(ta){const n=meusLembretes().filter(l=>!l.feito&&String(l.quando).slice(0,10)<=iso(new Date())).length;
+    ta.innerHTML=`<button class="btn ghost top-area" onclick="abrirMinhaArea()" title="Meus lembretes">👤 Minha área${n?` <span class="snav-badge" style="position:static;margin-left:4px">${n}</span>`:''}</button>`;}
   $('#userChip').innerHTML=`
     <span class="uc-dot" style="background:${currentUser.color||'#888'}"></span>
     <span class="uc-name">${esc(currentUser.name)}</span>
@@ -2475,6 +2503,144 @@ function delMelhoria(id){
   saveData();render();toast('Melhoria removida');
 }
 
+/* ---------- 👤 Minha área: lembretes de cada pessoa (cada um vê só os seus) ----------
+   state.lembretes=[{id,userId,texto,quando:'YYYY-MM-DDTHH:MM',avisos:[min antes...],feito,createdAt,updatedAt}]
+   O que já tocou fica guardado NESTE navegador (localStorage), para não repetir o aviso. */
+const LEM_AVISOS=[{m:0,t:'Na hora'},{m:15,t:'15 min'},{m:30,t:'30 min'},{m:60,t:'1 h'},{m:120,t:'2 h'},{m:1440,t:'1 dia'}];
+let lemDraftAvisos=[0], lemMostrarFeitos=false, lemEditId=null, lemTimer=null;
+function meusLembretes(){return (state.lembretes||[]).filter(l=>currentUser&&l.userId===currentUser.id);}
+function lemQuando(l){return new Date(l.quando);}
+function lemAvisosTxt(av){
+  const m=(av||[]).slice().sort((a,b)=>b-a).map(x=>x===0?'na hora':x>=1440?(x/1440)+' dia'+(x>=2880?'s':'')+' antes':x>=60?(x/60)+' h antes':x+' min antes');
+  return m.length?'avisa '+m.join(', '):'sem aviso';
+}
+function lemFmt(l){
+  const d=lemQuando(l);if(isNaN(d))return '';
+  return d.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'})+' às '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+}
+function abrirMinhaArea(){
+  let sc=$('#minhaScrim');
+  if(!sc){document.body.insertAdjacentHTML('beforeend','<div class="scrim" id="minhaScrim" onclick="if(event.target===this)fecharMinhaArea()"><div class="modal wide" id="minhaModal"></div></div>');sc=$('#minhaScrim');}
+  lemEditId=null;lemDraftAvisos=[0];
+  renderMinhaArea();sc.classList.add('on');toggleSide(false);
+}
+function fecharMinhaArea(){const sc=$('#minhaScrim');if(sc)sc.classList.remove('on');}
+function renderMinhaArea(){
+  const m=$('#minhaModal');if(!m||!currentUser)return;
+  const ed=lemEditId?meusLembretes().find(l=>l.id===lemEditId):null;
+  const agora=new Date(), hojeISO=iso(agora);
+  const hh=String(Math.min(23,agora.getHours()+1)).padStart(2,'0')+':00';
+  const lista=meusLembretes().filter(l=>lemMostrarFeitos||!l.feito).sort((a,b)=>(a.feito-b.feito)||(lemQuando(a)-lemQuando(b)));
+  const qtdFeitos=meusLembretes().filter(l=>l.feito).length;
+  const chips=LEM_AVISOS.map(a=>`<button class="typebtn${lemDraftAvisos.includes(a.m)?' on':''}" style="padding:7px 4px" onclick="lemToggleAviso(${a.m})">${a.t}</button>`).join('');
+  const outros=lemDraftAvisos.filter(x=>!LEM_AVISOS.some(a=>a.m===x));
+  const itens=lista.map(l=>{
+    const atras=!l.feito&&lemQuando(l)<agora;
+    return `<div class="lem-item${l.feito?' feito':''}${atras?' atrasado':''}">
+      <button class="btn ghost" style="padding:6px 9px" title="${l.feito?'Desmarcar':'Concluir'}" onclick="lemFeito('${l.id}')">${l.feito?'↺':'✓'}</button>
+      <div class="lem-tx">${esc(l.texto)}<div class="lem-sub">${atras?'⚠️ ':''}${lemFmt(l)} · ${lemAvisosTxt(l.avisos)}</div></div>
+      <button class="btn ghost" style="padding:6px 9px" title="Editar" onclick="lemEditar('${l.id}')">✎</button>
+      <button class="btn ghost del" style="padding:6px 9px" title="Apagar" onclick="lemApagar('${l.id}')">🗑</button></div>`;}).join('');
+  const notifOk=('Notification' in window)&&Notification.permission==='granted';
+  m.innerHTML=`<h2>👤 Minha área <span class="x" onclick="fecharMinhaArea()">&times;</span><small>${esc(currentUser.name)} · só você vê os seus lembretes</small></h2>
+    <h3 style="margin:4px 0 2px;font-size:15px">⏰ Meus lembretes</h3>
+    <label class="f">${ed?'Editando lembrete':'O que lembrar'}</label>
+    <input class="t" id="lemTexto" placeholder="Ex.: ligar para a Mb2 Kids sobre o saldo" value="${ed?esc(ed.texto):''}" onkeydown="if(event.key==='Enter')lemSalvar()">
+    <div class="two"><div><label class="f">Dia</label><input class="t" type="date" id="lemDia" value="${ed?ed.quando.slice(0,10):hojeISO}"></div>
+      <div><label class="f">Hora</label><input class="t" type="time" id="lemHora" value="${ed?ed.quando.slice(11,16):hh}"></div></div>
+    <label class="f">Avisar</label>
+    <div class="typegrid" style="grid-template-columns:repeat(6,1fr)">${chips}</div>
+    <div style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:13px" class="muted">
+      Outro: <input class="t" type="number" min="1" id="lemOutro" placeholder="min" style="width:90px;padding:7px 9px"> minutos antes
+      <button class="btn ghost" style="padding:6px 10px" onclick="lemAddOutro()">+ incluir</button>
+      ${outros.length?'<span>· '+outros.map(x=>x+' min').join(', ')+'</span>':''}
+    </div>
+    <div class="modal-actions">
+      ${ed?'<button class="btn ghost" onclick="lemEditId=null;lemDraftAvisos=[0];renderMinhaArea()">Cancelar</button>':''}
+      <button class="btn primary" onclick="lemSalvar()">${ed?'💾 Salvar':'+ Adicionar lembrete'}</button>
+    </div>
+    <div style="margin-top:18px">${itens||'<div class="empty-hint">Nenhum lembrete. Crie o primeiro acima.</div>'}</div>
+    <div style="display:flex;gap:10px;justify-content:space-between;align-items:center;margin-top:12px;font-size:12.5px;flex-wrap:wrap">
+      ${qtdFeitos?`<a href="#" onclick="lemMostrarFeitos=!lemMostrarFeitos;renderMinhaArea();return false">${lemMostrarFeitos?'Esconder':'Mostrar'} concluídos (${qtdFeitos})</a>`:'<span></span>'}
+      <span>${notifOk?'🔔 avisos do navegador ligados':'<a href="#" onclick="requestNotifyPermission();return false">🔕 ligar avisos do navegador</a>'} · <a href="#" onclick="lemTocarSom();return false">🔊 testar som</a></span>
+    </div>`;
+}
+function lemToggleAviso(min){const i=lemDraftAvisos.indexOf(min);if(i>=0)lemDraftAvisos.splice(i,1);else lemDraftAvisos.push(min);lemGuardarForm();renderMinhaArea();}
+function lemAddOutro(){const v=parseInt(($('#lemOutro')||{}).value,10);if(!(v>0)){toast('Digite os minutos');return;}if(!lemDraftAvisos.includes(v))lemDraftAvisos.push(v);lemGuardarForm();renderMinhaArea();}
+let lemForm=null;
+function lemGuardarForm(){lemForm={t:($('#lemTexto')||{}).value,d:($('#lemDia')||{}).value,h:($('#lemHora')||{}).value};setTimeout(()=>{if(!lemForm)return;if($('#lemTexto'))$('#lemTexto').value=lemForm.t||'';if($('#lemDia')&&lemForm.d)$('#lemDia').value=lemForm.d;if($('#lemHora')&&lemForm.h)$('#lemHora').value=lemForm.h;lemForm=null;},0);}
+function lemSalvar(){
+  const texto=(($('#lemTexto')||{}).value||'').trim(), dia=($('#lemDia')||{}).value, hora=($('#lemHora')||{}).value;
+  if(!texto){toast('Escreva o lembrete');return;}
+  if(!dia||!hora){toast('Escolha dia e hora');return;}
+  if(!state.lembretes)state.lembretes=[];
+  const quando=dia+'T'+hora, av=lemDraftAvisos.slice().sort((a,b)=>b-a);
+  if(lemEditId){
+    const l=state.lembretes.find(x=>x.id===lemEditId&&x.userId===currentUser.id);
+    if(l){Object.assign(l,{texto,quando,avisos:av,feito:false,updatedAt:Date.now()});lemEsquecerDisparos(l.id);}
+    toast('Lembrete salvo ✓');
+  }else{
+    state.lembretes.push({id:uid(),userId:currentUser.id,texto,quando,avisos:av,feito:false,createdAt:Date.now(),updatedAt:Date.now()});
+    toast('⏰ Lembrete criado para '+lemFmt({quando}));
+  }
+  lemEditId=null;lemDraftAvisos=[0];saveData();renderMinhaArea();lemChecar();
+}
+function lemEditar(id){const l=meusLembretes().find(x=>x.id===id);if(!l)return;lemEditId=id;lemDraftAvisos=(l.avisos||[]).slice();renderMinhaArea();const t=$('#lemTexto');if(t)t.focus();}
+function lemFeito(id){const l=meusLembretes().find(x=>x.id===id);if(!l)return;l.feito=!l.feito;l.updatedAt=Date.now();saveData();renderMinhaArea();}
+function lemApagar(id){
+  if(!confirm('Apagar este lembrete?'))return;
+  if(!state.tombstones.lembretes)state.tombstones.lembretes={};
+  state.tombstones.lembretes[id]=Date.now();
+  state.lembretes=(state.lembretes||[]).filter(x=>x.id!==id);
+  saveData();renderMinhaArea();
+}
+/* disparo: confere a cada 20 s; popup com som + aviso do navegador; "Adiar 10 min" */
+function lemLerLS(k){try{return JSON.parse(localStorage.getItem(k)||'{}');}catch(e){return {};}}
+function lemGravarLS(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+function lemEsquecerDisparos(id){const f=lemLerLS('floow-lem-fired');Object.keys(f).forEach(k=>{if(k.indexOf(id+'|')===0)delete f[k];});lemGravarLS('floow-lem-fired',f);const s=lemLerLS('floow-lem-snooze');delete s[id];lemGravarLS('floow-lem-snooze',s);}
+function lemChecar(){
+  if(!currentUser)return;
+  const agora=Date.now(), fired=lemLerLS('floow-lem-fired'), snooze=lemLerLS('floow-lem-snooze');
+  let mudou=false;
+  meusLembretes().filter(l=>!l.feito).forEach(l=>{
+    const t=lemQuando(l).getTime();if(isNaN(t))return;
+    if(snooze[l.id]&&agora>=snooze[l.id]){delete snooze[l.id];lemGravarLS('floow-lem-snooze',snooze);lemPopup(l,0);return;}
+    (l.avisos||[]).forEach(min=>{
+      const em=t-min*60000, k=l.id+'|'+min+'|'+l.quando;
+      if(fired[k])return;
+      if(agora>=em&&agora-em<6*3600000){fired[k]=agora;mudou=true;lemPopup(l,min);}
+      else if(agora-em>=6*3600000){fired[k]=agora;mudou=true;} // aviso muito antigo: não toca
+    });
+  });
+  if(mudou)lemGravarLS('floow-lem-fired',fired);
+}
+function lemPopup(l,min){
+  const quando=min===0?'Agora':(min>=1440?'Em '+(min/1440)+' dia(s)':min>=60?'Em '+(min/60)+' h':'Em '+min+' min');
+  document.querySelectorAll('.lem-pop[data-id="'+l.id+'"]').forEach(x=>x.remove());
+  document.body.insertAdjacentHTML('beforeend',`<div class="lem-pop" data-id="${l.id}"><h4>⏰ ${esc(quando)}</h4><div>${esc(l.texto)}</div>
+    <div class="lem-sub">${lemFmt(l)}</div>
+    <div class="lem-acts"><button class="btn primary" onclick="lemPopFeito('${l.id}',this)">✓ Feito</button>
+    <button class="btn ghost" onclick="lemAdiar('${l.id}',this)">Adiar 10 min</button>
+    <button class="btn ghost" onclick="this.closest('.lem-pop').remove()">Fechar</button></div></div>`);
+  lemTocarSom();
+  try{if('Notification' in window&&Notification.permission==='granted')new Notification('⏰ '+quando+': '+l.texto,{body:lemFmt(l),tag:'lem-'+l.id+'-'+min});}catch(e){}
+}
+function lemPopFeito(id,btn){const l=meusLembretes().find(x=>x.id===id);if(l){l.feito=true;l.updatedAt=Date.now();saveData();}btn.closest('.lem-pop').remove();if($('#minhaScrim.on'))renderMinhaArea();}
+function lemAdiar(id,btn){const s=lemLerLS('floow-lem-snooze');s[id]=Date.now()+10*60000;lemGravarLS('floow-lem-snooze',s);btn.closest('.lem-pop').remove();toast('Adiado por 10 minutos');}
+function lemTocarSom(){
+  try{
+    const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+    const ctx=new C();
+    [[880,0],[1175,0.18],[880,0.36],[1175,0.54]].forEach(([f,t])=>{
+      const o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=f;
+      g.gain.setValueAtTime(0.0001,ctx.currentTime+t);g.gain.exponentialRampToValueAtTime(0.25,ctx.currentTime+t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,ctx.currentTime+t+0.16);
+      o.connect(g);g.connect(ctx.destination);o.start(ctx.currentTime+t);o.stop(ctx.currentTime+t+0.18);
+    });
+    setTimeout(()=>ctx.close(),1200);
+  }catch(e){}
+}
+function lemIniciar(){if(lemTimer)return;lemTimer=setInterval(lemChecar,20000);setTimeout(lemChecar,1500);}
+
 /* ---------- calendar tab ---------- */
 function renderCal(app){
   const tb=document.createElement('div');tb.className='toolbar';
@@ -3331,6 +3497,73 @@ async function rodarRoboAgora(){
   if(ok){saldosLoaded=false;loadSaldos();toast('✅ Robô rodou — números atualizados agora mesmo');}
   else toast('⏳ O robô está demorando. Os números chegam sozinhos — clique em 🔄 Atualizar daqui a pouco.');
   renderResultadosInner();
+}
+/* ---------- 🤖 aba Robô: botões que rodam o Apps Script (Botoes.gs) sem abrir o editor ---------- */
+const ROBO_BOTOES=[
+  {a:'agora',ic:'⚡',nome:'Buscar números agora no Meta',desc:'Investido, conversas e saldo de todas as contas. Leva uns 2 minutos.'},
+  {a:'analise',ic:'🔬',nome:'Atualizar análise do Meta',desc:'Públicos, conjuntos e criativos de todos os clientes. Roda em 3 etapas, uns 10 a 15 minutos.'},
+  {a:'semanal',ic:'📊',nome:'Relatório semanal nas planilhas',desc:'Grava investimento e conversas da semana na aba Investimento de cada planilha.'},
+  {a:'relatorios',ic:'📋',nome:'Textos do relatório dos grupos',desc:'Atualiza os textos prontos da coluna 📋 Relatório (aba Resultados).'},
+  {a:'rastreio',ic:'📲',nome:'Lançar vendas do Rastreio',desc:'Joga nas planilhas as vendas com “Pedido confirmado”.'},
+  {a:'pausar',ic:'⏸️',nome:'Pausar todas as campanhas',desc:'Fechamento de sexta. Pede confirmação. Não liga nada: religar é sempre à mão.',admin:true,perigo:true}
+];
+let roboCache=null, roboTimer=null;
+async function loadRobo(){
+  try{const r=await window.storage.get('floow-robo',true);roboCache=(r&&r.value)?JSON.parse(r.value):roboCache;}catch(e){}
+  if(tab==='robo')renderRoboInner();
+}
+function renderRobo(app){
+  app.insertAdjacentHTML('beforeend','<div id="roboWrap"></div>');
+  renderRoboInner();loadRobo();
+  if(!roboTimer)roboTimer=setInterval(()=>{if(tab==='robo'&&!document.hidden)loadRobo();},8000);
+}
+function roboHora(ms){if(!ms)return '';const d=new Date(ms);return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});}
+function roboStatusHTML(s){
+  if(!s)return '<span class="muted">nunca rodou por aqui</span>';
+  const ic={fila:'⏳',rodando:'⏳',ok:'✅',erro:'❌'}[s.status]||'•';
+  const tx={fila:'Na fila',rodando:'Rodando',ok:'Feito',erro:'Erro'}[s.status]||s.status;
+  const quando=s.status==='ok'||s.status==='erro'?roboHora(s.fim):roboHora(s.inicio||s.pedido);
+  return `${ic} <b>${tx}</b>${s.msg&&s.status!=='ok'?' · '+esc(s.msg):''}${quando?' · '+quando:''}${s.quem?' · por '+esc(s.quem):''}`;
+}
+function renderRoboInner(){
+  const w=$('#roboWrap');if(!w)return;
+  const ac=(roboCache&&roboCache.acoes)||{}, log=(roboCache&&roboCache.log)||[];
+  const temUrl=!!(state.robotUrl||'').trim();
+  const cards=ROBO_BOTOES.filter(b=>!b.admin||isAdmin()).map(b=>{
+    const s=ac[b.a], ocupado=s&&(s.status==='fila'||s.status==='rodando');
+    return `<div class="robo-card${b.perigo?' perigo':''}">
+      <div class="ic">${b.ic}</div>
+      <div style="flex:1;min-width:0"><div style="font-weight:600">${esc(b.nome)}</div>
+        <div class="muted" style="font-size:12.5px;margin:2px 0 4px">${esc(b.desc)}</div>
+        <div style="font-size:12.5px">${roboStatusHTML(s)}</div></div>
+      <button class="btn ${b.perigo?'ghost':'primary'}" ${ocupado||!temUrl?'disabled':''} onclick="roboAcionar('${b.a}')">${ocupado?'⏳ Rodando…':'▶ Rodar'}</button>
+    </div>`;}).join('');
+  const hist=log.slice(0,12).map(l=>`<tr><td>${roboHora(l.fim)}</td><td>${esc(l.nome||l.a)}</td><td>${esc(l.quem||'')}</td><td>${l.status==='ok'?'✅':'❌ '+esc(l.msg||'')}</td></tr>`).join('');
+  w.innerHTML=`<div class="panel"><h3>🤖 Robô</h3>
+    <div class="empty-hint">Rode as tarefas do robô daqui, sem abrir o Apps Script. Elas rodam no Google em segundo plano; pode trocar de aba.</div>
+    ${temUrl?'':'<div class="robo-card" style="margin-bottom:10px">⚠️ Cole o link do robô em ⚙️ Config → 🤖 Atualizar robô para os botões funcionarem.</div>'}
+    <div style="display:grid;gap:10px;margin-top:10px">${cards}</div></div>
+    <div class="panel"><h3>Histórico</h3>
+    ${hist?`<div style="overflow-x:auto"><table class="res-table"><thead><tr><th>Quando</th><th>Tarefa</th><th>Quem pediu</th><th>Resultado</th></tr></thead><tbody>${hist}</tbody></table></div>`:'<div class="empty-hint">Nada rodado pelos botões ainda.</div>'}</div>`;
+}
+async function roboAcionar(a){
+  const b=ROBO_BOTOES.find(x=>x.a===a);if(!b)return;
+  const base=(state.robotUrl||'').trim();
+  if(!base){toast('Cole o link do robô em ⚙️ Config → 🤖 Atualizar robô');return;}
+  let conf='';
+  if(b.perigo){
+    if(!confirm('Pausar TODAS as campanhas de TODOS os clientes agora?'))return;
+    const t=prompt('Para confirmar, digite PAUSAR');
+    if((t||'').trim().toUpperCase()!=='PAUSAR'){toast('Cancelado');return;}
+    conf='PAUSAR';
+  }
+  const url=base+(base.indexOf('?')>=0?'&':'?')+'acao=robo&a='+encodeURIComponent(a)+'&k='+encodeURIComponent(ROBO_CHAVE)+'&quem='+encodeURIComponent(currentUser?currentUser.name:'')+(conf?'&conf='+conf:'');
+  roboCache=roboCache||{acoes:{},log:[]};roboCache.acoes=roboCache.acoes||{};
+  roboCache.acoes[a]=Object.assign({},roboCache.acoes[a]||{},{status:'fila',msg:'enviando',pedido:Date.now(),quem:currentUser?currentUser.name:''});
+  renderRoboInner();
+  try{await fetch(url,{method:'GET',mode:'no-cors',cache:'no-store'});}catch(e){}
+  toast('▶ Pedido enviado ao robô: '+b.nome);
+  setTimeout(loadRobo,4000);
 }
 /* ---------- 📊 relatório semanal do cliente (robô manda pronto em 'floow-relatorios') ---------- */
 let relCache=null, relLoaded=false, relLoading=false;

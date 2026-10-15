@@ -4035,6 +4035,7 @@ function loadRastreio(){
     .then(([j,a])=>{rastData=j;rastDataAnt=a;rastErro='';})
     .catch(e=>{rastErro=e.message;if(e.status===403){try{localStorage.removeItem('floow-rastreio-senha');}catch(x){}}})
     .finally(()=>{rastLoading=false;renderRastreioInner();if(rastCli)loadRastGasto(rastCli);});
+  loadEvo();
 }
 function rastCarregar(cache,acao,code,r){
   const k=code+'|'+r.de+'|'+r.ate;
@@ -4058,6 +4059,105 @@ async function rastCopiarLink(code,tipo){
     toast(tipo==='vendas'?'🔗 Link de vendas copiado — mande para a loja':'🔗 Link de conexão copiado');}
   catch(e){toast('Não consegui gerar o link: '+e.message);}
 }
+/* ---------- 📱 WhatsApp pelo servidor FLOOW (Evolution) ----------
+   Conecta o número da loja ao nosso servidor (QR Code ou código de 8 letras).
+   A chave do servidor fica só no Supabase: o navegador fala com a rastreio-api. */
+let evoLojas=null,evoCarregando=false,evoErro='',evoCli=null,evoQR=null,evoTimer=null;
+function evoMap(){const m={};(evoLojas||[]).forEach(l=>{m[rastCod(l.code)]=l;});return m;}
+function loadEvo(){
+  if(evoCarregando||!rastSenha())return;evoCarregando=true;
+  rastCall({acao:'evo_lista'}).then(j=>{evoLojas=j.lojas||[];evoErro=j.servidor===false?'O servidor Evolution não respondeu agora.':'';})
+    .catch(e=>{evoErro=e.message;})
+    .finally(()=>{evoCarregando=false;renderRastreioInner();});
+}
+function evoBadge(l){
+  const e=l&&l.estado;
+  if(e==='open')return '<span class="hbadge" style="--h:#18a058">🟢 conectado</span>';
+  if(e==='connecting')return '<span class="hbadge" style="--h:#c98500">🟡 aguardando QR</span>';
+  return '<span class="hbadge" style="--h:#ef5350">🔴 desconectado</span>';
+}
+function evoAbrir(code){
+  const c=state.clients.find(x=>rastCod(x.code)===code);
+  evoCli={code,nome:c?c.name:'',modo:'qr',numero:''};evoQR=null;
+  let sc=$('#evoScrim');
+  if(!sc){document.body.insertAdjacentHTML('beforeend','<div class="scrim" id="evoScrim" onclick="if(event.target===this)evoFechar()"><div class="modal" id="evoModal" style="max-width:460px"></div></div>');sc=$('#evoScrim');}
+  sc.classList.add('on');renderEvoModal();evoGerar();
+}
+function evoFechar(){clearInterval(evoTimer);evoTimer=null;evoCli=null;const sc=$('#evoScrim');if(sc)sc.classList.remove('on');loadEvo();}
+function evoModo(m){if(!evoCli)return;evoCli.modo=m;evoQR=null;clearInterval(evoTimer);renderEvoModal();if(m==='qr')evoGerar();}
+async function evoGerar(){
+  if(!evoCli)return;
+  if(evoCli.modo==='codigo'){evoCli.numero=(($('#evoNum')||{}).value||evoCli.numero||'').replace(/\D/g,'');if(evoCli.numero.length<12){toast('Digite o número com 55 + DDD. Ex.: 5581999998888');return;}}
+  evoQR={carregando:true};renderEvoModal();
+  try{
+    const j=await rastCall({acao:'evo_conectar',code:evoCli.code,nome:evoCli.nome,numero:evoCli.modo==='codigo'?evoCli.numero:''});
+    if(!evoCli)return;evoQR=j;if(j.estado==='open')loadEvo();else evoVigiar();
+  }catch(e){evoQR={erro:e.message};}
+  renderEvoModal();
+}
+/* confere a cada 4 s se conectou; o QR troca sozinho a cada ~40 s; para em 5 min */
+function evoVigiar(){
+  clearInterval(evoTimer);let n=0;
+  evoTimer=setInterval(async()=>{
+    if(!evoCli){clearInterval(evoTimer);return;}
+    n++;
+    try{const j=await rastCall({acao:'evo_estado',code:evoCli.code});
+      if(evoCli&&j.estado==='open'){clearInterval(evoTimer);evoQR={estado:'open'};renderEvoModal();toast('🟢 WhatsApp de '+evoCli.nome+' conectado!');loadEvo();return;}}catch(e){}
+    if(n>=75){clearInterval(evoTimer);evoQR={expirou:true};renderEvoModal();return;}
+    if(evoCli.modo==='qr'&&n%10===0)evoGerar();
+  },4000);
+}
+function renderEvoModal(){
+  const m=$('#evoModal');if(!m||!evoCli)return;
+  const q=evoQR||{};
+  const img=q.qr?(String(q.qr).startsWith('data:')?q.qr:'data:image/png;base64,'+q.qr):'';
+  let corpo;
+  if(q.estado==='open')corpo=`<div style="text-align:center;padding:22px 0"><div style="font-size:46px">✅</div><b>WhatsApp conectado!</b><div class="empty-hint">A partir de agora as conversas que vierem de anúncio e os "Pedido confirmado" deste número entram sozinhos no Rastreio.</div></div>`;
+  else if(q.carregando)corpo='<div class="empty-hint" style="text-align:center;padding:30px 0">⏳ Preparando a conexão…</div>';
+  else if(q.erro)corpo=`<div style="color:var(--danger);padding:10px 0">⚠️ ${esc(q.erro)}</div><button class="btn" onclick="evoGerar()">Tentar de novo</button>`;
+  else if(q.expirou)corpo=`<div class="empty-hint" style="padding:14px 0">O tempo para conectar acabou.</div><button class="btn primary" onclick="evoGerar()">Gerar de novo</button>`;
+  else if(evoCli.modo==='codigo')corpo=`<label class="f">Número do WhatsApp da loja (55 + DDD + número)</label>
+      <div style="display:flex;gap:8px"><input class="t" id="evoNum" inputmode="numeric" placeholder="5581999998888" value="${esc(evoCli.numero)}" onkeydown="if(event.key==='Enter')evoGerar()"><button class="btn primary" onclick="evoGerar()">Gerar código</button></div>
+      ${q.codigo?`<div style="text-align:center;margin:16px 0 6px;font-size:30px;letter-spacing:4px;font-weight:800">${esc(q.codigo)}</div>
+      <div style="text-align:center"><button class="btn" onclick="copiarLink('${esc(q.codigo)}','código de conexão')">📋 Copiar código</button></div>`:''}
+      <ol class="empty-hint" style="margin:12px 0 0;padding-left:18px;line-height:1.6">
+        <li>No celular da loja: WhatsApp → <b>⋮ / Configurações → Aparelhos conectados</b></li>
+        <li><b>Conectar aparelho</b> → <b>Conectar com número de telefone</b></li>
+        <li>Digite o código acima (vale por poucos minutos)</li></ol>`;
+  else corpo=`${img?`<div style="text-align:center;background:#fff;border-radius:12px;padding:12px;margin:4px auto 10px;max-width:290px"><img src="${esc(img)}" alt="QR Code" style="width:100%;display:block"></div>`:'<div class="empty-hint" style="text-align:center;padding:20px 0">⏳ Aguardando o QR…</div>'}
+      <ol class="empty-hint" style="margin:0;padding-left:18px;line-height:1.6">
+        <li>No celular da loja: WhatsApp → <b>⋮ / Configurações → Aparelhos conectados</b></li>
+        <li><b>Conectar aparelho</b> e aponte a câmera para este QR</li>
+        <li>O QR troca sozinho a cada ~40 s; esta janela avisa quando conectar</li></ol>`;
+  m.innerHTML=`<h3 style="margin:0 0 4px">📱 Conectar WhatsApp</h3>
+    <div class="empty-hint" style="margin:0 0 12px">#${esc(evoCli.code)} · ${esc(evoCli.nome)} — pelo servidor da FLOOW</div>
+    ${q.estado==='open'?'':`<div class="seg" style="margin-bottom:12px"><button class="${evoCli.modo==='qr'?'on':''}" onclick="evoModo('qr')">QR Code</button><button class="${evoCli.modo==='codigo'?'on':''}" onclick="evoModo('codigo')">Código pelo número</button></div>`}
+    ${corpo}
+    <div class="empty-hint" style="margin-top:14px;border-top:1px solid var(--line);padding-top:10px">O número continua igual no celular da loja. A FLOOW <b>só lê</b>: não envia mensagem e não marca nada como lido.</div>
+    <div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="btn ghost" onclick="evoFechar()">Fechar</button></div>`;
+}
+async function evoDesconectar(code){
+  const l=evoMap()[code];
+  if(!confirm('Desconectar o WhatsApp de '+((l&&l.nome)||('#'+code))+' do servidor da FLOOW?\n\nO Rastreio para de receber as conversas desse número até conectar de novo.'))return;
+  try{await rastCall({acao:'evo_desconectar',code});toast('Número desconectado');}catch(e){toast('⚠️ '+e.message);}
+  loadEvo();
+}
+function evoPainelHTML(){
+  if(evoErro&&!evoLojas)return `<div class="panel"><div class="empty-hint">📱 Servidor FLOOW (Evolution): ${esc(evoErro)}</div></div>`;
+  const ls=(evoLojas||[]).slice().sort((a,b)=>Number(a.code)-Number(b.code));
+  if(!ls.length)return '';
+  const caidos=ls.filter(l=>l.estado!=='open');
+  return `<div class="panel">
+      <div class="cfg-row" style="align-items:center;gap:8px;margin-bottom:8px"><div class="rast-h" style="margin:0">📱 Servidor FLOOW (piloto)</div>
+        <span class="empty-hint" style="margin:0">${ls.length-caidos.length} de ${ls.length} conectados</span><div class="spacer"></div>
+        <button class="btn ghost" onclick="loadEvo()" ${evoCarregando?'disabled':''}>${evoCarregando?'⏳':'🔄'}</button></div>
+      ${caidos.length?`<div style="background:rgba(239,83,80,.12);border:1px solid rgba(239,83,80,.4);border-radius:10px;padding:8px 12px;margin-bottom:8px">🔴 <b>${caidos.length} número(s) desconectado(s)</b> — o Rastreio não está recebendo as conversas deles. Clique em <b>Reconectar</b> e leia o QR com o celular da loja.</div>`:''}
+      ${evoErro?`<div class="empty-hint" style="color:var(--danger)">⚠️ ${esc(evoErro)}</div>`:''}
+      <table class="res-table"><tbody>${ls.map(l=>{const k=rastCod(l.code);return `<tr><td class="res-cli"><span class="ccode">#${esc(k)}</span> ${esc(l.nome||'')}</td><td>${evoBadge(l)}</td>
+        <td class="empty-hint">${l.evo_numero?'+'+esc(l.evo_numero):''}</td>
+        <td style="text-align:right;white-space:nowrap">${l.estado!=='open'?`<button class="btn" onclick="evoAbrir('${k}')">📱 Reconectar</button> `:''}<button class="btn ghost" onclick="evoDesconectar('${k}')">Desconectar</button></td></tr>`;}).join('')}</tbody></table>
+    </div>`;
+}
 /* agrega as linhas da API (loja × campanha × anúncio) por cliente */
 function rastPorCliente(dados){
   const m={};
@@ -4069,7 +4169,11 @@ function rastPorCliente(dados){
   });
   return m;
 }
-function rastConectadas(){const s={};((rastData&&rastData.lojas)||[]).forEach(l=>{if(l.ativo!==false)s[rastCod(l.code)]=l;});return s;}
+function rastConectadas(){
+  const s={};((rastData&&rastData.lojas)||[]).forEach(l=>{if(l.ativo!==false&&l.fonte!=='evolution')s[rastCod(l.code)]=l;});
+  (evoLojas||[]).forEach(l=>{if(l.estado==='open')s[rastCod(l.code)]=l;});
+  return s;
+}
 const rastPct=(a,b)=>b>0?(a/b*100).toFixed(1).replace('.',',')+'%':'—';
 function renderRastreio(app){app.insertAdjacentHTML('beforeend','<div id="rastWrap"></div>');if(!rastData&&!rastLoading&&rastSenha())loadRastreio();else renderRastreioInner();}
 function renderRastreioInner(){
@@ -4105,7 +4209,7 @@ function renderRastreioInner(){
       ${rastErro?`<div style="color:var(--danger);margin-top:8px">⚠️ ${esc(rastErro)}</div>`:''}
     </div>`;
   if(!rastData){wrap.innerHTML=barra+`<div class="panel"><div class="empty-hint" style="padding:14px">${rastLoading?'Carregando…':'Sem dados ainda.'}</div></div>`;return;}
-  wrap.innerHTML=barra+(rastCli?rastDetalheHTML(rastCli,de,ate):rastVisaoGeralHTML());
+  wrap.innerHTML=barra+(rastCli?rastDetalheHTML(rastCli,de,ate):evoPainelHTML()+rastVisaoGeralHTML());
 }
 /* gráficos do Rastreio — cores validadas no fundo escuro (dataviz): conversas azul, vendas dourado */
 const RAST_COR={conv:'#3987e5',vend:'#c98500',trilho:'#2c2c2d'};
@@ -4193,16 +4297,16 @@ function rastVisaoGeralHTML(){
   const nCon=cs.filter(c=>con[rastCod(c.code)]).length,nTotal=cs.filter(c=>!clientInterno(c)).length;
   const lista=cs.filter(c=>matchCliente(c,rastSearch));
   const linhas=lista.map(c=>{
-    const k=rastCod(c.code),o=por[k],ligado=!!con[k];
+    const k=rastCod(c.code),o=por[k],ligado=!!con[k],ev=evoMap()[k];
     const top=o?(()=>{const cp={};o.linhas.forEach(l=>{const n=l.campanha_nome||'(carregando nome)';cp[n]=(cp[n]||0)+(Number(l.vendas)||0);});
       const b=Object.entries(cp).sort((a,b)=>b[1]-a[1])[0];return b&&b[1]>0?`${esc(b[0])} <span class="empty-hint">(${b[1]})</span>`:'—';})():'—';
     return `<tr class="rast-row" ${k?`onclick="rastAbrir('${k}')"`:''} title="Abrir o painel de ${esc(c.name)}">
       <td class="res-cli">${c.code?`<span class="ccode">#${esc(c.code)}</span> `:''}${esc(c.name)}</td>
-      <td>${ligado?'<span class="hbadge" style="--h:#18a058">✓ conectado</span>':'<span class="empty-hint">não conectado</span>'}</td>
+      <td>${ev?evoBadge(ev)+' <span class="empty-hint" title="Pelo servidor da FLOOW">servidor</span>':ligado?'<span class="hbadge" style="--h:#18a058">✓ conectado</span>':'<span class="empty-hint">não conectado</span>'}</td>
       <td>${o?o.conv:'—'}</td><td><b>${o?o.vend:'—'}</b></td><td>${o?rastPct(o.novos,o.conv):'—'}</td>
       <td>${o?fmtBRL(o.fat):'—'}</td>
       <td style="max-width:220px">${top}</td>
-      <td style="white-space:nowrap;text-align:right">${ligado?'':`<button class="btn ghost opt-link" onclick="event.stopPropagation();rastCopiarLink('${k}','conectar')" title="Copiar o link de conexão do WhatsApp desta loja">🔗 Conectar</button> `}<span class="rast-seta">›</span></td>
+      <td style="white-space:nowrap;text-align:right">${ligado||!k?'':`${ev?'':`<button class="btn ghost opt-link" onclick="event.stopPropagation();rastCopiarLink('${k}','conectar')" title="Copiar o link de conexão do WhatsApp oficial desta loja">🔗 Oficial</button> `}<button class="btn ghost opt-link" onclick="event.stopPropagation();evoAbrir('${k}')" title="Conectar pelo servidor da FLOOW (QR Code)">📱 QR</button> `}<span class="rast-seta">›</span></td>
     </tr>`;}).join('');
   return `<div class="panel" style="overflow-x:auto">
       <div class="cfg-row" style="align-items:center;margin-bottom:8px;gap:8px">

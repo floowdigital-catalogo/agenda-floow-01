@@ -1404,6 +1404,7 @@ function render(){
   const lemHoje=meusLembretes().filter(l=>!l.feito&&String(l.quando).slice(0,10)<=iso(new Date())).length;
   const minha=`<button class="snav" onclick="abrirMinhaArea()"><span class="snav-ic">${NAV_ICONS.minha}</span><span class="snav-tx">Minha área</span>${lemHoje?`<span class="snav-badge">${lemHoje}</span>`:''}</button>`;
   lemIniciar();
+  atalhosAutomatico(); // puxa sozinho os atalhos do Drive que faltam (1x por dia, só admin/CS com Google conectado)
   if(canManage()){
     const full=isAdmin(); // só admin vê Horas, Financeiro e Config
     // guias Suporte e Financeiro escondidas do menu (out/2026, a pedido do Eduardo); o código continua, a extensão ainda abre o Suporte
@@ -4503,6 +4504,7 @@ function gInitTokenClient(){
         gTokenExpiry=Date.now()+((resp.expires_in?resp.expires_in*1000:3300000)-60000);
         localStorage.setItem('floow-gcal-connected','1');
         renderUserChip();const g=$('#gcalCfg');if(g)renderGcalConfig();
+        setTimeout(atalhosAutomatico,1500); // Google liberado: puxa os atalhos que faltam
         if(gPendingAfterAuth){const f=gPendingAfterAuth;gPendingAfterAuth=null;f();}
         else toast('📅 Google Agenda conectado');
       }
@@ -4709,9 +4711,9 @@ function createClientDriveFolders(client){
     }catch(e){console.warn('drive',e);toast('⚠️ Falha ao criar pasta no Drive');}
   });
 }
-/* ---------- 📂 atalhos das pastas do Drive de cada cliente (todo mundo vê; "Administrativo" fica de fora) ----------
-   c.driveAtalhos={at, pastas:[{n,u,subs:[{n,u}]}]} — lido do Drive por quem estiver com o Google conectado e
-   salvo no estado compartilhado, então quem não conecta o Google também vê os links. */
+/* ---------- 📂 links das pastas do Drive de cada cliente (todo mundo vê; "Administrativo" fica de fora) ----------
+   c.driveAtalhos={at, pastas:[{n,u,subs:[{n,u}]}]} — lido do Drive por admin/CS com o Google conectado (sozinho, 1x por dia)
+   e salvo no estado compartilhado: a operação vê os links sem conectar nada. Abrir → o Google decide quem entra. */
 const DRIVE_OCULTAS=/administrativ/i;
 const DRIVE_SUB_DE=/criativ/i; // só a pasta de criativos mostra as subpastas
 function driveIcone(n){n=String(n||'');return /pront/i.test(n)?'✅':/roteiro/i.test(n)?'📝':/bruto/i.test(n)?'🎥':/identidade/i.test(n)?'🖼️':/refer/i.test(n)?'🔎':/concorr/i.test(n)?'🥊':/brief/i.test(n)?'📋':/criativ/i.test(n)?'🎨':/comercial/i.test(n)?'📈':/m[ií]dia/i.test(n)?'📣':/estrat/i.test(n)?'🧭':'📁';}
@@ -4738,7 +4740,7 @@ async function driveLerAtalhos(c){
 function atualizarAtalhosDrive(cid,silencioso){
   const c=clientById(cid);if(!c||!c.driveUrl){if(!silencioso)toast('Este cliente ainda não tem pasta do Drive');return;}
   if(!googleClientId()){if(!silencioso)toast('Google não configurado no app');return;}
-  if(!gConnectedFlag()&&silencioso)return; // automático só para quem já conectou o Google
+  if(silencioso&&!(gAccessToken&&Date.now()<gTokenExpiry))return; // automático: só com o Google já liberado (sem abrir janela)
   gEnsureToken(async()=>{
     try{
       const a=await driveLerAtalhos(c);if(!a)return;
@@ -4749,17 +4751,27 @@ function atualizarAtalhosDrive(cid,silencioso){
   });
 }
 let driveBuscandoTodos=false;
-function atualizarAtalhosTodos(){
-  const lista=state.clients.filter(c=>c.status!=='arquivado'&&c.driveUrl);
-  if(!lista.length){toast('Nenhum cliente com pasta do Drive');return;}
+function atualizarAtalhosTodos(silencioso,soFaltando){
+  const lista=state.clients.filter(c=>c.status!=='arquivado'&&c.driveUrl&&(!soFaltando||!(c.driveAtalhos&&c.driveAtalhos.pastas&&c.driveAtalhos.pastas.length)));
+  if(!lista.length){if(!silencioso)toast('Nenhum cliente para atualizar');return;}
   gEnsureToken(async()=>{
     driveBuscandoTodos=true;if(tab==='pastas')renderPastasInner();
     let ok=0,erro=0;
     for(const c of lista){try{const a=await driveLerAtalhos(c);if(a){c.driveAtalhos=a;touch(c);ok++;}}catch(e){erro++;}}
-    saveData();driveBuscandoTodos=false;
-    toast('📂 Atalhos de '+ok+' clientes atualizados'+(erro?' · '+erro+' sem acesso':''));
+    if(ok)saveData();driveBuscandoTodos=false;
+    if(!silencioso)toast('📂 Atalhos de '+ok+' clientes atualizados'+(erro?' · '+erro+' sem acesso':''));
     if(tab==='pastas')renderPastasInner();
+    if(tab==='clients')renderClientGrid();
   });
+}
+/* automático: quem é admin/CS e já conectou o Google puxa os atalhos que faltam (1x por dia neste navegador).
+   Os links ficam salvos para TODA a equipe — a operação não precisa conectar nada. */
+function atalhosAutomatico(){
+  if(!canManage()||!googleClientId()||!(gAccessToken&&Date.now()<gTokenExpiry))return; // nunca abre janela do Google sozinho
+  let ult=0;try{ult=Number(localStorage.getItem('floow-atalhos-auto')||0);}catch(e){}
+  if(Date.now()-ult<20*3600000)return;
+  try{localStorage.setItem('floow-atalhos-auto',String(Date.now()));}catch(e){}
+  setTimeout(()=>atualizarAtalhosTodos(true,true),4000);
 }
 function copiarLink(u,nome){
   const ok=()=>toast('📋 Link copiado'+(nome?' — '+nome:'')+'. É só colar no grupo');
@@ -4769,10 +4781,10 @@ function driveAtalhosHTML(c){
   const a=c.driveAtalhos;
   const lnk=(u,n)=>`<button class="btn" onclick="event.stopPropagation();window.open('${esc(u)}','_blank')">Abrir</button><button class="btn" onclick="event.stopPropagation();copiarLink('${esc(u)}','${esc(n).replace(/'/g,'')}')">📋 Link</button>`;
   if(!c.driveUrl)return '<div class="empty-hint">Sem pasta do Drive cadastrada.</div>';
-  if(!a||!a.pastas||!a.pastas.length)return `<div class="empty-hint">Atalhos ainda não carregados. <a href="#" onclick="atualizarAtalhosDrive('${c.id}');return false">🔄 Buscar no Drive</a> (precisa do Google conectado).</div>`;
+  if(!a||!a.pastas||!a.pastas.length)return `<div class="empty-hint">Atalhos ainda não carregados — eles aparecem sozinhos assim que um admin/CS com o Google conectado abrir o app.${canManage()?` <a href="#" onclick="atualizarAtalhosDrive('${c.id}');return false">🔄 Buscar agora</a>`:''}</div>`;
   return `<div class="drv-list">${a.pastas.map(p=>`<div class="drv-item${DRIVE_SUB_DE.test(p.n)?' dest':''}"><span class="drv-ic">${driveIcone(p.n)}</span><span class="drv-nm">${esc(p.n)}</span>${lnk(p.u,p.n)}</div>
-    ${p.subs&&p.subs.length?`<div class="drv-subs">${p.subs.map(s=>`<span class="drv-chip" title="Clique: abrir · botão direito: copiar link" onclick="event.stopPropagation();window.open('${esc(s.u)}','_blank')" oncontextmenu="event.preventDefault();event.stopPropagation();copiarLink('${esc(s.u)}','${esc(s.n).replace(/'/g,'')}')">${driveIcone(s.n)} ${esc(s.n)} <b onclick="event.stopPropagation();copiarLink('${esc(s.u)}','${esc(s.n).replace(/'/g,'')}')" title="Copiar link">📋</b></span>`).join('')}</div>`:''}`).join('')}</div>
-    <div class="empty-hint" style="margin-top:6px">Pasta nova no Drive? <a href="#" onclick="atualizarAtalhosDrive('${c.id}');return false">🔄 atualizar atalhos</a></div>`;
+    ${p.subs&&p.subs.length?`<div class="drv-subs">${p.subs.map(s=>`<span class="drv-chip" title="Clique para abrir" onclick="event.stopPropagation();window.open('${esc(s.u)}','_blank')">${driveIcone(s.n)} ${esc(s.n)} <b onclick="event.stopPropagation();copiarLink('${esc(s.u)}','${esc(s.n).replace(/'/g,'')}')" title="Copiar link">📋</b></span>`).join('')}</div>`:''}`).join('')}</div>
+    ${canManage()?`<div class="empty-hint" style="margin-top:6px">Pasta nova no Drive? <a href="#" onclick="atualizarAtalhosDrive('${c.id}');return false">🔄 atualizar atalhos</a></div>`:''}`;
 }
 function driveCriativosProntos(c){const a=c&&c.driveAtalhos;if(!a)return null;for(const p of a.pastas||[]){for(const s of p.subs||[])if(/pront/i.test(s.n))return s;}const cr=(a.pastas||[]).find(p=>DRIVE_SUB_DE.test(p.n));return cr||null;}
 function driveAtalhosRefresh(cid){
@@ -4787,11 +4799,10 @@ function renderPastasInner(){
   const w=$('#pastasWrap');if(!w)return;
   const q=pastasBusca.trim().toLowerCase().replace(/^#/,'');
   const lista=state.clients.filter(c=>c.status!=='arquivado'&&!clientInterno(c)&&(!q||c.name.toLowerCase().includes(q)||String(c.code||'').includes(q))).sort(byCode);
-  const semAtalho=lista.filter(c=>c.driveUrl&&!(c.driveAtalhos&&c.driveAtalhos.pastas&&c.driveAtalhos.pastas.length)).length;
   w.innerHTML=`<div class="panel"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
       <input class="t search" id="pastasQ" style="flex:1;min-width:200px" placeholder="Buscar cliente pelo nome ou #código…" value="${esc(pastasBusca)}" oninput="pastasBusca=this.value;renderPastasInner();focoBusca('#pastasQ')">
-      ${canManage()?`<button class="btn primary" ${driveBuscandoTodos?'disabled':''} onclick="atualizarAtalhosTodos()">${driveBuscandoTodos?'⏳ Buscando no Drive…':'🔄 Buscar atalhos de todos'}</button>`:''}
-    </div>${semAtalho&&canManage()?`<div class="empty-hint">${semAtalho} cliente(s) ainda sem atalhos — clique em "Buscar atalhos de todos" (precisa do Google conectado).</div>`:''}</div>
+      ${canManage()&&googleClientId()?`<button class="btn" ${driveBuscandoTodos?'disabled':''} onclick="atualizarAtalhosTodos()">${driveBuscandoTodos?'⏳ Buscando no Drive…':'🔄 Atualizar atalhos de todos'}</button>`:''}
+    </div><div class="empty-hint">Clique em Abrir: quem tem acesso à pasta no Drive entra; quem não tem, o Google pede acesso.</div></div>
     ${lista.map(c=>`<div class="panel" style="margin-top:10px"><h3>${c.code?'#'+esc(c.code)+' · ':''}${esc(c.name)}
       ${c.driveUrl?`<span class="h3-side"><a href="#" onclick="window.open('${esc(normUrl(c.driveUrl))}','_blank');return false">📁 pasta geral</a> · <a href="#" onclick="copiarLink('${esc(normUrl(c.driveUrl))}','pasta de ${esc(c.name).replace(/'/g,'')}');return false">📋 copiar</a></span>`:''}</h3>
       ${driveAtalhosHTML(c)}</div>`).join('')||'<div class="empty-state">Nenhum cliente encontrado.</div>'}`;

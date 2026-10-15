@@ -4293,7 +4293,7 @@ function rastVizHTML(code,tot){
 /* tela inicial: só a lista de clientes — clicar na linha abre o painel do cliente */
 function rastVisaoGeralHTML(){
   const por=rastPorCliente(),con=rastConectadas();
-  const cs=state.clients.filter(c=>c.status!=='arquivado'&&(!clientInterno(c)||por[rastCod(c.code)]||con[rastCod(c.code)])).sort(byCode);
+  const cs=state.clients.filter(c=>c.status!=='arquivado').sort(byCode); // #00 (FLOOW) aparece para testar o Rastreio com o número da agência
   const nCon=cs.filter(c=>con[rastCod(c.code)]).length,nTotal=cs.filter(c=>!clientInterno(c)).length;
   const lista=cs.filter(c=>matchCliente(c,rastSearch));
   const linhas=lista.map(c=>{

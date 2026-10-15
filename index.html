@@ -2967,9 +2967,9 @@ function renderClients(app){
     <select class="filter" id="cHealthF" onchange="clientHealthFilter=this.value;renderClientGrid()">
       <option value="all">Toda situação</option><option value="excelente">🟢 Excelente</option><option value="bom">🔵 Bom</option><option value="observacao">🟡 Observação</option><option value="ruim">🔴 Ruim</option><option value="semvendas">⚪ Sem vendas</option><option value="sem">➖ Sem dados</option>
     </select>
-    <select class="filter" id="cStatusF" onchange="clientStatusFilter=this.value;renderClientGrid()">
+    ${isAdmin()?`<select class="filter" id="cStatusF" onchange="clientStatusFilter=this.value;renderClientGrid()">
       <option value="ativos">Ativos (${state.clients.filter(c=>c.status!=='arquivado'&&!clientInterno(c)).length})</option><option value="pausado">Pausados</option><option value="arquivado">Arquivados (${state.clients.filter(c=>c.status==='arquivado').length})</option><option value="all">Todos (${state.clients.length})</option>
-    </select>
+    </select>`:''}
     <div class="spacer"></div>
     ${isAdmin()?`<button class="btn" onclick="openBulk()">📥 Importar lista</button>
     <button class="btn primary" onclick="openAdd()">+ Novo cliente</button>`:''}`;
@@ -2986,6 +2986,7 @@ function addQuick(){
 function renderClientGrid(){
   const wrap=$('#clientGridWrap');if(!wrap)return;
   let list=state.clients.slice();
+  if(!isAdmin())clientStatusFilter='ativos'; // CS e operação só veem os clientes ativos (sem filtro de status nem números)
   if(clientStatusFilter==='ativos')list=list.filter(c=>c.status!=='arquivado'&&!clientInterno(c)); // padrão: esconde arquivados e a FLOOW (#00, aparece em "Todos")
   else if(clientStatusFilter!=='all')list=list.filter(c=>c.status===clientStatusFilter);
   if(clientHealthFilter!=='all')list=list.filter(c=>clientSituacao(c)===clientHealthFilter);

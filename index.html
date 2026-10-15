@@ -527,7 +527,9 @@
   .drv-subs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 4px 32px}
   .drv-chip{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:4px 10px;font-size:12px;color:var(--txt-dim);cursor:pointer}
   .drv-chip:hover{color:var(--txt);border-color:var(--txt-faint)}
-  .drv-chip b{margin-left:4px;font-weight:400;opacity:.8}
+  .drv-chip b{margin-left:4px;font-weight:400;opacity:.8;cursor:pointer}
+  .drv-chip a{color:inherit;text-decoration:none}
+  a.btn{text-decoration:none}
   .res-cli{font-weight:600}
   .res-note{width:150px;font-size:12px;padding:5px 7px}
   .res-man{font-size:11px;cursor:default}
@@ -2998,7 +3000,7 @@ function renderClientGrid(){
       ?(c.archivedAt?`📅 Saiu em <b>${String(c.archivedAt).split('-').reverse().join('/')}</b>`:'📅 Saída sem data registrada')+(churnLabel(c)?` · ${esc(churnLabel(c))}`:'')
       :(nx?`Próx.: <b>${esc(typeOf(nx.type).label)}</b> · ${parseISO(nx.date).getDate()}/${pad(parseISO(nx.date).getMonth()+1)}`:'Sem tarefas futuras');
     return `<div class="ccard" onclick="openClient('${c.id}')">
-      <div class="ctop">${c.code?`<span class="ccode">#${esc(c.code)}</span>`:''}<span class="cname">${esc(c.name)}</span>${c.instagram?`<span class="ccode" style="cursor:pointer" title="Abrir @${esc(c.instagram)} no Instagram" onclick="event.stopPropagation();openClientCardIg('${c.id}')">📷</span>`:''}${c.driveUrl?`<span class="ccode" style="cursor:pointer" title="Abrir pasta do Drive" onclick="event.stopPropagation();openClientCardDrive('${c.id}')">📁</span>`:''}${(()=>{const cp=driveCriativosProntos(c);return cp?`<span class="ccode" style="cursor:pointer" title="Abrir ${esc(cp.n)}" onclick="event.stopPropagation();window.open('${esc(cp.u)}','_blank')">🎨</span><span class="ccode" style="cursor:pointer" title="Copiar link de ${esc(cp.n)}" onclick="event.stopPropagation();copiarLink('${esc(cp.u)}','${esc(cp.n).replace(/'/g,'')}')">📋</span>`:'';})()}<span class="hbadge" style="--h:${hl.color}">${hl.em} ${hl.label}</span></div>
+      <div class="ctop">${c.code?`<span class="ccode">#${esc(c.code)}</span>`:''}<span class="cname">${esc(c.name)}</span>${c.instagram?`<span class="ccode" style="cursor:pointer" title="Abrir @${esc(c.instagram)} no Instagram" onclick="event.stopPropagation();openClientCardIg('${c.id}')">📷</span>`:''}${c.driveUrl?`<a class="ccode" style="cursor:pointer;text-decoration:none" title="Abrir pasta do Drive" href="${esc(normUrl(c.driveUrl))}" target="_blank" rel="noopener" onclick="event.stopPropagation()">📁</a>`:''}${(()=>{const cp=driveCriativosProntos(c);return cp?`<a class="ccode" style="cursor:pointer;text-decoration:none" title="Abrir ${esc(cp.n)}" href="${esc(cp.u)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">🎨</a><span class="ccode" style="cursor:pointer" title="Copiar link de ${esc(cp.n)}" onclick="event.stopPropagation();copiarLink('${esc(cp.u)}','${esc(cp.n).replace(/'/g,'')}')">📋</span>`:'';})()}<span class="hbadge" style="--h:${hl.color}">${hl.em} ${hl.label}</span></div>
       <div class="cmeta"><span><span class="cdot" style="background:${respColor(c.owner)}"></span>${esc(respName(c.owner))}</span><span><b>${pend}</b> pend. · ${c.status}</span></div>
       ${(c.segment||c.instagram)?`<div class="cmeta" style="margin-top:2px">${c.segment?`<span title="Segmento">🏷️ ${esc(c.segment)}</span>`:'<span></span>'}${c.instagram?`<span title="Instagram">@${esc(c.instagram)}</span>`:''}</div>`:''}
       <div class="cnext"${c.churnNote?` title="${esc(c.churnNote)}"`:''}>${nxTxt}</div></div>`;
@@ -4779,11 +4781,12 @@ function copiarLink(u,nome){
 }
 function driveAtalhosHTML(c){
   const a=c.driveAtalhos;
-  const lnk=(u,n)=>`<button class="btn" onclick="event.stopPropagation();window.open('${esc(u)}','_blank')">Abrir</button><button class="btn" onclick="event.stopPropagation();copiarLink('${esc(u)}','${esc(n).replace(/'/g,'')}')">📋 Link</button>`;
+  // links de verdade (<a href>) — o navegador nunca bloqueia, diferente de window.open (que alguns tratam como pop-up)
+  const lnk=(u,n)=>`<a class="btn" href="${esc(u)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Abrir</a><button class="btn" onclick="event.stopPropagation();copiarLink('${esc(u)}','${esc(n).replace(/'/g,'')}')">📋 Link</button>`;
   if(!c.driveUrl)return '<div class="empty-hint">Sem pasta do Drive cadastrada.</div>';
   if(!a||!a.pastas||!a.pastas.length)return `<div class="empty-hint">Atalhos ainda não carregados — eles aparecem sozinhos assim que um admin/CS com o Google conectado abrir o app.${canManage()?` <a href="#" onclick="atualizarAtalhosDrive('${c.id}');return false">🔄 Buscar agora</a>`:''}</div>`;
   return `<div class="drv-list">${a.pastas.map(p=>`<div class="drv-item${DRIVE_SUB_DE.test(p.n)?' dest':''}"><span class="drv-ic">${driveIcone(p.n)}</span><span class="drv-nm">${esc(p.n)}</span>${lnk(p.u,p.n)}</div>
-    ${p.subs&&p.subs.length?`<div class="drv-subs">${p.subs.map(s=>`<span class="drv-chip" title="Clique para abrir" onclick="event.stopPropagation();window.open('${esc(s.u)}','_blank')">${driveIcone(s.n)} ${esc(s.n)} <b onclick="event.stopPropagation();copiarLink('${esc(s.u)}','${esc(s.n).replace(/'/g,'')}')" title="Copiar link">📋</b></span>`).join('')}</div>`:''}`).join('')}</div>
+    ${p.subs&&p.subs.length?`<div class="drv-subs">${p.subs.map(s=>`<span class="drv-chip"><a href="${esc(s.u)}" target="_blank" rel="noopener" title="Abrir no Drive" onclick="event.stopPropagation()">${driveIcone(s.n)} ${esc(s.n)}</a> <b onclick="event.stopPropagation();copiarLink('${esc(s.u)}','${esc(s.n).replace(/'/g,'')}')" title="Copiar link">📋</b></span>`).join('')}</div>`:''}`).join('')}</div>
     ${canManage()?`<div class="empty-hint" style="margin-top:6px">Pasta nova no Drive? <a href="#" onclick="atualizarAtalhosDrive('${c.id}');return false">🔄 atualizar atalhos</a></div>`:''}`;
 }
 function driveCriativosProntos(c){const a=c&&c.driveAtalhos;if(!a)return null;for(const p of a.pastas||[]){for(const s of p.subs||[])if(/pront/i.test(s.n))return s;}const cr=(a.pastas||[]).find(p=>DRIVE_SUB_DE.test(p.n));return cr||null;}
@@ -4804,7 +4807,7 @@ function renderPastasInner(){
       ${canManage()&&googleClientId()?`<button class="btn" ${driveBuscandoTodos?'disabled':''} onclick="atualizarAtalhosTodos()">${driveBuscandoTodos?'⏳ Buscando no Drive…':'🔄 Atualizar atalhos de todos'}</button>`:''}
     </div><div class="empty-hint">Clique em Abrir: quem tem acesso à pasta no Drive entra; quem não tem, o Google pede acesso.</div></div>
     ${lista.map(c=>`<div class="panel" style="margin-top:10px"><h3>${c.code?'#'+esc(c.code)+' · ':''}${esc(c.name)}
-      ${c.driveUrl?`<span class="h3-side"><a href="#" onclick="window.open('${esc(normUrl(c.driveUrl))}','_blank');return false">📁 pasta geral</a> · <a href="#" onclick="copiarLink('${esc(normUrl(c.driveUrl))}','pasta de ${esc(c.name).replace(/'/g,'')}');return false">📋 copiar</a></span>`:''}</h3>
+      ${c.driveUrl?`<span class="h3-side"><a href="${esc(normUrl(c.driveUrl))}" target="_blank" rel="noopener">📁 pasta geral</a> · <a href="#" onclick="copiarLink('${esc(normUrl(c.driveUrl))}','pasta de ${esc(c.name).replace(/'/g,'')}');return false">📋 copiar</a></span>`:''}</h3>
       ${driveAtalhosHTML(c)}</div>`).join('')||'<div class="empty-state">Nenhum cliente encontrado.</div>'}`;
 }
 function renderDriveConfig(){

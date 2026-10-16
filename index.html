@@ -790,8 +790,8 @@
 <div class="scrim" id="evScrim">
   <div class="modal">
     <h2 id="evTitle">Nova entrega <span class="x" onclick="closeEv()">&times;</span></h2>
-    <label class="f">Cliente</label>
-    <input class="t" id="fClient" list="clientList" placeholder="Digite ou escolha o cliente">
+    <div id="fClientWrap"><label class="f">Cliente</label>
+    <input class="t" id="fClient" list="clientList" placeholder="Digite ou escolha o cliente"></div>
     <datalist id="clientList"></datalist>
     <label class="f">Demandas</label>
     <div class="typegrid" id="fTypes"></div>
@@ -840,9 +840,7 @@
         </div>
         <label class="f">Começa em</label>
         <input class="t" id="fFixDesde" type="date">
-        <label class="f">Nome da tarefa <span style="text-transform:none;color:var(--txt-faint)">(opcional — se vazio, usa o nome da demanda)</span></label>
-        <input class="t" id="fNome" placeholder="Ex: Cobrança de saldo - tráfego pago">
-        <div class="empty-hint" style="margin-top:4px">Aparece sozinha na agenda do responsável nesses dias e horários.</div>
+        <div class="empty-hint" style="margin-top:6px">O nome é a <b>demanda</b> escolhida lá em cima (crie em Config → Demandas). Não precisa de cliente. Aparece sozinha na agenda do responsável nesses dias e horários.</div>
       </div>
     </div>
     <div class="modal-actions">
@@ -1363,6 +1361,7 @@ function seed(){
 /* ---------- helpers ---------- */
 function clientArchived(id){const c=id?clientById(id):null;return !!(c&&c.status==='arquivado');}
 function codeArchived(code){if(!code)return false;const c=state.clients.find(x=>String(x.code)===String(code));return !!(c&&c.status==='arquivado');}
+function cliTxt(e){return e&&e.rotina?'🔁 tarefa fixa':clientName(e&&e.clientId);} // tarefa fixa não mostra cliente
 function clientInterno(c){return !!c&&(!!c.interno||/^0+$/.test(String(c.code||'').trim()));} // #00 = a própria FLOOW: só serve pra criar demanda (fora de Resultados/Otimizações/ativos)
 function visibleEvents(){
   let evs=state.events.filter(e=>!clientArchived(e.clientId)); // esconde demandas de clientes arquivados
@@ -2036,7 +2035,7 @@ function renderTasks(app){
   const today=iso(new Date());
   const byDate=(a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||''));
   const itemHtml=(e,over)=>{const d=parseISO(e.date);const dd=`${pad(d.getDate())}/${pad(d.getMonth()+1)}`;
-    return `<div class="tk${over?' over':''}" onclick="openEv('${e.id}')"><span class="tk-d">${over?'⚠ ':''}${dd}${fmtRange(e)?' · '+fmtRange(e):''}</span><span class="tk-t">${prioDot(e)}${typeOf(e.type).em} ${esc(e.title)}<span class="tk-c"> · ${esc(clientName(e.clientId))}</span></span></div>`;};
+    return `<div class="tk${over?' over':''}" onclick="openEv('${e.id}')"><span class="tk-d">${over?'⚠ ':''}${dd}${fmtRange(e)?' · '+fmtRange(e):''}</span><span class="tk-t">${prioDot(e)}${typeOf(e.type).em} ${esc(e.title)}<span class="tk-c"> · ${esc(cliTxt(e))}</span></span></div>`;};
   const members=canManage()?state.users:state.users.filter(m=>m.id===myMember());
   const evAtivos=state.events.filter(e=>!clientArchived(e.clientId)); // ignora demandas de clientes arquivados
   let totalOver=0;members.forEach(m=>{totalOver+=evAtivos.filter(e=>evTemResp(e,m.id)&&!e.done&&e.date<today).length;});
@@ -2861,7 +2860,7 @@ function renderWeek(app){
   days.forEach(d=>{head+=`<div class="wg-dh${sameDay(d,today)?' today':''}"><span class="wg-dow">${DOW[d.getDay()]}</span><span class="wg-dn">${d.getDate()}</span></div>`;});
   let anyUnt=false,unt=`<div class="wg-cnr sm">sem<br>hora</div>`;
   days.forEach(d=>{const us=eventsOn(d).filter(e=>toMin(e.time)==null);if(us.length)anyUnt=true;
-    unt+=`<div class="wg-ut">${us.map(x=>{const c=respColor(x.resp);return `<span class="wg-utc${x.done?' done':''}" style="--c:${c}" onclick="openEv('${x.id}')" title="${esc(x.title)} · ${esc(clientName(x.clientId))}">${prioDot(x)}${typeOf(x.type).em} ${esc(x.title)}</span>`;}).join('')}</div>`;});
+    unt+=`<div class="wg-ut">${us.map(x=>{const c=respColor(x.resp);return `<span class="wg-utc${x.done?' done':''}" style="--c:${c}" onclick="openEv('${x.id}')" title="${esc(x.title)} · ${esc(cliTxt(x))}">${prioDot(x)}${typeOf(x.type).em} ${esc(x.title)}</span>`;}).join('')}</div>`;});
   let gut='';for(let h=START;h<=END;h++)gut+=`<div class="wg-hl" style="top:${(h-START)*HPX}px">${h<24?pad(h)+':00':''}</div>`;
   let cols='';
   days.forEach(d=>{
@@ -2910,7 +2909,7 @@ function renderDay(app){
   const untimed=evs.filter(e=>!e.time);
   if(untimed.length){
     const u=document.createElement('div');u.className='untimed';
-    u.innerHTML=`<span class="ut-lbl">Sem horário</span>`+untimed.map(x=>{const c=respColor(x.resp);return `<span class="ut-chip${x.done?' done':''}" style="--c:${c}" onclick="openEv('${x.id}')">${prioDot(x)}${typeOf(x.type).em} ${esc(x.title)} · ${esc(clientName(x.clientId))}</span>`;}).join('');
+    u.innerHTML=`<span class="ut-lbl">Sem horário</span>`+untimed.map(x=>{const c=respColor(x.resp);return `<span class="ut-chip${x.done?' done':''}" style="--c:${c}" onclick="openEv('${x.id}')">${prioDot(x)}${typeOf(x.type).em} ${esc(x.title)} · ${esc(cliTxt(x))}</span>`;}).join('');
     app.appendChild(u);
   }
 
@@ -2940,7 +2939,7 @@ function renderDay(app){
     blk.className='dblk'+(x.done?' done':'');
     blk.style.cssText=`--c:${c};top:${top}px;height:${height}px;left:${left};width:${w}`;
     blk.onclick=ev=>{ev.stopPropagation();openEv(x.id);};
-    blk.innerHTML=`<div class="db-t">${prioDot(x)}${typeOf(x.type).em} ${esc(x.title)}</div><div class="db-s">${fmtRange(x)} · ${esc(clientName(x.clientId))}${x.loc?' · 📍'+esc(x.loc):''}${x.obs?' · 📝'+esc(x.obs):''}</div><div class="db-r">${esc(respNames(x))}</div>`;
+    blk.innerHTML=`<div class="db-t">${prioDot(x)}${typeOf(x.type).em} ${esc(x.title)}</div><div class="db-s">${fmtRange(x)} · ${esc(cliTxt(x))}${x.loc?' · 📍'+esc(x.loc):''}${x.obs?' · 📝'+esc(x.obs):''}</div><div class="db-r">${esc(respNames(x))}</div>`;
     grid.appendChild(blk);
   });
   if(today){
@@ -3007,7 +3006,7 @@ function renderList(app){
     block.innerHTML=`<div class="lg-head"><span class="lg-date">${DOW[d.getDay()]}, ${d.getDate()} ${MONTHS_S[d.getMonth()]}</span><span class="lg-load">${items.length} demanda${items.length>1?'s':''}${mins?' · '+fmtDur(mins):''}</span></div>`+
       items.map(x=>{const c=respColor(x.resp);return `<div class="litem${x.done?' done':''}" style="--c:${c}" onclick="openEv('${x.id}')">
         <span class="li-time">${fmtRange(x)||'—'}</span>
-        <span class="li-title">${typeOf(x.type).em} ${esc(x.title)}<span class="li-client"> · ${esc(clientName(x.clientId))}</span></span>
+        <span class="li-title">${typeOf(x.type).em} ${esc(x.title)}<span class="li-client"> · ${esc(cliTxt(x))}</span></span>
         <span class="tag">${esc(respNames(x))}</span>${x.done?'<span class="li-check">✓</span>':''}</div>`;}).join('');
     wrap.appendChild(block);
   });
@@ -3273,7 +3272,6 @@ function openEv(id,presetDate,presetClient){
   const rotEv=ev&&ev.rotina?(state.rotinas||[]).find(r=>r.id===ev.rotina):null;
   draftFixar=!!(rotEv&&rotEv.ativo!==false);
   draftDias=rotEv?rotEv.dias.slice():[new Date($('#fDate').value+'T12:00:00').getDay()];
-  $('#fNome').value=ev&&ev.rotina?(ev.title||''):'';
   $('#fFixIni').value=rotEv?rotEv.ini:$('#fTime').value;$('#fFixFim').value=rotEv?rotEv.fim:$('#fEnd').value;
   $('#fFixDesde').value=rotEv?(rotEv.desde||$('#fDate').value):$('#fDate').value;
   $('#fFixWrap').style.display=ro?'none':'';
@@ -3306,6 +3304,7 @@ function fixDia(i){draftDias=draftDias.includes(i)?draftDias.filter(x=>x!==i):dr
 function renderFixar(){
   $('#fFix').checked=draftFixar;
   $('#fFixOpts').style.display=draftFixar?'':'none';
+  $('#fClientWrap').style.display=draftFixar?'none':''; // tarefa fixa não precisa de cliente
   $('#fFixDias').innerHTML=ROT_DIAS.map((n,i)=>`<button type="button" class="dembtn ${draftDias.includes(i)?'on':''}" style="padding:6px 10px" onclick="fixDia(${i})">${n}</button>`).join('');
 }
 function pickDemand(id){draftType=id;const dl=respForDemand(id);if(dl.length)draftResp=dl[0].id;draftResps=null;renderTypeBtns();renderRespBtns();updateLocField();
@@ -3373,7 +3372,8 @@ function saveEv(){
     const ini=$('#fFixIni').value,fim=$('#fFixFim').value,desde=$('#fFixDesde').value||data.date;
     if(!draftDias.length){toast('Escolha pelo menos um dia da semana');return;}
     if(!ini||!fim||toMin(fim)<=toMin(ini)){toast('Preencha o horário (das / até) da tarefa fixa');return;}
-    const titulo=($('#fNome').value||'').trim()||title;
+    const titulo=title; // nome = demanda escolhida
+    data.clientId=rotClienteFloow(); // tarefa fixa não é de cliente
     state.rotinas=state.rotinas||[];
     let r=evAtual&&evAtual.rotina?state.rotinas.find(x=>x.id===evAtual.rotina):null;
     if(!r){r={id:'r'+uid()};state.rotinas.push(r);}
@@ -3422,6 +3422,22 @@ const ROT_PADRAO=[
   {k:'luan-saldo-sexta',quem:/^luan/i,titulo:'Cobrança de saldo - tráfego pago',dias:[5],ini:'15:30',fim:'16:30'},
   {k:'nathan-catalogos',quem:/^nat/i,titulo:'Revisar todos os catálogos',dias:[1,2,3,4,5],ini:'16:30',fim:'17:00'}
 ];
+/* a tarefa fixa é VINCULADA a uma demanda (Config → Demandas); o nome vem dela */
+const rotNorm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+function rotTitulo(r){const t=r.type&&r.type!=='outro'?TYPES_().find(x=>x.id===r.type):null;return t?t.label:r.titulo;}
+/* rotinas antigas (só com nome digitado): acha a demanda de mesmo nome */
+function rotVincular(){
+  let mudou=false;const ts=TYPES_().filter(t=>t.id!=='outro');
+  (state.rotinas||[]).forEach(r=>{
+    if(r.type&&r.type!=='outro'&&ts.some(t=>t.id===r.type))return;
+    const n=rotNorm(String(r.titulo).replace(/\(.*\)/,''));
+    const t=ts.find(x=>rotNorm(x.label)===n)
+      ||(/cobranc/.test(n)?ts.find(x=>/cobranc/.test(rotNorm(x.label))):null)
+      ||(/catalog/.test(n)?ts.find(x=>/revis/.test(rotNorm(x.label))&&/catalog/.test(rotNorm(x.label))):null);
+    if(t){r.type=t.id;touch(r);mudou=true;}
+  });
+  return mudou;
+}
 function rotSemear(){
   state.rotinasSemeadas=state.rotinasSemeadas||[];let mudou=false;
   ROT_PADRAO.forEach(p=>{
@@ -3440,6 +3456,7 @@ function rotinasGarantir(forcar){
   rotinasGarantir.ult=Date.now();
   if(!state.rotinas)state.rotinas=[];
   let mudou=rotSemear();
+  if(rotVincular())mudou=true;
   const hoje=iso(new Date()),tomb=(state.tombstones&&state.tombstones.events)||{},cid=rotClienteFloow();
   const ativas=state.rotinas.filter(r=>r.ativo!==false&&userById(r.userId));
   const doRot=new Map(ativas.map(r=>[r.id,r]));
@@ -3458,7 +3475,7 @@ function rotinasGarantir(forcar){
         return;
       }
       if(r.desde&&dia<r.desde)return; // ainda não começou
-      const campos={title:r.titulo,time:r.ini,end:r.fim,resp:r.userId,clientId:r.clientId||cid,type:r.type||'outro',priority:r.priority||'yellow'};
+      const campos={title:rotTitulo(r),time:r.ini,end:r.fim,resp:r.userId,clientId:r.clientId||cid,type:r.type||'outro',priority:r.priority||'yellow'};
       if(ev){
         if(!ev.done&&Object.keys(campos).some(k=>ev[k]!==campos[k])){Object.assign(ev,campos);touch(ev);mudou=true;}
         return;
@@ -3479,7 +3496,9 @@ function renderRotinasCfg(){
   const pessoas=state.users||[];
   w.innerHTML=(rs.length?rs.map(r=>`<div class="cfg-card" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
       <select class="t" style="width:auto" onchange="rotMudar('${r.id}','userId',this.value)">${pessoas.map(u=>`<option value="${u.id}" ${u.id===r.userId?'selected':''}>${esc(u.name)}</option>`).join('')}</select>
-      <input class="t" style="flex:1;min-width:200px" value="${esc(r.titulo)}" onchange="rotMudar('${r.id}','titulo',this.value)">
+      <select class="t" style="flex:1;min-width:200px;width:auto" onchange="rotMudar('${r.id}','type',this.value)">
+        ${r.type&&r.type!=='outro'&&TYPES_().some(t=>t.id===r.type)?'':`<option value="" selected>⚠ escolha a demanda (${esc(r.titulo)})</option>`}
+        ${TYPES_().filter(t=>t.id!=='outro').map(t=>`<option value="${t.id}" ${t.id===r.type?'selected':''}>${t.em} ${esc(t.label)}</option>`).join('')}</select>
       <span style="display:flex;gap:4px">${ROT_DIAS.map((n,i)=>`<button class="dembtn ${r.dias.includes(i)?'on':''}" style="padding:5px 8px" onclick="rotDia('${r.id}',${i})">${n}</button>`).join('')}</span>
       <input class="t" type="time" style="width:auto" value="${r.ini}" onchange="rotMudar('${r.id}','ini',this.value)"> até
       <input class="t" type="time" style="width:auto" value="${r.fim}" onchange="rotMudar('${r.id}','fim',this.value)">
@@ -3490,12 +3509,13 @@ function renderRotinasCfg(){
 }
 function rotSalvar(){rotinasGarantir(true);saveData();renderRotinasCfg();}
 function rotMudar(id,campo,v){const r=(state.rotinas||[]).find(x=>x.id===id);if(!r)return;
-  if((campo==='ini'||campo==='fim')&&!v)return;
-  r[campo]=campo==='titulo'?(String(v).trim()||r.titulo):v;touch(r);rotSalvar();toast('🔁 Tarefa fixa atualizada');}
+  if((campo==='ini'||campo==='fim'||campo==='type')&&!v)return;
+  r[campo]=v;if(campo==='type')r.titulo=rotTitulo(r);touch(r);rotSalvar();toast('🔁 Tarefa fixa atualizada');}
 function rotDia(id,i){const r=(state.rotinas||[]).find(x=>x.id===id);if(!r)return;
   r.dias=r.dias.includes(i)?r.dias.filter(x=>x!==i):r.dias.concat(i).sort();touch(r);rotSalvar();}
 function rotNova(){const u=(state.users||[])[0];if(!u)return;
-  state.rotinas=state.rotinas||[];state.rotinas.push(touch({id:'r'+uid(),userId:u.id,titulo:'Nova tarefa fixa',dias:[1,2,3,4,5],ini:'09:00',fim:'10:00',ativo:true}));rotSalvar();}
+  const t=TYPES_().find(x=>x.id!=='outro');
+  state.rotinas=state.rotinas||[];state.rotinas.push(touch({id:'r'+uid(),userId:u.id,type:t?t.id:'outro',titulo:t?t.label:'Nova tarefa fixa',clientId:rotClienteFloow(),dias:[1,2,3,4,5],ini:'09:00',fim:'10:00',ativo:true}));rotSalvar();}
 function rotApagar(id){if(!confirm('Apagar esta tarefa fixa? As próximas (não concluídas) somem da agenda; as já feitas ficam.'))return;
   state.rotinas=(state.rotinas||[]).filter(r=>r.id!==id);if(state.tombstones)state.tombstones.rotinas[id]=Date.now();rotSalvar();toast('Tarefa fixa apagada');}
 
@@ -4927,7 +4947,7 @@ function gcalHost(ev){
 }
 function gcalPayload(ev,withMeet){
   const body={
-    summary:`${typeOf(ev.type).em} ${ev.title} · ${clientName(ev.clientId)}`,
+    summary:`${typeOf(ev.type).em} ${ev.title} · ${cliTxt(ev)}`,
     description:`FLOOW Gestão\nResponsável: ${respNames(ev)}`,
     colorId:'3' // roxo ("Uva") no Google Agenda
   };
@@ -5289,7 +5309,7 @@ function requestNotifyPermission(){
 }
 function fireNotif(title,ev,tagSuffix){
   try{new Notification(title,{
-    body:`${typeOf(ev.type).em} ${ev.title} · ${clientName(ev.clientId)}`+(fmtRange(ev)?'\n'+fmtRange(ev):''),
+    body:`${typeOf(ev.type).em} ${ev.title} · ${cliTxt(ev)}`+(fmtRange(ev)?'\n'+fmtRange(ev):''),
     icon:'/icon.svg',tag:ev.id+(tagSuffix||'')
   });}catch(e){}
 }

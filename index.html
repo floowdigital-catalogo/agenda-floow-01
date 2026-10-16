@@ -711,6 +711,33 @@
   .modal{border-radius:12px}
   .robo-card,.lem-item,.cfg-card,.urow{background:var(--surface-2)}
   @media(max-width:860px){.side{width:262px}.side:hover{width:262px}.main{margin-left:0}.page-h h1{font-size:26px}}
+  /* 🗓️ Projeto 60 dias (dentro do cliente) */
+  .modal.prj{max-width:1180px}
+  .prj-box{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .prj-bar{height:6px;background:var(--surface);border-radius:99px;overflow:hidden;margin-top:6px}
+  .prj-bar i{display:block;height:100%;background:var(--brand);border-radius:99px}
+  .prj-grid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;align-items:start}
+  @media(max-width:980px){.prj-grid{grid-template-columns:minmax(0,1fr)}}
+  .prj-fase{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--brand);margin:14px 0 6px}
+  .prj-fase:first-child{margin-top:0}
+  .prj-step{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:10px;align-items:start;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);margin-bottom:6px}
+  .prj-step.feito{opacity:.6}.prj-step.feito .prj-t{text-decoration:line-through}
+  .prj-chk{width:22px;height:22px;border-radius:6px;border:2px solid var(--txt-faint);background:transparent;cursor:pointer;color:#111;font-weight:800;font-size:13px;display:grid;place-items:center;margin-top:2px}
+  .prj-chk.on{background:var(--ok);border-color:var(--ok)}
+  .prj-t{font-weight:700}.prj-s{font-size:12px;color:var(--txt-dim)}
+  .prj-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+  .prj-tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--txt-dim);background:var(--surface)}
+  .prj-tag i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;background:var(--c)}
+  button.prj-tag{cursor:pointer}.prj-tag.on{border-color:var(--brand);color:var(--brand)}.prj-tag.moveu{border-color:#f5b400;color:#f5b400}
+  .prj-f{display:flex;flex-direction:column;gap:5px;min-width:0}
+  .prj-f .row{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+  .prj-f input[type=date]{width:150px}.prj-f input[type=time]{width:104px}
+  .prj-dia{font-size:11px;color:var(--txt-faint);text-align:right}
+  @media(max-width:640px){.prj-step{grid-template-columns:26px minmax(0,1fr)}.prj-f{grid-column:1/-1}.prj-f .row{justify-content:flex-start}.prj-dia{text-align:left}}
+  .prj-wa{background:#0b141a;border-radius:12px;padding:12px;max-height:460px;overflow:auto}
+  :root[data-theme="light"] .prj-wa{background:#efeae2}
+  .prj-bubble{background:#005c4b;color:#e9edef;border-radius:10px 2px 10px 10px;padding:10px 12px;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+  :root[data-theme="light"] .prj-bubble{background:#d9fdd3;color:#111b21}
 </style>
 
 <!-- Polyfill de window.storage -> localStorage (mantém a API do ambiente original) -->
@@ -896,6 +923,8 @@
     <div id="clContact"></div>
     <label class="f" style="margin-top:16px">📦 Plano do cliente <span style="text-transform:none;color:var(--txt-faint)">— marque o que NÃO está incluso (vira "Não precisa" em Entregas)</span></label>
     <div id="clPlano" class="entg-list"></div>
+    <label class="f" style="margin-top:16px">🗓️ Projeto 60 dias</label>
+    <div id="clProjeto"></div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin:18px 0 4px">
       <label class="f" style="margin:0">Linha do tempo</label>
       <div style="display:flex;gap:8px">
@@ -3174,6 +3203,7 @@ function openClient(id){
   if(c.driveUrl&&!(c.driveAtalhos&&c.driveAtalhos.pastas&&c.driveAtalhos.pastas.length))atualizarAtalhosDrive(c.id,true); // 1ª vez: busca sozinho
   renderContactLine();
   renderPlano();
+  renderProjetoResumo();
   renderTimeline();
   $('#clientScrim').classList.add('on');
 }
@@ -3188,6 +3218,252 @@ function renderTimeline(){
       <div class="tl-sub">${respNames(ev)}${fmtRange(ev)?' · '+fmtRange(ev):''}${ev.loc?' · '+esc(ev.loc):''}</div></div></div>`;}).join('');
 }
 function addTaskForClient(){const c=clientById(openClientId);closeClient();openEv(null,null,c?c.name:'');}
+
+/* ---------- 🗓️ Projeto 60 dias (fica DENTRO do cliente, sem aba nova) ----------
+   c.projeto={ciclo,kickoff,kickHora,finalizado,etapas:{[etapa]:{data,hora,loc,cli,manual,feito,moveu}},janela}
+   Antes de finalizar, as datas ficam só no projeto (rascunho combinado na reunião de kick-off).
+   Ao finalizar, cada etapa vira uma TAREFA de verdade (id "pj-<cliente>-<ciclo>-<etapa>") na agenda do
+   responsável da demanda — e a tarefa passa a ser a própria etapa: mudou data/hora no calendário, muda
+   aqui e na mensagem do grupo. Etapa que vem depois de outra nunca fica antes dela (anda junto). */
+const PRJ_MODELO=[
+ {id:'ko', fase:1,t:'Reunião de kick-off estratégico',s:'Oferta, metas e agenda dos 60 dias',re:/kick/,tipo:'comp',cli:true,kick:true},
+ {id:'pres',fase:1,t:'Link estratégico e foto do WhatsApp',s:'Presença pronta',msg:'Previsão para entrega do link estratégico e da foto do WhatsApp',re:/link estrat/,tipo:'prev',cli:true,apos:'ko',du:1},
+ {id:'ig', fase:1,t:'Vincular Instagram ao gerenciador',s:'Planejamento de anúncios',msg:'Vincular o Instagram da marca ao gerenciador de anúncios',re:/planejamento estrat.*anuncio/,tipo:'comp',cli:true,apos:'ko',du:1},
+ {id:'rot',fase:1,t:'Planejamento estratégico de criativos',s:'Roteiros dos criativos',msg:'Previsão para entrega dos roteiros',re:/planejamento estrat.*criativ/,tipo:'prev',cli:true,apos:'ko',du:2},
+ {id:'com',fase:1,t:'Implementação comercial',s:'Atendimento do WhatsApp pronto para os contatos',re:/implementac.*comercial/,tipo:'prev',cli:false,apos:'ko',du:2},
+ {id:'cap',fase:1,t:'Captação dos novos criativos',s:'Gravação com o cliente',re:/captac/,tipo:'comp',cli:true,apos:'rot',du:1},
+ {id:'edi',fase:1,t:'Edição de criativos',s:'Edição e aprovação',msg:'Previsão para entrega dos criativos prontos',re:/edicao/,tipo:'prev',cli:true,apos:'cap',du:2},
+ {id:'cam',fase:1,t:'Campanha no ar',s:'Ativação das campanhas de tráfego',msg:'Previsão para ativação das campanhas de tráfego',re:/planejamento estrat.*anuncio/,tipo:'prev',cli:true,apos:'edi',du:1},
+ {id:'cat',fase:1,t:'Implementação do catálogo',s:'Criação do catálogo',msg:'Previsão para entrega do catálogo',re:/catalogo estrat|criacao.*catalogo/,tipo:'prev',cli:true,apos:'ko',du:5},
+ {id:'chk',fase:1,t:'Otimização e checagem',s:'Leitura de todo o projeto e do que foi feito',re:/otimizac.*campanha/,tipo:'prev',cli:false,apos:'cam',du:1},
+ {id:'a15',fase:2,t:'Alinhamento comercial de 15 dias',s:'O que foi feito, resultados e projeções',re:/alinhamento estrat|alinhamento mensal/,tipo:'comp',cli:true,ancora:10},
+ {id:'ai1',fase:3,t:'Alinhamento interno',s:'Prepara números e estratégias do mensal',re:/alinhamento interno/,tipo:'comp',cli:false,ancora:20},
+ {id:'a30',fase:3,t:'Alinhamento mensal',s:'Resultados do mês. Sem resultado: troca de produto ou oferta',re:/alinhamento estrat|alinhamento mensal/,tipo:'comp',cli:true,ancora:21},
+ {id:'a45',fase:4,t:'Alinhamento de 45 dias',s:'Resultados, projeções e plano de escala',re:/alinhamento estrat|alinhamento mensal/,tipo:'comp',cli:true,ancora:32},
+ {id:'a60',fase:4,t:'Alinhamento final de 60 dias',s:'Resultados do projeto e renovação',re:/alinhamento estrat|alinhamento mensal/,tipo:'comp',cli:true,ancora:42}
+];
+const PRJ_BY={};PRJ_MODELO.forEach(m=>PRJ_BY[m.id]=m);
+const PRJ_FASES={1:'Mês 1 · Implementação',2:'Acompanhamento · 15 dias',3:'Fechamento do mês 1',4:'Mês 2 · Validação e escala'};
+const PRJ_FERIADOS=new Set(['2026-01-01','2026-02-16','2026-02-17','2026-04-03','2026-04-21','2026-05-01','2026-06-04','2026-09-07','2026-10-12','2026-11-02','2026-11-15','2026-11-20','2026-12-25',
+ '2027-01-01','2027-02-08','2027-02-09','2027-03-26','2027-04-21','2027-05-01','2027-05-27','2027-09-07','2027-10-12','2027-11-02','2027-11-15','2027-11-20','2027-12-25']);
+const PRJ_DIAS=['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'];
+const PRJ_MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const prjUtil=s=>{const d=parseISO(s).getDay();return d!==0&&d!==6&&!PRJ_FERIADOS.has(s);};
+function prjSomaUteis(s,n){const d=parseISO(s);let k=0;while(k<n){d.setDate(d.getDate()+1);if(prjUtil(iso(d)))k++;}return iso(d);}
+function prjProxUtil(s){const d=parseISO(s);while(!prjUtil(iso(d)))d.setDate(d.getDate()+1);return iso(d);}
+const prjCurta=s=>{const d=parseISO(s);return pad(d.getDate())+'/'+pad(d.getMonth()+1);};
+function prjTipo(m){const t=TYPES_().filter(x=>x.id!=='outro').find(x=>m.re.test(rotNorm(x.label)));return t?t.id:'outro';}
+function prjResp(m,c){const t=prjTipo(m);const r=t!=='outro'?respForDemand(t)[0]:null;return r?r.id:(c.owner||myMember());}
+const prjEvId=(c,m)=>`pj-${c.id}-${(c.projeto&&c.projeto.ciclo)||1}-${m.id}`;
+const prjEv=(c,m)=>state.events.find(e=>e.id===prjEvId(c,m));
+function prjEtapa(c,m){const p=c.projeto;return p.etapas[m.id]||(p.etapas[m.id]={data:'',hora:'',loc:'',cli:m.cli,manual:false,feito:!!m.kick});}
+/* lê a etapa: depois de finalizado, data/hora/local/feito vêm da TAREFA */
+function prjGet(c,m){
+  const e=prjEtapa(c,m);
+  if(c.projeto.finalizado){const ev=prjEv(c,m);if(ev)return {data:ev.date,hora:ev.time||'',loc:ev.loc||'',feito:!!ev.done,cli:e.cli,moveu:e.moveu,ev,resp:ev.resp};
+    return {data:e.data,hora:e.hora,loc:e.loc,feito:false,cli:e.cli,apagada:true,resp:prjResp(m,c)};}
+  return {data:m.kick?c.projeto.kickoff:e.data,hora:m.kick?(c.projeto.kickHora||''):e.hora,loc:e.loc,feito:!!e.feito,cli:e.cli,moveu:e.moveu,resp:prjResp(m,c)};
+}
+function prjMudaData(c,m,v){const e=prjEtapa(c,m);
+  if(c.projeto.finalizado){const ev=prjEv(c,m);if(ev&&ev.date!==v){ev.date=v;touch(ev);}}
+  else if(m.kick)c.projeto.kickoff=v;else e.data=v;}
+/* recalcula as datas: rascunho segue as sugestões; depois de finalizado só EMPURRA para frente */
+function prjRecalc(c){
+  const p=c.projeto,andou=[];
+  const ko=prjGet(c,PRJ_MODELO[0]).data||p.kickoff;p.kickoff=ko;
+  PRJ_MODELO.forEach(m=>{
+    if(m.kick)return;
+    const e=prjEtapa(c,m),s=prjGet(c,m);
+    const minimo=prjProxUtil(m.ancora!=null?prjSomaUteis(ko,m.ancora):prjSomaUteis(prjGet(c,PRJ_BY[m.apos]).data||ko,m.du));
+    e.moveu=false;
+    if(p.finalizado){
+      if(s.feito||s.apagada)return;
+      if(m.ancora!=null){if(!e.manual&&s.data!==minimo)prjMudaData(c,m,minimo);}       // alinhamentos presos ao kick-off
+      else if(s.data<minimo){prjMudaData(c,m,minimo);e.moveu=true;andou.push(m.t);}      // a anterior andou: esta anda junto
+    }else{
+      if(!e.manual||!e.data)e.data=minimo;
+      else if(m.ancora==null&&e.data<minimo){e.data=minimo;e.moveu=true;}
+    }
+  });
+  return andou;
+}
+/* chamado quando uma tarefa do projeto é salva no calendário */
+function prjDepoisDeEditarTarefa(ev){
+  if(!ev||!ev.projeto)return;
+  const c=clientById(ev.projeto.cid);if(!c||!c.projeto||!c.projeto.finalizado)return;
+  const m=PRJ_BY[ev.projeto.etapa];if(!m)return;
+  const e=prjEtapa(c,m);if(m.ancora!=null)e.manual=true;
+  if(m.kick)c.projeto.kickoff=ev.date;
+  const andou=prjRecalc(c);touch(c);
+  if(andou.length)setTimeout(()=>toast('↪ Andaram junto: '+andou.join(', ')),400);
+}
+function prjProgresso(c){
+  const ls=PRJ_MODELO.map(m=>({m,s:prjGet(c,m)}));
+  const feitas=ls.filter(x=>x.s.feito).length;
+  const prox=ls.filter(x=>!x.s.feito&&!x.s.apagada).sort((a,b)=>(a.s.data||'').localeCompare(b.s.data||''))[0];
+  return {feitas,total:ls.length,prox};
+}
+/* resumo no painel do cliente */
+function renderProjetoResumo(){
+  const w=$('#clProjeto');if(!w)return;
+  const c=clientById(openClientId);if(!c){w.innerHTML='';return;}
+  if(!c.projeto){
+    w.innerHTML=`<div class="prj-box"><div style="flex:1;min-width:200px" class="empty-hint">Nenhum projeto agendado. Na reunião de kick-off, combine as datas com o cliente e gere a agenda do grupo.</div>
+      ${canManage()?`<button class="btn primary" onclick="prjAbrir('${c.id}')">🗓️ Agendar projeto</button>`:''}</div>`;return;
+  }
+  const g=prjProgresso(c);
+  w.innerHTML=`<div class="prj-box">
+    <div style="flex:1;min-width:220px">
+      <div style="display:flex;justify-content:space-between;gap:8px;font-size:13px"><span><b>${g.feitas}</b> de ${g.total} etapas feitas${c.projeto.finalizado?'':' · <span style="color:var(--brand)">agendamento não finalizado</span>'}</span>
+      <span class="empty-hint" style="margin:0">${g.prox?'Próxima: '+esc(g.prox.m.t)+' · '+prjCurta(g.prox.s.data):'Projeto concluído 🎉'}</span></div>
+      <div class="prj-bar"><i style="width:${g.feitas/g.total*100}%"></i></div>
+    </div>
+    <button class="btn${c.projeto.finalizado?'':' primary'}" onclick="prjAbrir('${c.id}')">${c.projeto.finalizado?'Abrir projeto':'Continuar agendamento'}</button>
+    ${c.projeto.finalizado?`<button class="btn" onclick="prjCopiar('${c.id}')">📋 Copiar agenda</button>`:''}
+  </div>`;
+}
+/* janela do projeto (abre por cima do cliente) */
+let prjCid=null;
+function prjAbrir(cid){
+  const c=clientById(cid);if(!c)return;
+  if(!c.projeto){const a=new Date();c.projeto={ciclo:1,kickoff:iso(a),kickHora:pad(a.getHours())+':00',finalizado:false,etapas:{},janela:'prox'};touch(c);saveData();}
+  prjCid=cid;
+  let sc=$('#prjScrim');
+  if(!sc){document.body.insertAdjacentHTML('beforeend','<div class="scrim" id="prjScrim" onclick="if(event.target===this)prjFechar()"><div class="modal wide prj" id="prjModal"></div></div>');sc=$('#prjScrim');}
+  prjRender();sc.classList.add('on');
+}
+function prjFechar(){const sc=$('#prjScrim');if(sc)sc.classList.remove('on');prjCid=null;renderProjetoResumo();renderTimeline();}
+function prjSalvar(){const c=clientById(prjCid);if(!c)return;prjRecalc(c);touch(c);saveData();prjRender();}
+function prjCampo(etapa,campo,v){
+  const c=clientById(prjCid),m=PRJ_BY[etapa];if(!c||!m)return;
+  const e=prjEtapa(c,m),p=c.projeto,ev=p.finalizado?prjEv(c,m):null;
+  if(campo==='data'){if(!v)return;prjMudaData(c,m,v);e.manual=true;if(m.kick&&!p.finalizado)p.kickoff=v;if(m.kick&&ev)p.kickoff=v;}
+  else if(campo==='hora'){if(ev){ev.time=v;if(!v)ev.end='';touch(ev);}else if(m.kick)p.kickHora=v;else e.hora=v;}
+  else if(campo==='loc'){if(ev){ev.loc=v;touch(ev);}else e.loc=v;}
+  else if(campo==='feito'){if(ev){ev.done=!ev.done;applyDeliveryLink(ev);touch(ev);}else e.feito=!e.feito;}
+  else if(campo==='cli'){e.cli=!e.cli;}
+  if(!p.finalizado||campo==='data'){const andou=prjRecalc(c);if(andou.length)toast('↪ Andaram junto: '+andou.join(', '));}
+  touch(c);saveData();prjRender();
+}
+function prjFinalizar(){
+  const c=clientById(prjCid);if(!c)return;const p=c.projeto;
+  prjRecalc(c);
+  let n=0;const por={};
+  PRJ_MODELO.forEach(m=>{
+    const id=prjEvId(c,m);if(state.events.some(x=>x.id===id))return;
+    const s=prjGet(c,m),e=prjEtapa(c,m),resp=prjResp(m,c);
+    const ev=touch({id,clientId:c.id,title:m.t,type:prjTipo(m),date:m.kick?p.kickoff:(e.data||p.kickoff),time:m.kick?(p.kickHora||''):(e.hora||''),end:'',
+      loc:s.loc||'',meetLink:'',resp,resps:null,done:!!(m.kick?e.feito:e.feito),priority:'',obs:m.s,equipe:null,projeto:{cid:c.id,etapa:m.id,ciclo:p.ciclo||1}});
+    state.events.push(ev);if(ev.done)applyDeliveryLink(ev);
+    n++;por[resp]=(por[resp]||0)+1;
+  });
+  const eraFinal=p.finalizado;p.finalizado=true;p.finalizadoEm=p.finalizadoEm||Date.now();
+  touch(c);saveData();prjRender();render();
+  toast(eraFinal?(n?'🔄 '+n+' tarefa(s) recriada(s) na agenda':'Agenda em dia ✓'):'✅ Agendamento finalizado: '+n+' tarefas na agenda da equipe');
+}
+function prjExcluir(){
+  const c=clientById(prjCid);if(!c||!isAdmin())return;
+  if(!confirm('Excluir o projeto de '+c.name+'?\n\nAs tarefas do projeto que ainda não foram feitas saem da agenda. As concluídas ficam.'))return;
+  state.events=state.events.filter(e=>{if(e.projeto&&e.projeto.cid===c.id&&!e.done){state.tombstones.events[e.id]=Date.now();return false;}return true;});
+  delete c.projeto;touch(c);saveData();prjFechar();render();toast('Projeto excluído');
+}
+/* mensagem do grupo, no formato que a FLOOW já usa (*negrito*, ~riscado~ feito ✅) */
+function prjLinhaData(s,comHora){
+  const d=parseISO(s.data),a=String(d.getFullYear()).slice(2);
+  const h=comHora&&s.hora?(s.hora.endsWith(':00')?` às ${parseInt(s.hora,10)}h`:` às ${s.hora.replace(':','h')}`):'';
+  return `${PRJ_DIAS[d.getDay()]} (${pad(d.getDate())}/${pad(d.getMonth()+1)}/${a})${h}`;
+}
+function prjMensagem(c){
+  const p=c.projeto,hoje=iso(new Date());
+  let ini='0000',fim='9999';
+  if((p.janela||'prox')==='prox'){
+    const base=parseISO(p.kickoff>hoje?p.kickoff:hoje);const f=new Date(base);f.setDate(f.getDate()+21);fim=iso(f);
+    const i=new Date(base);i.setDate(i.getDate()-14);ini=iso(i);
+  }
+  const itens=PRJ_MODELO.map(m=>({m,s:prjGet(c,m)})).filter(x=>x.s.cli&&!x.s.apagada&&x.s.data&&x.s.data<=fim&&(!x.s.feito||x.s.data>=ini))
+    .sort((a,b)=>(a.s.data+(a.s.hora||'')).localeCompare(b.s.data+(b.s.hora||'')));
+  const meses=[...new Set(itens.map(x=>PRJ_MESES[parseISO(x.s.data).getMonth()]))];
+  let t=`📆 Agenda *${c.name}* – ${meses.join('/')}\n`;
+  itens.forEach(({m,s})=>{
+    const titulo=m.msg||m.t,comHora=m.tipo==='comp';
+    t+='\n';
+    if(s.feito){t+=`~${titulo}~\n~${prjLinhaData(s,comHora)}~ feito ✅\n`;return;}
+    t+=`*${titulo}*\n${prjLinhaData(s,comHora)}\n`;
+    if(s.loc&&comHora)t+=`${s.loc}\n`;
+  });
+  return t.trim();
+}
+const prjWaHtml=t=>esc(t).replace(/\*([^*\n]+)\*/g,'<b>$1</b>').replace(/~([^~\n]+)~/g,'<s>$1</s>').replace(/\n/g,'<br>');
+function prjCopiar(cid){
+  const c=clientById(cid||prjCid);if(!c||!c.projeto)return;const t=prjMensagem(c);
+  const ok=()=>toast('📋 Agenda de '+c.name+' copiada — é só colar no grupo');
+  if(navigator.clipboard)navigator.clipboard.writeText(t).then(ok).catch(()=>prompt('Copie a mensagem:',t));else prompt('Copie a mensagem:',t);
+}
+function prjJanela(j){const c=clientById(prjCid);if(!c)return;c.projeto.janela=j;touch(c);saveData();prjRender();}
+function prjRender(){
+  const w=$('#prjModal'),c=clientById(prjCid);if(!w||!c||!c.projeto)return;
+  const p=c.projeto;prjRecalc(c);
+  const g=prjProgresso(c),edita=canManage();
+  let lista='',fase=0;
+  PRJ_MODELO.forEach(m=>{
+    const s=prjGet(c,m),d=s.data?parseISO(s.data):null,u=userById(s.resp);
+    if(m.fase!==fase){fase=m.fase;lista+=`<div class="prj-fase">${PRJ_FASES[fase]}</div>`;}
+    lista+=`<div class="prj-step${s.feito?' feito':''}">
+      <button class="prj-chk${s.feito?' on':''}" ${edita&&!s.apagada?`onclick="prjCampo('${m.id}','feito')"`:'disabled'} aria-label="Marcar como feita">${s.feito?'✓':''}</button>
+      <div style="min-width:0">
+        <div class="prj-t">${esc(m.t)}</div><div class="prj-s">${esc(m.s)}</div>
+        <div class="prj-tags">
+          <span class="prj-tag" style="--c:${u&&u.color||'#888'}"><i></i>${esc(u?u.name:'sem responsável')}</span>
+          <span class="prj-tag">${m.tipo==='comp'?'Compromisso':'Entrega FLOOW'}</span>
+          <button class="prj-tag${s.cli?' on':''}" ${edita?`onclick="prjCampo('${m.id}','cli')"`:''} title="Aparece na mensagem do grupo do cliente?">👁 cliente${s.cli?'':' (não)'}</button>
+          ${prjTipo(m)==='outro'?'<span class="prj-tag moveu" title="Crie a demanda em Config → Demandas para cair na agenda certa">sem demanda no Config</span>':''}
+          ${s.moveu?'<span class="prj-tag moveu">↪ andou junto</span>':''}
+          ${s.apagada?'<span class="prj-tag moveu">tarefa apagada da agenda</span>':''}
+        </div>
+      </div>
+      <div class="prj-f">
+        <div class="row">
+          <input class="t" type="date" value="${s.data||''}" ${edita&&!s.apagada?`onchange="prjCampo('${m.id}','data',this.value)"`:'disabled'} aria-label="Data">
+          <input class="t" type="time" value="${s.hora||''}" ${edita&&!s.apagada?`onchange="prjCampo('${m.id}','hora',this.value)"`:'disabled'} aria-label="Horário">
+        </div>
+        <div class="prj-dia">${d?PRJ_DIAS[d.getDay()]+' · '+prjCurta(s.data):''}${s.hora?' · '+s.hora:' · sem horário'}</div>
+        ${m.tipo==='comp'&&!m.kick?`<input class="t" placeholder="Local (opcional)" value="${esc(s.loc)}" ${edita&&!s.apagada?`onchange="prjCampo('${m.id}','loc',this.value)"`:'disabled'} aria-label="Local">`:''}
+      </div>
+    </div>`;
+  });
+  const msg=p.finalizado?prjMensagem(c):'';
+  w.innerHTML=`<h2>🗓️ Projeto 60 dias · ${c.code?'#'+esc(c.code)+' ':''}${esc(c.name)} <span class="x" onclick="prjFechar()">&times;</span></h2>
+    <div style="margin:-4px 0 14px">
+      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px"><span><b>${g.feitas}</b> de ${g.total} etapas feitas</span><span class="empty-hint" style="margin:0">${g.prox?'Próxima: '+esc(g.prox.m.t)+' · '+prjCurta(g.prox.s.data):'Projeto concluído 🎉'}</span></div>
+      <div class="prj-bar"><i style="width:${g.feitas/g.total*100}%"></i></div>
+    </div>
+    <div class="prj-grid">
+      <div style="min-width:0">
+        <div class="empty-hint" style="margin:0 0 10px">${p.finalizado
+          ?'Cada etapa é uma tarefa na agenda do responsável. Mudou a data ou a hora aqui <b>ou no calendário</b>? Muda nos dois e na mensagem. As etapas que dependem dela andam junto.'
+          :'Combine as datas com o cliente. Elas já vêm sugeridas depois do kick-off, só em dias úteis (pula fim de semana e feriado). O horário pode ficar em branco e ser definido depois, no calendário.'}</div>
+        ${lista}
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px;min-width:0">
+        <div class="prj-box" style="flex-direction:column;align-items:stretch">
+          ${p.finalizado
+            ?`<div class="empty-hint" style="margin:0">✅ Agendamento finalizado. As tarefas estão na agenda de cada responsável.</div>
+              <button class="btn" onclick="prjFinalizar()" title="Cria de novo as tarefas que foram apagadas da agenda">🔄 Recriar tarefas que faltam</button>`
+            :`<div class="empty-hint" style="margin:0">Quando terminar de combinar com o cliente:</div>
+              <button class="btn primary" ${edita?'onclick="prjFinalizar()"':'disabled'}>✅ Finalizar agendamento</button>
+              <div class="empty-hint" style="margin:0">Cria as tarefas na agenda de cada responsável e monta a mensagem para o grupo do WhatsApp.</div>`}
+        </div>
+        ${p.finalizado?`<div class="prj-box" style="flex-direction:column;align-items:stretch">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>Mensagem para o grupo</b>
+            <div class="seg"><button class="${(p.janela||'prox')==='prox'?'on':''}" onclick="prjJanela('prox')">Próximas 3 semanas</button><button class="${p.janela==='tudo'?'on':''}" onclick="prjJanela('tudo')">Projeto todo</button></div></div>
+          <div class="prj-wa"><div class="prj-bubble">${prjWaHtml(msg)}</div></div>
+          <button class="btn primary" onclick="prjCopiar()">📋 Copiar mensagem</button>
+          <div class="empty-hint" style="margin:0">Concluiu uma etapa? Ela sai riscada com “feito ✅”. É só copiar de novo e editar a mensagem no grupo.</div>
+        </div>`:''}
+        ${isAdmin()?`<div style="text-align:right"><a href="#" class="empty-hint" style="color:var(--danger)" onclick="prjExcluir();return false">Excluir projeto</a></div>`:''}
+      </div>
+    </div>`;
+}
 function saveClient(){
   const c=clientById(openClientId);if(!c)return;
   // arquivando agora: o motivo é obrigatório (é o que alimenta o resumo de churn)
@@ -3364,7 +3640,9 @@ function saveEv(){
     if(!equipe.length){toast('Escolha pelo menos um integrante — ou use "👥 Todos os integrantes"');return;}
   }
   const cid=findOrCreateClient($('#fClient').value)||(state.clients[0]&&state.clients[0].id);
-  const title=typeOf(draftType).label;
+  const evAnt=editingId?state.events.find(e=>e.id===editingId):null;
+  // etapa do projeto mantém o nome dela (ex.: "Alinhamento de 45 dias"), a menos que troquem a demanda
+  const title=(evAnt&&evAnt.projeto&&evAnt.type===draftType)?evAnt.title:typeOf(draftType).label;
   const data={clientId:cid,title,type:draftType,date:$('#fDate').value||iso(new Date()),time:$('#fTime').value,end:$('#fEnd').value,loc:typeWantsLoc(draftType)?($('#fLoc').value||'').trim():'',meetLink:typeIsOnline(draftType)?($('#fMeet').value||'').trim():'',resp:resps?resps[0]:draftResp,resps:resps,done:draftDone,priority:draftPrio,obs:($('#fObs').value||'').trim(),equipe:equipe};
   const evAtual=editingId?state.events.find(e=>e.id===editingId):null;
   // 🔁 Fixar: vira (ou atualiza) uma tarefa fixa — o gerador cria as dos próximos dias
@@ -3405,6 +3683,7 @@ function saveEv(){
   touch(ref);
   applyDeliveryLink(ref);
   if(data.rotina===null)rotinasGarantir(true);
+  prjDepoisDeEditarTarefa(ref); // 🗓️ etapa de projeto: as que dependem dela andam junto
   saveData();syncEventToGoogle(ref);closeEv();render();toast(editingId?'Entrega atualizada':'Entrega criada');
 }
 /* ---------- 🔁 Tarefas fixas (rotinas) ----------

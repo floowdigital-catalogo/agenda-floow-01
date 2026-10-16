@@ -4735,22 +4735,34 @@ function renderEvoModal(){
   else if(evoCli.modo==='codigo')corpo=`<label class="f">Número do WhatsApp da loja (55 + DDD + número)</label>
       <div style="display:flex;gap:8px"><input class="t" id="evoNum" inputmode="numeric" placeholder="5581999998888" value="${esc(evoCli.numero)}" onkeydown="if(event.key==='Enter')evoGerar()"><button class="btn primary" onclick="evoGerar()">Gerar código</button></div>
       ${q.codigo?`<div style="text-align:center;margin:16px 0 6px;font-size:30px;letter-spacing:4px;font-weight:800">${esc(q.codigo)}</div>
-      <div style="text-align:center"><button class="btn" onclick="copiarLink('${esc(q.codigo)}','código de conexão')">📋 Copiar código</button></div>`:''}
+      <div style="text-align:center"><button class="btn" onclick="copiarLink('${esc(q.codigo)}','código de conexão')">📋 Copiar código</button></div>
+      ${q.numero?`<div class="empty-hint" style="text-align:center;margin-top:6px">Gerado para +${esc(q.numero)}</div>`:''}`
+      :(q.estado==='connecting'?`<div style="color:var(--danger);margin-top:10px">⚠️ O servidor não devolveu o código. Clique em <b>Gerar código</b> de novo. Se não vier, use o <b>QR Code</b>.</div>`:'')}
       <ol class="empty-hint" style="margin:12px 0 0;padding-left:18px;line-height:1.6">
-        <li>No celular da loja: WhatsApp → <b>⋮ / Configurações → Aparelhos conectados</b></li>
-        <li><b>Conectar aparelho</b> → <b>Conectar com número de telefone</b></li>
+        <li>No celular da loja: WhatsApp → <b>⋮ / Configurações → Dispositivos conectados</b></li>
+        <li><b>Conectar dispositivo</b> → <b>Conectar com número de telefone</b></li>
         <li>Digite o código acima (vale por poucos minutos)</li></ol>`;
   else corpo=`${img?`<div style="text-align:center;background:#fff;border-radius:12px;padding:12px;margin:4px auto 10px;max-width:290px"><img src="${esc(img)}" alt="QR Code" style="width:100%;display:block"></div>`:'<div class="empty-hint" style="text-align:center;padding:20px 0">⏳ Aguardando o QR…</div>'}
       <ol class="empty-hint" style="margin:0;padding-left:18px;line-height:1.6">
-        <li>No celular da loja: WhatsApp → <b>⋮ / Configurações → Aparelhos conectados</b></li>
-        <li><b>Conectar aparelho</b> e aponte a câmera para este QR</li>
+        <li>No celular da loja: WhatsApp → <b>⋮ / Configurações → Dispositivos conectados</b></li>
+        <li><b>Conectar dispositivo</b> e aponte a câmera para este QR</li>
         <li>O QR troca sozinho a cada ~40 s; esta janela avisa quando conectar</li></ol>`;
   m.innerHTML=`<h3 style="margin:0 0 4px">📱 Conectar WhatsApp</h3>
-    <div class="empty-hint" style="margin:0 0 12px">#${esc(evoCli.code)} · ${esc(evoCli.nome)} — pelo servidor da FLOOW</div>
+    <div class="empty-hint" style="margin:0 0 8px">#${esc(evoCli.code)} · ${esc(evoCli.nome)} — pelo servidor da FLOOW</div>
+    ${q.estado==='open'?'':`<button class="btn" style="width:100%;justify-content:center;margin-bottom:12px" onclick="evoCopiarLink('${esc(evoCli.code)}')">🔗 Copiar link para o cliente conectar sozinho</button>`}
     ${q.estado==='open'?'':`<div class="seg" style="margin-bottom:12px"><button class="${evoCli.modo==='qr'?'on':''}" onclick="evoModo('qr')">QR Code</button><button class="${evoCli.modo==='codigo'?'on':''}" onclick="evoModo('codigo')">Código pelo número</button></div>`}
     ${corpo}
     <div class="empty-hint" style="margin-top:14px;border-top:1px solid var(--line);padding-top:10px">O número continua igual no celular da loja. A FLOOW <b>só lê</b>: não envia mensagem e não marca nada como lido.</div>
     <div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="btn ghost" onclick="evoFechar()">Fechar</button></div>`;
+}
+/* link exclusivo da loja: o cliente abre e conecta sozinho (QR no computador ou código no celular) */
+async function evoCopiarLink(code){
+  try{const j=await rastCall({acao:'links',code});if(!j.evolution)throw new Error('Atualize a função rastreio-api no Supabase');
+    const c=state.clients.find(x=>rastCod(x.code)===rastCod(code));
+    const txt=`Oi! Para conectarmos o WhatsApp da ${c?c.name:'loja'} ao Rastreio da FLOOW, abra este link e siga os passos (leva 1 minuto):\n${j.evolution}`;
+    if(navigator.clipboard)await navigator.clipboard.writeText(txt);else prompt('Copie:',txt);
+    toast('🔗 Link copiado com a mensagem — é só colar no grupo do cliente');}
+  catch(e){toast('⚠️ Não consegui gerar o link: '+e.message);}
 }
 async function evoDesconectar(code){
   const l=evoMap()[code];
@@ -4771,7 +4783,7 @@ function evoPainelHTML(){
       ${evoErro?`<div class="empty-hint" style="color:var(--danger)">⚠️ ${esc(evoErro)}</div>`:''}
       <table class="res-table"><tbody>${ls.map(l=>{const k=rastCod(l.code);return `<tr><td class="res-cli"><span class="ccode">#${esc(k)}</span> ${esc(l.nome||'')}</td><td>${evoBadge(l)}</td>
         <td class="empty-hint">${l.evo_numero?'+'+esc(l.evo_numero):''}</td>
-        <td style="text-align:right;white-space:nowrap">${l.estado!=='open'?`<button class="btn" onclick="evoAbrir('${k}')">📱 Reconectar</button> `:''}<button class="btn ghost" onclick="evoDesconectar('${k}')">Desconectar</button></td></tr>`;}).join('')}</tbody></table>
+        <td style="text-align:right;white-space:nowrap">${l.estado!=='open'?`<button class="btn" onclick="evoAbrir('${k}')">📱 Reconectar</button> <button class="btn ghost" onclick="evoCopiarLink('${k}')" title="Copiar o link para o cliente conectar sozinho">🔗 Link</button> `:''}<button class="btn ghost" onclick="evoDesconectar('${k}')">Desconectar</button></td></tr>`;}).join('')}</tbody></table>
     </div>`;
 }
 /* agrega as linhas da API (loja × campanha × anúncio) por cliente */

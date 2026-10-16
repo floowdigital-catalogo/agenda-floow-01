@@ -829,6 +829,22 @@
     <label class="f">📝 Observação</label>
     <textarea class="t" id="fObs" placeholder="Alguma informação sobre a tarefa…" style="min-height:52px;font-size:13px"></textarea>
     <div class="donetoggle" id="fDone" onclick="toggleDone()"><span class="box" id="fDoneBox"></span> Marcar como concluído</div>
+    <div id="fFixWrap" style="margin-top:8px">
+      <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--txt-dim);cursor:pointer"><input type="checkbox" id="fFix" onchange="toggleFixar(this.checked)"> 🔁 Fixar (repetir toda semana)</label>
+      <div id="fFixOpts" style="display:none;margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:10px">
+        <label class="f" style="margin-top:0">Dias da semana</label>
+        <div style="display:flex;gap:4px;flex-wrap:wrap" id="fFixDias"></div>
+        <div class="two">
+          <div><label class="f">Das</label><input class="t" id="fFixIni" type="time"></div>
+          <div><label class="f">Até</label><input class="t" id="fFixFim" type="time"></div>
+        </div>
+        <label class="f">Começa em</label>
+        <input class="t" id="fFixDesde" type="date">
+        <label class="f">Nome da tarefa <span style="text-transform:none;color:var(--txt-faint)">(opcional — se vazio, usa o nome da demanda)</span></label>
+        <input class="t" id="fNome" placeholder="Ex: Cobrança de saldo - tráfego pago">
+        <div class="empty-hint" style="margin-top:4px">Aparece sozinha na agenda do responsável nesses dias e horários.</div>
+      </div>
+    </div>
     <div class="modal-actions">
       <button class="btn del" id="evDel" onclick="deleteEv()" style="display:none">Excluir</button>
       <button class="btn" id="evCompromisso" onclick="copyCompromisso()" style="display:none">📋 Compromisso</button>
@@ -1178,9 +1194,20 @@ function dayLoad(d){
 function loadLabel(d){const l=dayLoad(d);if(!l.count)return'';return `${l.count} demanda${l.count>1?'s':''}${l.mins?' · '+fmtDur(l.mins):''}`;}
 
 /* ---------- persistence (SHARED) ---------- */
+/* Login com Google (Supabase Auth). Com o banco na nuvem, só quem está logado e na
+   tabela "equipe" lê os dados — sem sessão, nem tenta ler (e NUNCA cria dados de exemplo). */
+let authEmail='',authErro='';
 async function load(){
-  try{const r=await window.storage.get(STORE_KEY,true);if(r&&r.value){state=JSON.parse(r.value);}}catch(e){}
-  if(!state){seed();await saveData();}
+  if(window.floowAuth){
+    authEmail=await window.floowAuth.email().catch(()=>'');
+    if(!authEmail){currentUser=null;return;}
+    let lido=false;
+    try{const r=await window.storage.get(STORE_KEY,true);if(r&&r.value){state=JSON.parse(r.value);lido=true;}}catch(e){}
+    if(!lido){currentUser=null;authErro='Seu e-mail ('+authEmail+') não tem acesso ao painel. Peça a um admin para cadastrar você em Config → Usuários.';return;}
+  }else{
+    try{const r=await window.storage.get(STORE_KEY,true);if(r&&r.value){state=JSON.parse(r.value);}}catch(e){}
+    if(!state){seed();await saveData();}
+  }
   if(!state.users)state.users=[];
   if(!state.types)state.types=JSON.parse(JSON.stringify(DEF_TYPES));
   if(!state.checklist)state.checklist=JSON.parse(JSON.stringify(DEF_CHECKLIST));
@@ -1190,10 +1217,18 @@ async function load(){
   if(!state.tombstones.melhorias)state.tombstones.melhorias={};
   if(!state.lembretes)state.lembretes=[];
   if(!state.tombstones.lembretes)state.tombstones.lembretes={};
+  if(!state.rotinas)state.rotinas=[];
+  if(!state.tombstones.rotinas)state.tombstones.rotinas={};
   if(!state.expensesSeeded){if(!state.expenses.length)state.expenses=DEFAULT_EXPENSES();state.expensesSeeded=true;}
   if(!state.tombstones)state.tombstones={events:{},clients:{}};
   if(!state.tombstones.events)state.tombstones.events={};
   if(!state.tombstones.clients)state.tombstones.clients={};
+  if(window.floowAuth){
+    state.users.forEach(u=>{delete u.pass;}); // senhas antigas não são mais usadas
+    currentUser=state.users.find(u=>String(u.email||'').trim().toLowerCase()===authEmail)||null;
+    authErro=currentUser?'':'Seu e-mail ('+authEmail+') não está na lista de usuários do painel. Peça a um admin para cadastrar você em Config → Usuários.';
+    return;
+  }
   let sid=null;
   try{const r=await window.storage.get(SESSION_KEY,false);if(r&&r.value)sid=JSON.parse(r.value);}catch(e){}
   currentUser=sid?state.users.find(u=>u.id===sid)||null:null;
@@ -1224,7 +1259,7 @@ function mergeStates(remote,local){
   if(!remote)return local;
   if(!local)return remote;
   const rt=remote.tombstones||{}, lt=local.tombstones||{};
-  const tomb={events:mergeTomb(rt.events,lt.events),clients:mergeTomb(rt.clients,lt.clients),melhorias:mergeTomb(rt.melhorias,lt.melhorias),lembretes:mergeTomb(rt.lembretes,lt.lembretes)};
+  const tomb={events:mergeTomb(rt.events,lt.events),clients:mergeTomb(rt.clients,lt.clients),melhorias:mergeTomb(rt.melhorias,lt.melhorias),lembretes:mergeTomb(rt.lembretes,lt.lembretes),rotinas:mergeTomb(rt.rotinas,lt.rotinas)};
   // CONFIG (usuários/demandas/checklist/drive) = a versão MAIS RECENTE pelo carimbo cfgUpdatedAt.
   // Assim a cópia antiga de outro usuário não apaga mudanças do Config (ex.: ✅ Agenda do responsável).
   const cfgSrc=((local.cfgUpdatedAt||0)>=(remote.cfgUpdatedAt||0))?local:remote;
@@ -1237,6 +1272,8 @@ function mergeStates(remote,local){
     clients:mergeArrById(remote.clients,local.clients,tomb.clients),
     melhorias:mergeArrById(remote.melhorias,local.melhorias,tomb.melhorias),
     lembretes:mergeArrById(remote.lembretes,local.lembretes,tomb.lembretes),
+    rotinas:mergeArrById(remote.rotinas,local.rotinas,tomb.rotinas),
+    rotinasSemeadas:[...new Set([...(remote.rotinasSemeadas||[]),...(local.rotinasSemeadas||[])])],
     tombstones:tomb,
     version:9
   };
@@ -1286,7 +1323,10 @@ function doLogin(){
   if(!u){$('#liErr').textContent='E-mail ou senha incorretos.';return;}
   currentUser=u;tab=(u.isAdmin||u.isCS)?'dash':'cal';saveSession();render();
 }
-function logout(){currentUser=null;saveSession();tab='cal';fClient='';fResp='';render();}
+async function logout(){
+  if(window.floowAuth){try{await window.floowAuth.sair();}catch(e){}location.reload();return;}
+  currentUser=null;saveSession();tab='cal';fClient='';fResp='';render();
+}
 
 function seed(){
   const users=[
@@ -1392,6 +1432,7 @@ function render(){
   if(canManage()&&!painelLoaded&&!painelLoading)loadPainel(); // carrega a situação (aba Resultados) p/ Painel/Otimizações
   if(canManage()&&!saldosLoaded&&!saldosLoading)loadSaldos(); // carrega os saldos das contas (alerta de saldo baixo)
   renderUserChip();
+  rotinasGarantir(); // 🔁 tarefas fixas: gera as dos próximos 14 dias (1x por hora, admin/CS)
   if(!notifyReady){
     notifyReady=true;
     if('Notification' in window){
@@ -1456,9 +1497,32 @@ function aplicarTema(t){document.documentElement.dataset.theme=t;const m=documen
 function alternarTema(){const t=temaAtual()==='light'?'dark':'light';try{localStorage.setItem('floow-tema',t);}catch(e){}aplicarTema(t);renderUserChip();}
 aplicarTema(temaAtual());
 function toggleSide(open){const s=$('#side'),o=$('#sideOv');if(!s)return;if(open===undefined)open=!s.classList.contains('open');s.classList.toggle('open',open);if(o)o.style.display=open?'block':'none';}
+async function entrarGoogle(btn){
+  if(btn){btn.disabled=true;btn.textContent='⏳ Abrindo o Google…';}
+  try{await window.floowAuth.entrarGoogle();}catch(e){authErro='Não consegui abrir o login do Google: '+e.message;renderLogin();}
+}
+async function trocarConta(){try{await window.floowAuth.sair();}catch(e){}authEmail='';authErro='';currentUser=null;renderLogin();}
 function renderLogin(){
   $('#userChip').innerHTML='';
   const app=$('#app');
+  if(window.floowAuth){
+    app.innerHTML=`
+    <div class="login">
+      <div class="login-card">
+        <div class="mark big"><svg viewBox="0 0 80 60" fill="none"><path d="M40 30 C40 14 20 14 20 30 C20 46 40 46 40 30 C40 14 60 14 60 30 C60 46 40 46 40 30 Z" stroke="#f5b400" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <h2>Entrar na gestão</h2>
+        <p class="login-sub">FLOOW Digital · acesso da equipe</p>
+        ${authErro?`<div style="color:var(--danger);margin:4px 0 12px;line-height:1.45">${esc(authErro)}</div>`:''}
+        ${authEmail
+          ?`<button class="btn" style="width:100%;justify-content:center;padding:12px" onclick="trocarConta()">Entrar com outra conta</button>`
+          :`<button class="btn primary" style="width:100%;justify-content:center;padding:12px;gap:10px" onclick="entrarGoogle(this)">
+              <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+              Entrar com o Google da FLOOW</button>`}
+        <div class="empty-hint" style="margin-top:12px;text-align:center">Use o seu e-mail <b>@floowdigital.com</b>. O Google pede o código de verificação (2 fatores).</div>
+      </div>
+    </div>`;
+    return;
+  }
   app.innerHTML=`
     <div class="login">
       <div class="login-card">
@@ -3206,6 +3270,14 @@ function openEv(id,presetDate,presetClient){
   draftPrio=ev?(ev.priority||''):'';
   draftEquipe=(ev&&Array.isArray(ev.equipe))?ev.equipe.slice():null; // null = todos os integrantes
   draftResps=(ev&&Array.isArray(ev.resps)&&ev.resps.length)?ev.resps.slice():null;
+  const rotEv=ev&&ev.rotina?(state.rotinas||[]).find(r=>r.id===ev.rotina):null;
+  draftFixar=!!(rotEv&&rotEv.ativo!==false);
+  draftDias=rotEv?rotEv.dias.slice():[new Date($('#fDate').value+'T12:00:00').getDay()];
+  $('#fNome').value=ev&&ev.rotina?(ev.title||''):'';
+  $('#fFixIni').value=rotEv?rotEv.ini:$('#fTime').value;$('#fFixFim').value=rotEv?rotEv.fim:$('#fEnd').value;
+  $('#fFixDesde').value=rotEv?(rotEv.desde||$('#fDate').value):$('#fDate').value;
+  $('#fFixWrap').style.display=ro?'none':'';
+  renderFixar();
   renderTypeBtns();renderRespBtns();renderDoneToggle();renderPrio();updateDurHint();updateLocField();
   ['fClient','fDate','fTime','fEnd','fLoc','fMeet','fObs'].forEach(idf=>$('#'+idf).disabled=ro);
   $('#fPrio').style.pointerEvents=ro?'none':'';$('#fPrio').style.opacity=ro?'.6':'';
@@ -3218,6 +3290,24 @@ function openEv(id,presetDate,presetClient){
   $('#evScrim').classList.add('on');
 }
 function closeEv(){$('#evScrim').classList.remove('on');editingId=null;}
+/* 🔁 Fixar (na própria janela da tarefa) */
+let draftFixar=false,draftDias=[];
+function toggleFixar(v){
+  draftFixar=!!v;
+  if(draftFixar){ // puxa o que já foi preenchido em cima
+    if(!draftDias.length)draftDias=[new Date($('#fDate').value+'T12:00:00').getDay()];
+    if(!$('#fFixIni').value)$('#fFixIni').value=$('#fTime').value;
+    if(!$('#fFixFim').value)$('#fFixFim').value=$('#fEnd').value;
+    if(!$('#fFixDesde').value)$('#fFixDesde').value=$('#fDate').value;
+  }
+  renderFixar();
+}
+function fixDia(i){draftDias=draftDias.includes(i)?draftDias.filter(x=>x!==i):draftDias.concat(i).sort();renderFixar();}
+function renderFixar(){
+  $('#fFix').checked=draftFixar;
+  $('#fFixOpts').style.display=draftFixar?'':'none';
+  $('#fFixDias').innerHTML=ROT_DIAS.map((n,i)=>`<button type="button" class="dembtn ${draftDias.includes(i)?'on':''}" style="padding:6px 10px" onclick="fixDia(${i})">${n}</button>`).join('');
+}
 function pickDemand(id){draftType=id;const dl=respForDemand(id);if(dl.length)draftResp=dl[0].id;draftResps=null;renderTypeBtns();renderRespBtns();updateLocField();
   const st=$('#fTime').value;if(st){const m=toMin(st)+typeDur(id);$('#fEnd').value=`${pad(Math.floor(m/60)%24)}:${pad(m%60)}`;updateDurHint();}}
 function renderTypeBtns(){$('#fTypes').innerHTML=TYPES_().map(t=>`<button class="typebtn${t.id===draftType?' on':''}" onclick="pickDemand('${t.id}')"><span class="em">${t.em}</span>${t.label}</button>`).join('');}
@@ -3277,14 +3367,141 @@ function saveEv(){
   const cid=findOrCreateClient($('#fClient').value)||(state.clients[0]&&state.clients[0].id);
   const title=typeOf(draftType).label;
   const data={clientId:cid,title,type:draftType,date:$('#fDate').value||iso(new Date()),time:$('#fTime').value,end:$('#fEnd').value,loc:typeWantsLoc(draftType)?($('#fLoc').value||'').trim():'',meetLink:typeIsOnline(draftType)?($('#fMeet').value||'').trim():'',resp:resps?resps[0]:draftResp,resps:resps,done:draftDone,priority:draftPrio,obs:($('#fObs').value||'').trim(),equipe:equipe};
+  const evAtual=editingId?state.events.find(e=>e.id===editingId):null;
+  // 🔁 Fixar: vira (ou atualiza) uma tarefa fixa — o gerador cria as dos próximos dias
+  if(draftFixar){
+    const ini=$('#fFixIni').value,fim=$('#fFixFim').value,desde=$('#fFixDesde').value||data.date;
+    if(!draftDias.length){toast('Escolha pelo menos um dia da semana');return;}
+    if(!ini||!fim||toMin(fim)<=toMin(ini)){toast('Preencha o horário (das / até) da tarefa fixa');return;}
+    const titulo=($('#fNome').value||'').trim()||title;
+    state.rotinas=state.rotinas||[];
+    let r=evAtual&&evAtual.rotina?state.rotinas.find(x=>x.id===evAtual.rotina):null;
+    if(!r){r={id:'r'+uid()};state.rotinas.push(r);}
+    Object.assign(r,{userId:data.resp,titulo,dias:draftDias.slice(),ini,fim,ativo:true,desde,clientId:data.clientId,type:data.type,priority:data.priority||'yellow',obs:data.obs});
+    touch(r);
+    if(evAtual){
+      if(!evAtual.rotina){ // tarefa avulsa virando fixa: ela vale como a ocorrência do dia dela
+        state.tombstones.events['rot-'+r.id+'-'+evAtual.date]=Date.now();
+        Object.assign(evAtual,data,{title:titulo,rotina:r.id});
+      }else Object.assign(evAtual,data,{title:titulo,time:evAtual.date>=iso(new Date())?ini:evAtual.time,end:evAtual.date>=iso(new Date())?fim:evAtual.end});
+      touch(evAtual);applyDeliveryLink(evAtual);
+    }
+    rotinasGarantir(true);saveData();closeEv();render();
+    toast('🔁 Tarefa fixada: '+draftDias.map(i=>ROT_DIAS[i]).join(', ')+' · '+ini+'–'+fim);
+    return;
+  }
+  // desmarcou o Fixar de uma tarefa fixa: para de repetir (as próximas somem, esta fica)
+  if(evAtual&&evAtual.rotina){
+    const r=(state.rotinas||[]).find(x=>x.id===evAtual.rotina);
+    if(r&&r.ativo!==false){
+      if(!confirm('Parar de repetir esta tarefa fixa?\n\nAs próximas somem da agenda; esta aqui fica.'))return;
+      r.ativo=false;touch(r);
+    }
+    data.rotina=null;
+  }
   let ref;
-  if(editingId){ref=state.events.find(e=>e.id===editingId);Object.assign(ref,data);}
+  if(editingId){ref=evAtual;Object.assign(ref,data);}
   else{ref={id:uid(),...data};state.events.push(ref);}
   touch(ref);
   applyDeliveryLink(ref);
+  if(data.rotina===null)rotinasGarantir(true);
   saveData();syncEventToGoogle(ref);closeEv();render();toast(editingId?'Entrega atualizada':'Entrega criada');
 }
-function deleteEv(){if(!editingId||!canManage())return;const ev=state.events.find(e=>e.id===editingId);deleteGoogleEvent(ev);if(state.tombstones)state.tombstones.events[editingId]=Date.now();state.events=state.events.filter(e=>e.id!==editingId);saveData();closeEv();render();toast('Entrega excluída');}
+/* ---------- 🔁 Tarefas fixas (rotinas) ----------
+   state.rotinas=[{id,userId,titulo,dias:[0..6 (0=dom)],ini:'HH:MM',fim:'HH:MM',ativo,updatedAt}]
+   Cada rotina vira tarefas de verdade nos próximos 14 dias, com id fixo "rot-<rotina>-<data>"
+   (assim dois navegadores nunca criam em dobro). Tarefa apagada à mão não volta (tombstone). */
+const ROT_DIAS=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+const ROT_HORIZONTE=14;
+function rotClienteFloow(){const c=state.clients.find(clientInterno)||state.clients[0];return c?c.id:null;}
+function rotUserPorNome(re){const u=(state.users||[]).find(x=>re.test(String(x.name||''))||re.test(String(x.email||'')));return u?u.id:null;}
+/* pedido do Eduardo (16/10/2026) — entra uma vez só, quando a pessoa existir no painel */
+const ROT_PADRAO=[
+  {k:'luan-saldo-manha',quem:/^luan/i,titulo:'Cobrança de saldo - tráfego pago',dias:[1,2,3],ini:'08:30',fim:'09:30'},
+  {k:'luan-saldo-tarde',quem:/^luan/i,titulo:'Cobrança de saldo - tráfego pago (cobrar novamente)',dias:[1,2,3],ini:'13:00',fim:'14:00'},
+  {k:'luan-saldo-sexta',quem:/^luan/i,titulo:'Cobrança de saldo - tráfego pago',dias:[5],ini:'15:30',fim:'16:30'},
+  {k:'nathan-catalogos',quem:/^nat/i,titulo:'Revisar todos os catálogos',dias:[1,2,3,4,5],ini:'16:30',fim:'17:00'}
+];
+function rotSemear(){
+  state.rotinasSemeadas=state.rotinasSemeadas||[];let mudou=false;
+  ROT_PADRAO.forEach(p=>{
+    if(state.rotinasSemeadas.includes(p.k))return;
+    const uid_=rotUserPorNome(p.quem);if(!uid_)return;
+    if(state.rotinas.some(r=>r.id==='r-'+p.k)||(state.tombstones.rotinas||{})['r-'+p.k]){state.rotinasSemeadas.push(p.k);return;}
+    state.rotinas.push(touch({id:'r-'+p.k,userId:uid_,titulo:p.titulo,dias:p.dias.slice(),ini:p.ini,fim:p.fim,ativo:true}));
+    state.rotinasSemeadas.push(p.k);mudou=true;
+  });
+  return mudou;
+}
+/* cria as tarefas que faltam e ajusta as futuras (não concluídas) se a rotina mudou */
+function rotinasGarantir(forcar){
+  if(!state||!currentUser||!canManage())return;
+  if(!forcar&&rotinasGarantir.ult&&Date.now()-rotinasGarantir.ult<3600000)return;
+  rotinasGarantir.ult=Date.now();
+  if(!state.rotinas)state.rotinas=[];
+  let mudou=rotSemear();
+  const hoje=iso(new Date()),tomb=(state.tombstones&&state.tombstones.events)||{},cid=rotClienteFloow();
+  const ativas=state.rotinas.filter(r=>r.ativo!==false&&userById(r.userId));
+  const doRot=new Map(ativas.map(r=>[r.id,r]));
+  // futuras de rotinas apagadas/pausadas saem da agenda
+  state.events=state.events.filter(e=>{
+    if(!e.rotina||e.done||e.date<hoje||doRot.has(e.rotina))return true;
+    if(state.tombstones)state.tombstones.events[e.id]=Date.now();mudou=true;return false;
+  });
+  for(let i=0;i<ROT_HORIZONTE;i++){
+    const d=new Date();d.setDate(d.getDate()+i);const dia=iso(d),dow=d.getDay();
+    ativas.forEach(r=>{
+      const id='rot-'+r.id+'-'+dia;
+      const ev=state.events.find(e=>e.id===id);
+      if(!r.dias.includes(dow)){ // tirou esse dia da semana: some a futura não concluída
+        if(ev&&!ev.done){state.events=state.events.filter(e=>e!==ev);if(state.tombstones)state.tombstones.events[id]=Date.now();mudou=true;}
+        return;
+      }
+      if(r.desde&&dia<r.desde)return; // ainda não começou
+      const campos={title:r.titulo,time:r.ini,end:r.fim,resp:r.userId,clientId:r.clientId||cid,type:r.type||'outro',priority:r.priority||'yellow'};
+      if(ev){
+        if(!ev.done&&Object.keys(campos).some(k=>ev[k]!==campos[k])){Object.assign(ev,campos);touch(ev);mudou=true;}
+        return;
+      }
+      if(tomb[id])return; // alguém apagou esta à mão
+      state.events.push(touch({id,rotina:r.id,...campos,date:dia,
+        resps:null,done:false,obs:r.obs||'🔁 Tarefa fixa',loc:'',meetLink:'',equipe:null}));
+      mudou=true;
+    });
+  }
+  if(mudou)saveData();
+  return mudou;
+}
+/* Config → 🔁 Tarefas fixas */
+function renderRotinasCfg(){
+  const w=$('#rotCfg');if(!w)return;
+  const rs=(state.rotinas||[]).slice().sort((a,b)=>String((userById(a.userId)||{}).name).localeCompare(String((userById(b.userId)||{}).name))||a.ini.localeCompare(b.ini));
+  const pessoas=state.users||[];
+  w.innerHTML=(rs.length?rs.map(r=>`<div class="cfg-card" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <select class="t" style="width:auto" onchange="rotMudar('${r.id}','userId',this.value)">${pessoas.map(u=>`<option value="${u.id}" ${u.id===r.userId?'selected':''}>${esc(u.name)}</option>`).join('')}</select>
+      <input class="t" style="flex:1;min-width:200px" value="${esc(r.titulo)}" onchange="rotMudar('${r.id}','titulo',this.value)">
+      <span style="display:flex;gap:4px">${ROT_DIAS.map((n,i)=>`<button class="dembtn ${r.dias.includes(i)?'on':''}" style="padding:5px 8px" onclick="rotDia('${r.id}',${i})">${n}</button>`).join('')}</span>
+      <input class="t" type="time" style="width:auto" value="${r.ini}" onchange="rotMudar('${r.id}','ini',this.value)"> até
+      <input class="t" type="time" style="width:auto" value="${r.fim}" onchange="rotMudar('${r.id}','fim',this.value)">
+      <label class="uadmin"><input type="checkbox" ${r.ativo!==false?'checked':''} onchange="rotMudar('${r.id}','ativo',this.checked)"> ativa</label>
+      <button class="rm" title="Apagar esta tarefa fixa" onclick="rotApagar('${r.id}')">×</button>
+    </div>`).join(''):'<div class="empty-hint">Nenhuma tarefa fixa ainda.</div>')
+    +`<button class="btn ghost cfg-add" onclick="rotNova()">+ Adicionar tarefa fixa</button>`;
+}
+function rotSalvar(){rotinasGarantir(true);saveData();renderRotinasCfg();}
+function rotMudar(id,campo,v){const r=(state.rotinas||[]).find(x=>x.id===id);if(!r)return;
+  if((campo==='ini'||campo==='fim')&&!v)return;
+  r[campo]=campo==='titulo'?(String(v).trim()||r.titulo):v;touch(r);rotSalvar();toast('🔁 Tarefa fixa atualizada');}
+function rotDia(id,i){const r=(state.rotinas||[]).find(x=>x.id===id);if(!r)return;
+  r.dias=r.dias.includes(i)?r.dias.filter(x=>x!==i):r.dias.concat(i).sort();touch(r);rotSalvar();}
+function rotNova(){const u=(state.users||[])[0];if(!u)return;
+  state.rotinas=state.rotinas||[];state.rotinas.push(touch({id:'r'+uid(),userId:u.id,titulo:'Nova tarefa fixa',dias:[1,2,3,4,5],ini:'09:00',fim:'10:00',ativo:true}));rotSalvar();}
+function rotApagar(id){if(!confirm('Apagar esta tarefa fixa? As próximas (não concluídas) somem da agenda; as já feitas ficam.'))return;
+  state.rotinas=(state.rotinas||[]).filter(r=>r.id!==id);if(state.tombstones)state.tombstones.rotinas[id]=Date.now();rotSalvar();toast('Tarefa fixa apagada');}
+
+function deleteEv(){if(!editingId||!canManage())return;const ev=state.events.find(e=>e.id===editingId);
+  if(ev&&ev.rotina){const r=(state.rotinas||[]).find(x=>x.id===ev.rotina);
+    if(r&&r.ativo!==false&&confirm('Esta é uma tarefa fixa 🔁.\n\nOK = parar de repetir (apaga esta e as próximas)\nCancelar = apagar só este dia')){r.ativo=false;touch(r);}}deleteGoogleEvent(ev);if(state.tombstones)state.tombstones.events[editingId]=Date.now();state.events=state.events.filter(e=>e.id!==editingId);rotinasGarantir(true);saveData();closeEv();render();toast('Entrega excluída');}
 
 /* ---------- config tab (admin): usuários + demandas ---------- */
 let cfgDraft=null, typesDraft=null, checkDraft=null;
@@ -3318,9 +3535,65 @@ function renderConfig(app){
     <div id="checkList"></div>
     <button class="btn ghost cfg-add" onclick="addCheck()">+ Adicionar entrega</button>
 
+    <div class="cfg-sec-h">🔁 Tarefas fixas <span class="cfg-side">repetem sozinhas na agenda da pessoa, nos dias e horários marcados (próximos 14 dias)</span></div>
+    <div id="rotCfg"></div>
+
+    ${isAdmin()&&window.floowRpc?`<div class="cfg-sec-h">🛟 Cópias de segurança <span class="cfg-side">o banco guarda uma cópia do painel a cada 2 h (3 dias) e uma por dia (30 dias)</span></div>
+    <div class="cfg-card" id="bkpCfg"></div>`:''}
+
     <div class="empty-hint" style="margin-top:12px">⚠️ As senhas ficam guardadas no painel sem criptografia — controle interno de equipe.</div>
     <div class="modal-actions" style="max-width:320px"><button class="btn primary" style="flex:1;justify-content:center" onclick="saveConfig()">Salvar tudo</button></div>`);
   renderCfgList();renderTypesList();renderCheckList();renderGcalConfig();renderDriveConfig();
+  renderRotinasCfg();
+  if(isAdmin()&&window.floowRpc)loadBackups();
+}
+/* ---------- 🛟 Cópias de segurança (só admin) ----------
+   O banco guarda sozinho (gatilho no Supabase). Restaurar = volta o painel inteiro
+   para aquela cópia; antes disso o estado atual vira uma cópia também. */
+let bkpLista=null,bkpErro='',bkpOcupado=false;
+function loadBackups(){
+  if(!window.floowRpc){bkpErro='Banco na nuvem não conectado neste navegador.';renderBackups();return;}
+  bkpErro='';renderBackups();
+  window.floowRpc('backup_lista').then(d=>{bkpLista=d||[];}).catch(e=>{bkpErro=/backup_lista/.test(e.message)?'Falta rodar o código "seguranca1-backup" no Supabase.':e.message;}).finally(renderBackups);
+}
+function bkpTam(b){return b?(b>=1048576?(b/1048576).toFixed(1).replace('.',',')+' MB':Math.round(b/1024)+' KB'):'';}
+function renderBackups(){
+  const w=$('#bkpCfg');if(!w)return;
+  if(bkpErro){w.innerHTML=`<div style="color:var(--danger)">⚠️ ${esc(bkpErro)}</div>`;return;}
+  if(!bkpLista){w.innerHTML='<div class="empty-hint">⏳ Carregando cópias…</div>';return;}
+  const fmt=t=>new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  w.innerHTML=`<div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap">
+      <span class="empty-hint" style="margin:0">${bkpLista.length} cópia(s) guardada(s)</span><div class="spacer"></div>
+      <button class="btn" ${bkpOcupado?'disabled':''} onclick="bkpAgora()">💾 Fazer cópia agora</button>
+      <button class="btn ghost" onclick="loadBackups()">🔄</button></div>
+    ${bkpLista.length?`<div style="max-height:320px;overflow:auto"><table class="res-table"><thead><tr><th>Quando</th><th>Clientes</th><th>Tarefas</th><th>Tamanho</th><th>Tipo</th><th></th></tr></thead><tbody>
+    ${bkpLista.map(b=>`<tr><td>${fmt(b.feito_em)}</td><td>${b.clientes??'—'}</td><td>${b.tarefas??'—'}</td><td class="empty-hint">${bkpTam(b.bytes)}</td><td class="empty-hint">${esc(b.motivo||'')}</td>
+      <td style="text-align:right"><button class="btn ghost" ${bkpOcupado?'disabled':''} onclick="bkpRestaurar(${Number(b.id)},'${fmt(b.feito_em)}')">↩️ Restaurar</button></td></tr>`).join('')}
+    </tbody></table></div>`:'<div class="empty-hint">Nenhuma cópia ainda — a primeira aparece na próxima alteração do painel.</div>'}
+    <div class="empty-hint" style="margin-top:8px">🔒 Trava anti-apagão: o banco recusa qualquer gravação que apagaria metade (ou mais) dos clientes ou das tarefas.</div>`;
+}
+async function bkpAgora(){
+  bkpOcupado=true;renderBackups();
+  try{await window.floowRpc('backup_agora',{p_motivo:'manual · '+(currentUser?currentUser.name:'')});toast('💾 Cópia feita');}catch(e){toast('⚠️ '+e.message);}
+  bkpOcupado=false;loadBackups();
+}
+async function bkpRestaurar(id,quando){
+  if(prompt('Voltar o painel INTEIRO (clientes, tarefas, config) para a cópia de '+quando+'?\n\nTudo o que foi feito depois disso será desfeito (o estado atual vira uma cópia antes, dá para voltar).\n\nDigite RESTAURAR para confirmar:')!=='RESTAURAR')return;
+  bkpOcupado=true;renderBackups();
+  try{
+    await window.floowRpc('backup_agora',{p_motivo:'antes de restaurar · '+(currentUser?currentUser.name:'')});
+    const v=await window.floowRpc('backup_ler',{p_id:id});
+    if(!v)throw new Error('Cópia não encontrada');
+    const s=JSON.parse(v),agora=Date.now();
+    // carimba tudo com "agora" para a cópia ganhar das versões guardadas nos outros navegadores
+    ['events','clients','melhorias','lembretes'].forEach(k=>(s[k]||[]).forEach(x=>{if(x)x.updatedAt=agora;}));
+    s.tombstones={events:{},clients:{},melhorias:{},lembretes:{}};
+    s.cfgUpdatedAt=agora;
+    const r=await window.storage.set(STORE_KEY,JSON.stringify(s),true);
+    if(r&&r.ok===false)throw new Error('O banco recusou a gravação');
+    state=s;await load();toast('↩️ Painel restaurado para '+quando);render();
+  }catch(e){toast('⚠️ Não restaurou: '+e.message);}
+  bkpOcupado=false;
 }
 const DEMAND_OPTS=()=>typesDraft.filter(t=>t.id!=='outro');
 function renderCfgList(){
@@ -3337,7 +3610,7 @@ function renderCfgList(){
       </div>
       <div class="cfg-grid2">
         <input class="t" value="${esc(u.email)}" placeholder="email@floowdigital.com" oninput="cfgDraft[${i}].email=this.value">
-        <input class="t" value="${esc(u.pass)}" placeholder="senha" oninput="cfgDraft[${i}].pass=this.value">
+        ${window.floowAuth?'<span class="empty-hint" style="align-self:center;margin:0">Entra com o Google deste e-mail</span>':`<input class="t" value="${esc(u.pass)}" placeholder="senha" oninput="cfgDraft[${i}].pass=this.value">`}
       </div>
       <div class="cfg-dem-lbl">Responsável pelas demandas:</div>
       <div class="cfg-dems">${DEMAND_OPTS().map(t=>`<button class="dembtn ${u.demands.includes(t.id)?'on':''}" onclick="toggleCfgDemand(${i},'${t.id}')">${t.em} ${t.label}</button>`).join('')}</div>
@@ -3383,8 +3656,8 @@ function renderCheckList(){
 }
 function addCheck(){checkDraft.push({id:uid(),label:''});renderCheckList();renderTypesList();}
 
-function saveConfig(){
-  const users=cfgDraft.filter(u=>u.email.trim()&&u.pass.trim());
+async function saveConfig(){
+  const users=cfgDraft.filter(u=>u.email.trim()&&(window.floowAuth||String(u.pass||'').trim()));
   if(!users.some(u=>u.isAdmin)){toast('Tem que haver pelo menos 1 admin');return;}
   const emails=users.map(u=>u.email.trim().toLowerCase());
   if(new Set(emails).size!==emails.length){toast('Há e-mails repetidos');return;}
@@ -3392,7 +3665,12 @@ function saveConfig(){
   if(!types.length){toast('Mantenha ao menos 1 demanda');return;}
   const check=checkDraft.filter(c=>c.label.trim());
   const validLinks=new Set(check.map(c=>c.id));
-  state.users=users.map(u=>({id:u.id,name:u.name.trim()||u.email.split('@')[0],email:u.email.trim(),pass:u.pass,isAdmin:!!u.isAdmin,isCS:!!u.isCS&&!u.isAdmin,googleSync:!!u.googleSync,color:u.color||'#888888',demands:(u.demands||[]).filter(d=>types.find(t=>t.id===d))}));
+  // com login Google: a lista de quem pode entrar (e o papel) também fica no banco — é ela que libera os dados
+  if(window.floowAuth){
+    try{await window.floowAuth.salvarEquipe(users.map(u=>({email:u.email,nome:u.name.trim(),papel:u.isAdmin?'admin':(u.isCS?'cs':'operacao')})));}
+    catch(e){toast('⚠️ Não salvei os acessos no banco: '+e.message);return;}
+  }
+  state.users=users.map(u=>({id:u.id,name:u.name.trim()||u.email.split('@')[0],email:u.email.trim(),...(window.floowAuth?{}:{pass:u.pass}),isAdmin:!!u.isAdmin,isCS:!!u.isCS&&!u.isAdmin,googleSync:!!u.googleSync,color:u.color||'#888888',demands:(u.demands||[]).filter(d=>types.find(t=>t.id===d))}));
   state.types=types.map(t=>({id:t.id,em:(t.em||'📌').trim()||'📌',label:t.label.trim(),link:(t.link&&validLinks.has(t.link))?t.link:null,dur:Number(t.dur)||0,online:!!t.online,equipe:!!t.equipe}));
   state.checklist=check.map(c=>({id:c.id,label:c.label.trim()}));
   if(driveDraft){state.driveRoot=(driveDraft.root||'').trim();state.driveTree=(driveDraft.tree||'');
@@ -3560,7 +3838,9 @@ function liveSemanaLabel(){ // "21/09 a 25/09" — do domingo até o último dia
 function liveQuando(){return (liveCache&&liveCache.updatedAt)?new Date(liveCache.updatedAt):null;}
 function liveIdadeMin(){const q=liveQuando();return q?Math.max(0,Math.round((Date.now()-q.getTime())/60000)):null;}
 /* ⚡ rodar o robô NA HORA (Aplicativo da Web do Apps Script) — além do automático de 1 em 1 hora */
-const ROBO_CHAVE='floow-agora-2026'; // senha simples, tem que ser igual à do Apps Script
+const ROBO_CHAVE='floow-agora-2026'; // senha antiga (o robô novo ignora e confere o login pelo t=)
+/* "crachá" do login Google: o robô confere no banco quem é e qual o papel (pausar = só admin) */
+async function roboAuth(){try{const t=window.floowAuth?await window.floowAuth.token():'';return t?'&t='+encodeURIComponent(t):'';}catch(e){return '';}}
 function setRobotUrl(v){state.robotUrl=(v||'').trim();saveData();toast(state.robotUrl?'Link do robô salvo ✓':'Link do robô apagado');}
 let roboRodando=false;
 async function rodarRoboAgora(){
@@ -3569,7 +3849,7 @@ async function rodarRoboAgora(){
   if(!base){toast('Cole o link do robô em ⚙️ Config → 🤖 Atualizar robô');return;}
   roboRodando=true;renderResultadosInner();
   const antes=Number((liveCache&&liveCache.updatedAt)||0);
-  const url=base+(base.indexOf('?')>=0?'&':'?')+'acao=agora&k='+encodeURIComponent(ROBO_CHAVE);
+  const url=base+(base.indexOf('?')>=0?'&':'?')+'acao=agora&k='+encodeURIComponent(ROBO_CHAVE)+(await roboAuth());
   try{await fetch(url,{method:'GET',mode:'no-cors',cache:'no-store'});}catch(e){}
   // o robô roda no Google; a gente fica olhando até chegar dado novo (leva ~1 a 2 min)
   const limite=Date.now()+240000; let ok=false;
@@ -3645,7 +3925,7 @@ async function roboAcionar(a){
     if((t||'').trim().toUpperCase()!=='PAUSAR'){toast('Cancelado');return;}
     conf='PAUSAR';
   }
-  const url=base+(base.indexOf('?')>=0?'&':'?')+'acao=robo&a='+encodeURIComponent(a)+'&k='+encodeURIComponent(ROBO_CHAVE)+'&quem='+encodeURIComponent(currentUser?currentUser.name:'')+(conf?'&conf='+conf:'');
+  const url=base+(base.indexOf('?')>=0?'&':'?')+'acao=robo&a='+encodeURIComponent(a)+'&k='+encodeURIComponent(ROBO_CHAVE)+'&quem='+encodeURIComponent(currentUser?currentUser.name:'')+(conf?'&conf='+conf:'')+(await roboAuth());
   roboCache=roboCache||{acoes:{},log:[]};roboCache.acoes=roboCache.acoes||{};
   roboCache.acoes[a]=Object.assign({},roboCache.acoes[a]||{},{status:'fila',msg:'enviando',pedido:Date.now(),quem:currentUser?currentUser.name:''});
   renderRoboInner();

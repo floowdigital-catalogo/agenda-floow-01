@@ -3226,24 +3226,28 @@ function addTaskForClient(){const c=clientById(openClientId);closeClient();openE
    responsável da demanda — e a tarefa passa a ser a própria etapa: mudou data/hora no calendário, muda
    aqui e na mensagem do grupo. Etapa que vem depois de outra nunca fica antes dela (anda junto). */
 const PRJ_MODELO=[
- {id:'ko', fase:1,t:'Reunião de kick-off estratégico',s:'Oferta, metas e agenda dos 60 dias',re:/kick/,tipo:'comp',cli:true,kick:true},
- {id:'pres',fase:1,t:'Link estratégico e foto do WhatsApp',s:'Presença pronta',msg:'Previsão para entrega do link estratégico e da foto do WhatsApp',re:/link estrat/,tipo:'prev',cli:true,apos:'ko',du:1},
- {id:'ig', fase:1,t:'Vincular Instagram ao gerenciador',s:'Planejamento de anúncios',msg:'Vincular o Instagram da marca ao gerenciador de anúncios',re:/planejamento estrat.*anuncio/,tipo:'comp',cli:true,apos:'ko',du:1},
- {id:'rot',fase:1,t:'Planejamento estratégico de criativos',s:'Roteiros dos criativos',msg:'Previsão para entrega dos roteiros',re:/planejamento estrat.*criativ/,tipo:'prev',cli:true,apos:'ko',du:2},
- {id:'com',fase:1,t:'Implementação comercial',s:'Atendimento do WhatsApp pronto para os contatos',re:/implementac.*comercial/,tipo:'prev',cli:false,apos:'ko',du:2},
- {id:'cap',fase:1,t:'Captação dos novos criativos',s:'Gravação com o cliente',re:/captac/,tipo:'comp',cli:true,apos:'rot',du:1},
- {id:'edi',fase:1,t:'Edição de criativos',s:'Edição e aprovação',msg:'Previsão para entrega dos criativos prontos',re:/edicao/,tipo:'prev',cli:true,apos:'cap',du:2},
- {id:'cam',fase:1,t:'Campanha no ar',s:'Ativação das campanhas de tráfego',msg:'Previsão para ativação das campanhas de tráfego',re:/planejamento estrat.*anuncio/,tipo:'prev',cli:true,apos:'edi',du:1},
- {id:'cat',fase:1,t:'Implementação do catálogo',s:'Criação do catálogo',msg:'Previsão para entrega do catálogo',re:/catalogo estrat|criacao.*catalogo/,tipo:'prev',cli:true,apos:'ko',du:5},
- {id:'chk',fase:1,t:'Otimização e checagem',s:'Leitura de todo o projeto e do que foi feito',re:/otimizac.*campanha/,tipo:'prev',cli:false,apos:'cam',du:1},
- {id:'a15',fase:2,t:'Alinhamento comercial de 15 dias',s:'O que foi feito, resultados e projeções',re:/alinhamento estrat|alinhamento mensal/,tipo:'comp',cli:true,ancora:10},
- {id:'ai1',fase:3,t:'Alinhamento interno',s:'Prepara números e estratégias do mensal',re:/alinhamento interno/,tipo:'comp',cli:false,ancora:20},
- {id:'a30',fase:3,t:'Alinhamento mensal',s:'Resultados do mês. Sem resultado: troca de produto ou oferta',re:/alinhamento estrat|alinhamento mensal/,tipo:'comp',cli:true,ancora:21},
- {id:'a45',fase:4,t:'Alinhamento de 45 dias',s:'Resultados, projeções e plano de escala',re:/alinhamento estrat|alinhamento mensal/,tipo:'comp',cli:true,ancora:32},
- {id:'a60',fase:4,t:'Alinhamento final de 60 dias',s:'Resultados do projeto e renovação',re:/alinhamento estrat|alinhamento mensal/,tipo:'comp',cli:true,ancora:42}
+ /* ordem e nomes definidos pelo Eduardo (16/10/2026). nd = o nome da tarefa é o da DEMANDA no Config */
+ {id:'ko', fase:1,nd:true,t:'Reunião de kick-off',s:'Oferta, metas e agenda dos 60 dias',re:/kick/,tipo:'comp',cli:true,kick:true},
+ {id:'pres',fase:1,t:'Link estratégico de Instagram e foto do WhatsApp',s:'Presença pronta',msg:'Previsão para entrega do link estratégico e da foto do WhatsApp',re:/link estrat/,tipo:'prev',cli:true,apos:'ko',du:1},
+ {id:'ig', fase:1,t:'Instagram vinculado ao gerenciador',s:'Instagram da marca no gerenciador de anúncios',msg:'Vincular o Instagram da marca ao gerenciador de anúncios',re:/planejamento estrat.*anuncio/,tipo:'comp',cli:true,apos:'ko',du:1},
+ {id:'rot',fase:1,nd:true,t:'Planejamento estratégico de criativos',s:'Roteiros dos criativos',msg:'Previsão para entrega dos roteiros',re:/planejamento estrat.*criativ/,tipo:'prev',cli:true,apos:'ko',du:1},
+ {id:'pa', fase:1,nd:true,t:'Planejamento estratégico de anúncios',s:'Campanhas montadas no gerenciador',msg:'Previsão para ativação das campanhas de tráfego',re:/planejamento estrat.*anuncio/,tipo:'prev',cli:true,apos:'ko',du:2},
+ {id:'com',fase:1,nd:true,t:'Implementação comercial',s:'Atendimento do WhatsApp pronto para receber os contatos',re:/implementac.*comercial/,tipo:'prev',cli:false,apos:'ko',du:2},
+ {id:'cap',fase:1,nd:true,t:'Captação de criativos',s:'Gravação com o cliente',msg:'Captação dos novos criativos',re:/captac/,tipo:'comp',cli:true,apos:'rot',du:1},
+ {id:'cat',fase:1,nd:true,t:'Implementação do catálogo',s:'Criação do catálogo',msg:'Previsão para entrega do catálogo',re:/catalogo estrat|criacao.*catalogo|implementac.*catalogo/,tipo:'prev',cli:true,apos:'ko',du:4},
+ {id:'chk',fase:1,t:'Otimização e checagem',s:'Leitura e análise de todo o projeto e do que foi feito',re:/otimizac.*campanha/,tipo:'prev',cli:false,apos:'pa',du:3},
+ {id:'edi',fase:1,nd:true,t:'Edição de criativos',s:'Edição e aprovação',msg:'Previsão para entrega dos criativos prontos',re:/edicao/,tipo:'prev',cli:true,apos:'cap',du:2},
+ {id:'add',fase:1,t:'Adicionar os criativos novos nas campanhas',s:'Criativos novos no ar junto com os primeiros',re:/otimizac.*campanha/,tipo:'prev',cli:false,apos:'edi',du:1},
+ {id:'rel',fase:2,t:'Relatório semanal',s:'Envio de sexta: números da semana e próximos passos',re:/relatorio/,tipo:'prev',cli:false,ancora:5,sexta:true},
+ {id:'a15',fase:2,t:'Alinhamento comercial de 15 dias',s:'Mostrar o que foi feito, como estão os resultados e as projeções',re:/alinhamento estrat|alinhamento mensal/,tipo:'comp',cli:true,ancora:10},
+ {id:'a30',fase:3,nd:true,t:'Alinhamento mensal',s:'Resultados do mês. Sem resultado: novas estratégias (troca de produto ou oferta)',re:/alinhamento estrat|alinhamento mensal/,tipo:'comp',cli:true,ancora:21}
 ];
 const PRJ_BY={};PRJ_MODELO.forEach(m=>PRJ_BY[m.id]=m);
-const PRJ_FASES={1:'Mês 1 · Implementação',2:'Acompanhamento · 15 dias',3:'Fechamento do mês 1',4:'Mês 2 · Validação e escala'};
+const PRJ_FASES={1:'Mês 1 · Implementação',2:'Acompanhamento · 15 dias',3:'Fechamento do mês'};
+/* nome da tarefa: o da demanda do Config (quando a etapa usa o nome dela) */
+function prjTitulo(m){if(m.nd){const t=TYPES_().find(x=>x.id===prjTipo(m));if(t&&t.id!=='outro')return t.label;}return m.t;}
+/* primeira sexta a partir do dia; se a sexta for feriado, adianta para o último dia útil antes */
+function prjSexta(s){const d=parseISO(s);while(d.getDay()!==5)d.setDate(d.getDate()+1);while(!prjUtil(iso(d)))d.setDate(d.getDate()-1);return iso(d);}
 const PRJ_FERIADOS=new Set(['2026-01-01','2026-02-16','2026-02-17','2026-04-03','2026-04-21','2026-05-01','2026-06-04','2026-09-07','2026-10-12','2026-11-02','2026-11-15','2026-11-20','2026-12-25',
  '2027-01-01','2027-02-08','2027-02-09','2027-03-26','2027-04-21','2027-05-01','2027-05-27','2027-09-07','2027-10-12','2027-11-02','2027-11-15','2027-11-20','2027-12-25']);
 const PRJ_DIAS=['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'];
@@ -3253,7 +3257,18 @@ function prjSomaUteis(s,n){const d=parseISO(s);let k=0;while(k<n){d.setDate(d.ge
 function prjProxUtil(s){const d=parseISO(s);while(!prjUtil(iso(d)))d.setDate(d.getDate()+1);return iso(d);}
 const prjCurta=s=>{const d=parseISO(s);return pad(d.getDate())+'/'+pad(d.getMonth()+1);};
 function prjTipo(m){const t=TYPES_().filter(x=>x.id!=='outro').find(x=>m.re.test(rotNorm(x.label)));return t?t.id:'outro';}
-function prjResp(m,c){const t=prjTipo(m);const r=t!=='outro'?respForDemand(t)[0]:null;return r?r.id:(c.owner||myMember());}
+/* responsável: o escolhido na etapa; senão, quem cuida da demanda no Config; senão, o gestor do cliente */
+function prjResp(m,c){
+  const e=c&&c.projeto&&c.projeto.etapas[m.id];if(e&&e.resp&&userById(e.resp))return e.resp;
+  const t=prjTipo(m);const r=t!=='outro'?respForDemand(t)[0]:null;return r?r.id:(c.owner||myMember());
+}
+/* opções do seletor: primeiro quem cuida da demanda, depois o resto da equipe */
+function prjRespOpcoes(m,atual){
+  const t=prjTipo(m),daDemanda=t!=='outro'?respForDemand(t):[],ids=new Set(daDemanda.map(u=>u.id));
+  const op=u=>`<option value="${u.id}" ${u.id===atual?'selected':''}>${esc(u.name)}</option>`;
+  return (daDemanda.length?`<optgroup label="Cuida desta demanda">${daDemanda.map(op).join('')}</optgroup>`:'')
+    +`<optgroup label="${daDemanda.length?'Outros da equipe':'Equipe'}">${(state.users||[]).filter(u=>!ids.has(u.id)).map(op).join('')}</optgroup>`;
+}
 const prjEvId=(c,m)=>`pj-${c.id}-${(c.projeto&&c.projeto.ciclo)||1}-${m.id}`;
 const prjEv=(c,m)=>state.events.find(e=>e.id===prjEvId(c,m));
 function prjEtapa(c,m){const p=c.projeto;return p.etapas[m.id]||(p.etapas[m.id]={data:'',hora:'',loc:'',cli:m.cli,manual:false,feito:!!m.kick});}
@@ -3274,12 +3289,12 @@ function prjRecalc(c){
   PRJ_MODELO.forEach(m=>{
     if(m.kick)return;
     const e=prjEtapa(c,m),s=prjGet(c,m);
-    const minimo=prjProxUtil(m.ancora!=null?prjSomaUteis(ko,m.ancora):prjSomaUteis(prjGet(c,PRJ_BY[m.apos]).data||ko,m.du));
+    const minimo=m.sexta?prjSexta(prjSomaUteis(ko,m.ancora)):prjProxUtil(m.ancora!=null?prjSomaUteis(ko,m.ancora):prjSomaUteis(prjGet(c,PRJ_BY[m.apos]).data||ko,m.du));
     e.moveu=false;
     if(p.finalizado){
       if(s.feito||s.apagada)return;
       if(m.ancora!=null){if(!e.manual&&s.data!==minimo)prjMudaData(c,m,minimo);}       // alinhamentos presos ao kick-off
-      else if(s.data<minimo){prjMudaData(c,m,minimo);e.moveu=true;andou.push(m.t);}      // a anterior andou: esta anda junto
+      else if(s.data<minimo){prjMudaData(c,m,minimo);e.moveu=true;andou.push(prjTitulo(m));}      // a anterior andou: esta anda junto
     }else{
       if(!e.manual||!e.data)e.data=minimo;
       else if(m.ancora==null&&e.data<minimo){e.data=minimo;e.moveu=true;}
@@ -3315,7 +3330,7 @@ function renderProjetoResumo(){
   w.innerHTML=`<div class="prj-box">
     <div style="flex:1;min-width:220px">
       <div style="display:flex;justify-content:space-between;gap:8px;font-size:13px"><span><b>${g.feitas}</b> de ${g.total} etapas feitas${c.projeto.finalizado?'':' · <span style="color:var(--brand)">agendamento não finalizado</span>'}</span>
-      <span class="empty-hint" style="margin:0">${g.prox?'Próxima: '+esc(g.prox.m.t)+' · '+prjCurta(g.prox.s.data):'Projeto concluído 🎉'}</span></div>
+      <span class="empty-hint" style="margin:0">${g.prox?'Próxima: '+esc(prjTitulo(g.prox.m))+' · '+prjCurta(g.prox.s.data):'Projeto concluído 🎉'}</span></div>
       <div class="prj-bar"><i style="width:${g.feitas/g.total*100}%"></i></div>
     </div>
     <button class="btn${c.projeto.finalizado?'':' primary'}" onclick="prjAbrir('${c.id}')">${c.projeto.finalizado?'Abrir projeto':'Continuar agendamento'}</button>
@@ -3342,6 +3357,7 @@ function prjCampo(etapa,campo,v){
   else if(campo==='loc'){if(ev){ev.loc=v;touch(ev);}else e.loc=v;}
   else if(campo==='feito'){if(ev){ev.done=!ev.done;applyDeliveryLink(ev);touch(ev);}else e.feito=!e.feito;}
   else if(campo==='cli'){e.cli=!e.cli;}
+  else if(campo==='resp'){if(!userById(v))return;e.resp=v;if(ev){ev.resp=v;ev.resps=null;touch(ev);}toast('Responsável: '+respName(v));}
   if(!p.finalizado||campo==='data'){const andou=prjRecalc(c);if(andou.length)toast('↪ Andaram junto: '+andou.join(', '));}
   touch(c);saveData();prjRender();
 }
@@ -3352,7 +3368,7 @@ function prjFinalizar(){
   PRJ_MODELO.forEach(m=>{
     const id=prjEvId(c,m);if(state.events.some(x=>x.id===id))return;
     const s=prjGet(c,m),e=prjEtapa(c,m),resp=prjResp(m,c);
-    const ev=touch({id,clientId:c.id,title:m.t,type:prjTipo(m),date:m.kick?p.kickoff:(e.data||p.kickoff),time:m.kick?(p.kickHora||''):(e.hora||''),end:'',
+    const ev=touch({id,clientId:c.id,title:prjTitulo(m),type:prjTipo(m),date:m.kick?p.kickoff:(e.data||p.kickoff),time:m.kick?(p.kickHora||''):(e.hora||''),end:'',
       loc:s.loc||'',meetLink:'',resp,resps:null,done:!!(m.kick?e.feito:e.feito),priority:'',obs:m.s,equipe:null,projeto:{cid:c.id,etapa:m.id,ciclo:p.ciclo||1}});
     state.events.push(ev);if(ev.done)applyDeliveryLink(ev);
     n++;por[resp]=(por[resp]||0)+1;
@@ -3385,7 +3401,7 @@ function prjMensagem(c){
   const meses=[...new Set(itens.map(x=>PRJ_MESES[parseISO(x.s.data).getMonth()]))];
   let t=`📆 Agenda *${c.name}* – ${meses.join('/')}\n`;
   itens.forEach(({m,s})=>{
-    const titulo=m.msg||m.t,comHora=m.tipo==='comp';
+    const titulo=m.msg||prjTitulo(m),comHora=m.tipo==='comp';
     t+='\n';
     if(s.feito){t+=`~${titulo}~\n~${prjLinhaData(s,comHora)}~ feito ✅\n`;return;}
     t+=`*${titulo}*\n${prjLinhaData(s,comHora)}\n`;
@@ -3411,9 +3427,11 @@ function prjRender(){
     lista+=`<div class="prj-step${s.feito?' feito':''}">
       <button class="prj-chk${s.feito?' on':''}" ${edita&&!s.apagada?`onclick="prjCampo('${m.id}','feito')"`:'disabled'} aria-label="Marcar como feita">${s.feito?'✓':''}</button>
       <div style="min-width:0">
-        <div class="prj-t">${esc(m.t)}</div><div class="prj-s">${esc(m.s)}</div>
+        <div class="prj-t">${esc(prjTitulo(m))}</div><div class="prj-s">${esc(m.s)}</div>
         <div class="prj-tags">
-          <span class="prj-tag" style="--c:${u&&u.color||'#888'}"><i></i>${esc(u?u.name:'sem responsável')}</span>
+          ${edita&&!s.apagada
+            ?`<select class="prj-tag" style="--c:${u&&u.color||'#888'};border-color:${u&&u.color||'var(--line)'};color:var(--txt);cursor:pointer" onchange="prjCampo('${m.id}','resp',this.value)" aria-label="Responsável">${prjRespOpcoes(m,s.resp)}</select>`
+            :`<span class="prj-tag" style="--c:${u&&u.color||'#888'}"><i></i>${esc(u?u.name:'sem responsável')}</span>`}
           <span class="prj-tag">${m.tipo==='comp'?'Compromisso':'Entrega FLOOW'}</span>
           <button class="prj-tag${s.cli?' on':''}" ${edita?`onclick="prjCampo('${m.id}','cli')"`:''} title="Aparece na mensagem do grupo do cliente?">👁 cliente${s.cli?'':' (não)'}</button>
           ${prjTipo(m)==='outro'?'<span class="prj-tag moveu" title="Crie a demanda em Config → Demandas para cair na agenda certa">sem demanda no Config</span>':''}
@@ -3434,7 +3452,7 @@ function prjRender(){
   const msg=p.finalizado?prjMensagem(c):'';
   w.innerHTML=`<h2>🗓️ Projeto 60 dias · ${c.code?'#'+esc(c.code)+' ':''}${esc(c.name)} <span class="x" onclick="prjFechar()">&times;</span></h2>
     <div style="margin:-4px 0 14px">
-      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px"><span><b>${g.feitas}</b> de ${g.total} etapas feitas</span><span class="empty-hint" style="margin:0">${g.prox?'Próxima: '+esc(g.prox.m.t)+' · '+prjCurta(g.prox.s.data):'Projeto concluído 🎉'}</span></div>
+      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px"><span><b>${g.feitas}</b> de ${g.total} etapas feitas</span><span class="empty-hint" style="margin:0">${g.prox?'Próxima: '+esc(prjTitulo(g.prox.m))+' · '+prjCurta(g.prox.s.data):'Projeto concluído 🎉'}</span></div>
       <div class="prj-bar"><i style="width:${g.feitas/g.total*100}%"></i></div>
     </div>
     <div class="prj-grid">

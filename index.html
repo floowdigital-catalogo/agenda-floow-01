@@ -3270,16 +3270,32 @@ function prjRespOpcoes(m,atual){
     +`<optgroup label="${daDemanda.length?'Outros da equipe':'Equipe'}">${(state.users||[]).filter(u=>!ids.has(u.id)).map(op).join('')}</optgroup>`;
 }
 const prjEvId=(c,m)=>`pj-${c.id}-${(c.projeto&&c.projeto.ciclo)||1}-${m.id}`;
-const prjEv=(c,m)=>state.events.find(e=>e.id===prjEvId(c,m));
+/* kick-off: quem marca é o comercial, no calendário. O projeto usa ESSA tarefa (data, hora, responsável)
+   em vez de criar outra. Pega a do cliente com a demanda de kick-off (a próxima em aberto; senão, a mais recente). */
+function prjKickEv(c){
+  const p=c.projeto;
+  if(p&&p.kickEvId){const ev=state.events.find(e=>e.id===p.kickEvId);if(ev)return ev;}
+  const t=prjTipo(PRJ_BY.ko),hoje=iso(new Date());
+  const cand=state.events.filter(e=>e.clientId===c.id&&!(e.projeto&&e.projeto.etapa!=='ko')&&(t!=='outro'?e.type===t:/kick/i.test(e.title||'')));
+  if(!cand.length)return null;
+  const abertas=cand.filter(e=>!e.done&&e.date>=hoje).sort((a,b)=>a.date.localeCompare(b.date));
+  const ev=abertas[0]||cand.sort((a,b)=>b.date.localeCompare(a.date))[0];
+  if(p)p.kickEvId=ev.id;
+  return ev;
+}
+const prjEv=(c,m)=>(m.kick&&prjKickEv(c))||state.events.find(e=>e.id===prjEvId(c,m));
 function prjEtapa(c,m){const p=c.projeto;return p.etapas[m.id]||(p.etapas[m.id]={data:'',hora:'',loc:'',cli:m.cli,manual:false,feito:!!m.kick});}
 /* lê a etapa: depois de finalizado, data/hora/local/feito vêm da TAREFA */
 function prjGet(c,m){
   const e=prjEtapa(c,m);
+  if(m.kick&&!c.projeto.finalizado){const kev=prjKickEv(c);if(kev)return {data:kev.date,hora:kev.time||'',loc:kev.loc||'',feito:!!kev.done,cli:e.cli,ev:kev,resp:kev.resp,doCalendario:true};}
   if(c.projeto.finalizado){const ev=prjEv(c,m);if(ev)return {data:ev.date,hora:ev.time||'',loc:ev.loc||'',feito:!!ev.done,cli:e.cli,moveu:e.moveu,ev,resp:ev.resp};
     return {data:e.data,hora:e.hora,loc:e.loc,feito:false,cli:e.cli,apagada:true,resp:prjResp(m,c)};}
   return {data:m.kick?c.projeto.kickoff:e.data,hora:m.kick?(c.projeto.kickHora||''):e.hora,loc:e.loc,feito:!!e.feito,cli:e.cli,moveu:e.moveu,resp:prjResp(m,c)};
 }
 function prjMudaData(c,m,v){const e=prjEtapa(c,m);
+  const kev=m.kick?prjKickEv(c):null;
+  if(kev){if(kev.date!==v){kev.date=v;touch(kev);}c.projeto.kickoff=v;return;}
   if(c.projeto.finalizado){const ev=prjEv(c,m);if(ev&&ev.date!==v){ev.date=v;touch(ev);}}
   else if(m.kick)c.projeto.kickoff=v;else e.data=v;}
 /* recalcula as datas: rascunho segue as sugestões; depois de finalizado só EMPURRA para frente */
@@ -3341,7 +3357,7 @@ function renderProjetoResumo(){
 let prjCid=null;
 function prjAbrir(cid){
   const c=clientById(cid);if(!c)return;
-  if(!c.projeto){const a=new Date();c.projeto={ciclo:1,kickoff:iso(a),kickHora:pad(a.getHours())+':00',finalizado:false,etapas:{},janela:'prox'};touch(c);saveData();}
+  if(!c.projeto){c.projeto={ciclo:1,kickoff:iso(new Date()),kickHora:'',finalizado:false,etapas:{},janela:'prox'};prjKickEv(c);touch(c);saveData();}
   prjCid=cid;
   let sc=$('#prjScrim');
   if(!sc){document.body.insertAdjacentHTML('beforeend','<div class="scrim" id="prjScrim" onclick="if(event.target===this)prjFechar()"><div class="modal wide prj" id="prjModal"></div></div>');sc=$('#prjScrim');}
@@ -3351,7 +3367,7 @@ function prjFechar(){const sc=$('#prjScrim');if(sc)sc.classList.remove('on');prj
 function prjSalvar(){const c=clientById(prjCid);if(!c)return;prjRecalc(c);touch(c);saveData();prjRender();}
 function prjCampo(etapa,campo,v){
   const c=clientById(prjCid),m=PRJ_BY[etapa];if(!c||!m)return;
-  const e=prjEtapa(c,m),p=c.projeto,ev=p.finalizado?prjEv(c,m):null;
+  const e=prjEtapa(c,m),p=c.projeto,ev=(p.finalizado||m.kick)?prjEv(c,m):null;
   if(campo==='data'){if(!v)return;prjMudaData(c,m,v);e.manual=true;if(m.kick&&!p.finalizado)p.kickoff=v;if(m.kick&&ev)p.kickoff=v;}
   else if(campo==='hora'){if(ev){ev.time=v;if(!v)ev.end='';touch(ev);}else if(m.kick)p.kickHora=v;else e.hora=v;}
   else if(campo==='loc'){if(ev){ev.loc=v;touch(ev);}else e.loc=v;}
@@ -3366,6 +3382,8 @@ function prjFinalizar(){
   prjRecalc(c);
   let n=0;const por={};
   PRJ_MODELO.forEach(m=>{
+    if(m.kick){const kev=prjKickEv(c);if(kev){ // o kick-off marcado pelo comercial vira a 1ª etapa (não cria outro)
+      if(!kev.projeto){kev.projeto={cid:c.id,etapa:'ko',ciclo:p.ciclo||1};touch(kev);}return;}}
     const id=prjEvId(c,m);if(state.events.some(x=>x.id===id))return;
     const s=prjGet(c,m),e=prjEtapa(c,m),resp=prjResp(m,c);
     const ev=touch({id,clientId:c.id,title:prjTitulo(m),type:prjTipo(m),date:m.kick?p.kickoff:(e.data||p.kickoff),time:m.kick?(p.kickHora||''):(e.hora||''),end:'',
@@ -3435,6 +3453,7 @@ function prjRender(){
           <span class="prj-tag">${m.tipo==='comp'?'Compromisso':'Entrega FLOOW'}</span>
           <button class="prj-tag${s.cli?' on':''}" ${edita?`onclick="prjCampo('${m.id}','cli')"`:''} title="Aparece na mensagem do grupo do cliente?">👁 cliente${s.cli?'':' (não)'}</button>
           ${prjTipo(m)==='outro'?'<span class="prj-tag moveu" title="Crie a demanda em Config → Demandas para cair na agenda certa">sem demanda no Config</span>':''}
+          ${m.kick?(s.doCalendario||(s.ev&&s.ev.projeto&&!s.ev.id.startsWith('pj-'))?'<span class="prj-tag on" title="A data e a hora vêm da tarefa de kick-off que o comercial marcou no calendário">📅 puxado do calendário</span>':'<span class="prj-tag moveu" title="Quando o comercial marcar o kick-off deste cliente no calendário, ele aparece aqui sozinho">nenhum kick-off no calendário</span>'):''}
           ${s.moveu?'<span class="prj-tag moveu">↪ andou junto</span>':''}
           ${s.apagada?'<span class="prj-tag moveu">tarefa apagada da agenda</span>':''}
         </div>

@@ -4646,6 +4646,8 @@ function rastRangeAnt(){
 function loadRastreio(){
   if(!rastSenha()){renderRastreioInner();return;}
   rastLoading=true;renderRastreioInner();
+  // "Atualizar" busca tudo de novo (o nome/gasto do anúncio pode chegar do Meta alguns minutos depois da conversa)
+  [rastGasto,rastDet,rastQC].forEach(cache=>Object.keys(cache).forEach(k=>delete cache[k]));
   const {de,ate}=rastRange(),ant=rastRangeAnt();
   Promise.all([rastCall({acao:'painel',de,ate}),rastCall({acao:'painel',de:ant.de,ate:ant.ate}).catch(()=>null)])
     .then(([j,a])=>{rastData=j;rastDataAnt=a;rastErro='';})

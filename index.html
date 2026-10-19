@@ -3063,6 +3063,7 @@ function renderClients(app){
       <option value="ativos">Ativos (${state.clients.filter(c=>c.status!=='arquivado'&&!clientInterno(c)).length})</option><option value="pausado">Pausados</option><option value="arquivado">Arquivados (${state.clients.filter(c=>c.status==='arquivado').length})</option><option value="all">Todos (${state.clients.length})</option>
     </select>`:''}
     <div class="spacer"></div>
+    <span id="cVistaT">${vistaToggleHTML('clientes')}</span>
     ${isAdmin()?`<button class="btn" onclick="openBulk()">📥 Importar lista</button>
     <button class="btn primary" onclick="openAdd()">+ Novo cliente</button>`:''}`;
   app.appendChild(bar);
@@ -3086,6 +3087,26 @@ function renderClientGrid(){
   list.sort(byCode);
   const head=(clientStatusFilter==='arquivado')?churnResumoHTML():'';
   if(!list.length){wrap.innerHTML=head+`<div class="empty-state">Nenhum cliente encontrado.</div>`;return;}
+  const tg=$('#cVistaT');if(tg)tg.innerHTML=vistaToggleHTML('clientes');
+  if(modoVista('clientes')==='lista'){ // ☰ uma linha por cliente, como no Drive
+    const linhas=list.map(c=>{
+      const nx=clientNext(c.id),pend=clientPending(c.id),hl=resultMeta(clientSituacao(c)),cp=driveCriativosProntos(c);
+      const prox=(c.status==='arquivado')
+        ?(c.archivedAt?`Saiu em ${String(c.archivedAt).split('-').reverse().join('/')}`:'Saída sem data')+(churnLabel(c)?` · ${esc(churnLabel(c))}`:'')
+        :(nx?`${esc(typeOf(nx.type).label)} · ${parseISO(nx.date).getDate()}/${pad(parseISO(nx.date).getMonth()+1)}`:'<span class="empty-hint" style="margin:0">sem tarefas futuras</span>');
+      return `<tr class="rast-row" onclick="openClient('${c.id}')" title="Abrir ${esc(c.name)}">
+        <td class="res-cli" style="white-space:nowrap">${c.code?`<span class="ccode">#${esc(c.code)}</span> `:''}${esc(c.name)}</td>
+        <td style="white-space:nowrap"><span class="cdot" style="background:${respColor(c.owner)}"></span> ${esc(respName(c.owner))}</td>
+        <td><span class="hbadge" style="--h:${hl.color}">${hl.em} ${hl.label}</span></td>
+        <td style="text-align:center"><b>${pend}</b></td>
+        <td>${prox}</td>
+        <td style="white-space:nowrap" onclick="event.stopPropagation()">
+          ${c.instagram?`<a class="ccode" style="text-decoration:none" href="https://instagram.com/${esc(c.instagram)}" target="_blank" rel="noopener" title="@${esc(c.instagram)}">📷</a>`:''}
+          ${c.driveUrl?`<a class="ccode" style="text-decoration:none" href="${esc(normUrl(c.driveUrl))}" target="_blank" rel="noopener" title="Pasta do Drive">📁</a>`:''}
+          ${cp?`<a class="ccode" style="text-decoration:none" href="${esc(cp.u)}" target="_blank" rel="noopener" title="${esc(cp.n)}">🎨</a>`:''}</td></tr>`;}).join('');
+    wrap.innerHTML=head+`<div class="panel" style="overflow-x:auto"><table class="res-table"><thead><tr><th>Cliente</th><th>Gestor</th><th>Situação</th><th>Pend.</th><th>Próxima tarefa</th><th>Links</th></tr></thead><tbody>${linhas}</tbody></table></div>`;
+    return;
+  }
   const grid=document.createElement('div');grid.className='cgrid';
   grid.innerHTML=list.map(c=>{
     const nx=clientNext(c.id);const pend=clientPending(c.id);const hl=resultMeta(clientSituacao(c));
@@ -3334,40 +3355,73 @@ function prjGet(c,m){
 function prjMudaData(c,m,v){const e=prjEtapa(c,m);
   const kev=m.kick?prjKickEv(c):null;
   if(kev){if(kev.date!==v){kev.date=v;touch(kev);}c.projeto.kickoff=v;return;}
-  if(c.projeto.finalizado){const ev=prjEv(c,m);if(ev&&ev.date!==v){ev.date=v;touch(ev);}}
+  if(c.projeto.finalizado){const ev=prjEv(c,m);if(ev){if(ev.date!==v){ev.date=v;touch(ev);}}else e.data=v;}
   else if(m.kick)c.projeto.kickoff=v;else e.data=v;}
-/* recalcula as datas: rascunho segue as sugestões; depois de finalizado só EMPURRA para frente */
+/* etapas que valem neste cliente (o ✕ tira uma etapa do projeto dele) */
+const prjRemovida=(c,m)=>!m.kick&&!!prjEtapa(c,m).removida;
+const prjAtivas=c=>PRJ_MODELO.filter(m=>!prjRemovida(c,m));
+/* etapa de que esta depende, pulando as removidas */
+function prjAnterior(c,m){let a=PRJ_BY[m.apos];while(a&&prjRemovida(c,a))a=PRJ_BY[a.apos];return a||PRJ_MODELO[0];}
+/* recalcula as datas. A data escolhida à mão MANDA (nunca é mexida); as outras seguem a sugestão
+   e, se a etapa anterior andou para frente, andam junto. */
 function prjRecalc(c){
   const p=c.projeto,andou=[];
   const ko=prjGet(c,PRJ_MODELO[0]).data||p.kickoff;p.kickoff=ko;
   PRJ_MODELO.forEach(m=>{
-    if(m.kick)return;
+    if(m.kick||prjRemovida(c,m))return;
     const e=prjEtapa(c,m),s=prjGet(c,m);
-    const minimo=m.sexta?prjSexta(prjSomaUteis(ko,m.ancora)):prjProxUtil(m.ancora!=null?prjSomaUteis(ko,m.ancora):prjSomaUteis(prjGet(c,PRJ_BY[m.apos]).data||ko,m.du));
+    const minimo=m.sexta?prjSexta(prjSomaUteis(ko,m.ancora)):prjProxUtil(m.ancora!=null?prjSomaUteis(ko,m.ancora):prjSomaUteis(prjGet(c,prjAnterior(c,m)).data||ko,m.du));
     e.moveu=false;
+    e.antes=!!(e.manual&&m.ancora==null&&s.data&&s.data<minimo); // escolhida à mão antes da etapa anterior: só avisa
     if(p.finalizado){
-      if(s.feito||s.apagada)return;
-      if(m.ancora!=null){if(!e.manual&&s.data!==minimo)prjMudaData(c,m,minimo);}       // alinhamentos presos ao kick-off
-      else if(s.data<minimo){prjMudaData(c,m,minimo);e.moveu=true;andou.push(prjTitulo(m));}      // a anterior andou: esta anda junto
-    }else{
-      if(!e.manual||!e.data)e.data=minimo;
-      else if(m.ancora==null&&e.data<minimo){e.data=minimo;e.moveu=true;}
-    }
+      if(s.feito||s.apagada||e.manual)return;
+      if(m.ancora!=null){if(s.data!==minimo)prjMudaData(c,m,minimo);}                          // alinhamentos presos ao kick-off
+      else if(s.data<minimo){prjMudaData(c,m,minimo);e.moveu=true;andou.push(prjTitulo(m));}    // a anterior andou: esta anda junto
+    }else if(!e.manual||!e.data)e.data=minimo;
   });
   return andou;
+}
+/* cria a tarefa de uma etapa na agenda (usado ao finalizar, ao recriar e ao voltar uma etapa removida) */
+function prjCriarEvento(c,m){
+  const p=c.projeto,id=prjEvId(c,m);if(state.events.some(x=>x.id===id))return null;
+  const s=prjGet(c,m),e=prjEtapa(c,m),resp=prjResp(m,c);
+  const ev=touch({id,clientId:c.id,title:prjTitulo(m),type:prjTipo(m),date:m.kick?p.kickoff:(e.data||s.data||p.kickoff),time:m.kick?(p.kickHora||''):(e.hora||s.hora||''),end:'',
+    loc:s.loc||e.loc||'',meetLink:'',resp,resps:null,done:!!e.feito,priority:'',obs:m.s,equipe:null,projeto:{cid:c.id,etapa:m.id,ciclo:p.ciclo||1}});
+  if(state.tombstones&&state.tombstones.events)delete state.tombstones.events[id];
+  state.events.push(ev);if(ev.done)applyDeliveryLink(ev);
+  return ev;
+}
+/* ✕ tira a etapa do projeto deste cliente (e da agenda, se ainda não foi feita) */
+function prjRemover(etapa){
+  const c=clientById(prjCid),m=PRJ_BY[etapa];if(!c||!m||m.kick)return;
+  if(!confirm('Tirar "'+prjTitulo(m)+'" do projeto de '+c.name+'?\n\nA tarefa sai da agenda (se ainda não foi feita) e a etapa some da mensagem do grupo. Dá para voltar depois.'))return;
+  const e=prjEtapa(c,m),ev=c.projeto.finalizado?prjEv(c,m):null;
+  if(ev){e.data=ev.date;e.hora=ev.time||'';e.loc=ev.loc||'';
+    if(!ev.done){state.tombstones.events[ev.id]=Date.now();state.events=state.events.filter(x=>x!==ev);}}
+  e.removida=true;touch(c);prjRecalc(c);saveData();prjRender();render();toast('Etapa tirada do projeto');
+}
+function prjVoltar(etapa){
+  const c=clientById(prjCid),m=PRJ_BY[etapa];if(!c||!m)return;
+  const e=prjEtapa(c,m);e.removida=false;e.manual=false;
+  prjRecalc(c);if(c.projeto.finalizado)prjCriarEvento(c,m);
+  touch(c);saveData();prjRender();render();toast('Etapa de volta ao projeto');
+}
+function prjRecriar(etapa){
+  const c=clientById(prjCid),m=PRJ_BY[etapa];if(!c||!m)return;
+  if(prjCriarEvento(c,m)){touch(c);saveData();prjRender();render();toast('↩ Tarefa recriada na agenda');}
 }
 /* chamado quando uma tarefa do projeto é salva no calendário */
 function prjDepoisDeEditarTarefa(ev){
   if(!ev||!ev.projeto)return;
   const c=clientById(ev.projeto.cid);if(!c||!c.projeto||!c.projeto.finalizado)return;
   const m=PRJ_BY[ev.projeto.etapa];if(!m)return;
-  const e=prjEtapa(c,m);if(m.ancora!=null)e.manual=true;
+  const e=prjEtapa(c,m);e.manual=true; // mudou no calendário: essa data manda
   if(m.kick)c.projeto.kickoff=ev.date;
   const andou=prjRecalc(c);touch(c);
   if(andou.length)setTimeout(()=>toast('↪ Andaram junto: '+andou.join(', ')),400);
 }
 function prjProgresso(c){
-  const ls=PRJ_MODELO.map(m=>({m,s:prjGet(c,m)}));
+  const ls=prjAtivas(c).map(m=>({m,s:prjGet(c,m)}));
   const feitas=ls.filter(x=>x.s.feito).length;
   const prox=ls.filter(x=>!x.s.feito&&!x.s.apagada).sort((a,b)=>(a.s.data||'').localeCompare(b.s.data||''))[0];
   return {feitas,total:ls.length,prox};
@@ -3419,15 +3473,11 @@ function prjFinalizar(){
   const c=clientById(prjCid);if(!c)return;const p=c.projeto;
   prjRecalc(c);
   let n=0;const por={};
-  PRJ_MODELO.forEach(m=>{
+  prjAtivas(c).forEach(m=>{
     if(m.kick){const kev=prjKickEv(c);if(kev){ // o kick-off marcado pelo comercial vira a 1ª etapa (não cria outro)
       if(!kev.projeto){kev.projeto={cid:c.id,etapa:'ko',ciclo:p.ciclo||1};touch(kev);}return;}}
-    const id=prjEvId(c,m);if(state.events.some(x=>x.id===id))return;
-    const s=prjGet(c,m),e=prjEtapa(c,m),resp=prjResp(m,c);
-    const ev=touch({id,clientId:c.id,title:prjTitulo(m),type:prjTipo(m),date:m.kick?p.kickoff:(e.data||p.kickoff),time:m.kick?(p.kickHora||''):(e.hora||''),end:'',
-      loc:s.loc||'',meetLink:'',resp,resps:null,done:!!(m.kick?e.feito:e.feito),priority:'',obs:m.s,equipe:null,projeto:{cid:c.id,etapa:m.id,ciclo:p.ciclo||1}});
-    state.events.push(ev);if(ev.done)applyDeliveryLink(ev);
-    n++;por[resp]=(por[resp]||0)+1;
+    const ev=prjCriarEvento(c,m);if(!ev)return;
+    n++;por[ev.resp]=(por[ev.resp]||0)+1;
   });
   const eraFinal=p.finalizado;p.finalizado=true;p.finalizadoEm=p.finalizadoEm||Date.now();
   touch(c);saveData();prjRender();render();
@@ -3452,7 +3502,7 @@ function prjMensagem(c){
     const base=parseISO(p.kickoff>hoje?p.kickoff:hoje);const f=new Date(base);f.setDate(f.getDate()+21);fim=iso(f);
     const i=new Date(base);i.setDate(i.getDate()-14);ini=iso(i);
   }
-  const itens=PRJ_MODELO.map(m=>({m,s:prjGet(c,m)})).filter(x=>x.s.cli&&!x.s.apagada&&x.s.data&&x.s.data<=fim&&(!x.s.feito||x.s.data>=ini))
+  const itens=prjAtivas(c).map(m=>({m,s:prjGet(c,m)})).filter(x=>x.s.cli&&!x.s.apagada&&x.s.data&&x.s.data<=fim&&(!x.s.feito||x.s.data>=ini))
     .sort((a,b)=>(a.s.data+(a.s.hora||'')).localeCompare(b.s.data+(b.s.hora||'')));
   const meses=[...new Set(itens.map(x=>PRJ_MESES[parseISO(x.s.data).getMonth()]))];
   let t=`📆 Agenda *${c.name}* – ${meses.join('/')}\n`;
@@ -3477,15 +3527,18 @@ function prjRender(){
   const p=c.projeto;prjRecalc(c);
   const g=prjProgresso(c),edita=canManage();
   let lista='',fase=0;
-  PRJ_MODELO.forEach(m=>{
-    const s=prjGet(c,m),d=s.data?parseISO(s.data):null,u=userById(s.resp);
+  const removidas=PRJ_MODELO.filter(m=>prjRemovida(c,m));
+  prjAtivas(c).forEach(m=>{
+    const s=prjGet(c,m),d=s.data?parseISO(s.data):null,u=userById(s.resp),e=prjEtapa(c,m);
     if(m.fase!==fase){fase=m.fase;lista+=`<div class="prj-fase">${PRJ_FASES[fase]}</div>`;}
     lista+=`<div class="prj-step${s.feito?' feito':''}">
       <button class="prj-chk${s.feito?' on':''}" ${edita&&!s.apagada?`onclick="prjCampo('${m.id}','feito')"`:'disabled'} aria-label="Marcar como feita">${s.feito?'✓':''}</button>
       <div style="min-width:0">
-        <div class="prj-t">${esc(prjTitulo(m))}</div><div class="prj-s">${esc(m.s)}</div>
+        <div class="prj-t" style="display:flex;gap:8px;align-items:flex-start;justify-content:space-between"><span>${esc(prjTitulo(m))}</span>
+          ${edita&&!m.kick?`<button class="rm" style="flex:none" title="Tirar esta etapa do projeto deste cliente" onclick="prjRemover('${m.id}')">×</button>`:''}</div>
+        <div class="prj-s">${esc(m.s)}</div>
         <div class="prj-tags">
-          ${edita&&!s.apagada
+          ${edita
             ?`<select class="prj-tag" style="--c:${u&&u.color||'#888'};border-color:${u&&u.color||'var(--line)'};color:var(--txt);cursor:pointer" onchange="prjCampo('${m.id}','resp',this.value)" aria-label="Responsável">${prjRespOpcoes(m,s.resp)}</select>`
             :`<span class="prj-tag" style="--c:${u&&u.color||'#888'}"><i></i>${esc(u?u.name:'sem responsável')}</span>`}
           <span class="prj-tag">${m.tipo==='comp'?'Compromisso':'Entrega FLOOW'}</span>
@@ -3493,19 +3546,22 @@ function prjRender(){
           ${prjTipo(m)==='outro'?'<span class="prj-tag moveu" title="Crie a demanda em Config → Demandas para cair na agenda certa">sem demanda no Config</span>':''}
           ${m.kick?(s.doCalendario||(s.ev&&s.ev.projeto&&!s.ev.id.startsWith('pj-'))?'<span class="prj-tag on" title="A data e a hora vêm da tarefa de kick-off que o comercial marcou no calendário">📅 puxado do calendário</span>':'<span class="prj-tag moveu" title="Quando o comercial marcar o kick-off deste cliente no calendário, ele aparece aqui sozinho">nenhum kick-off no calendário</span>'):''}
           ${s.moveu?'<span class="prj-tag moveu">↪ andou junto</span>':''}
-          ${s.apagada?'<span class="prj-tag moveu">tarefa apagada da agenda</span>':''}
+          ${e.antes?`<span class="prj-tag moveu" title="Você escolheu esta data à mão; ela fica como está">⚠ antes de ${esc(prjTitulo(prjAnterior(c,m)))}</span>`:''}
+          ${s.apagada?(edita?`<button class="prj-tag moveu" onclick="prjRecriar('${m.id}')" title="A tarefa foi apagada da agenda. Clique para criar de novo">↩ Recriar na agenda</button>`:'<span class="prj-tag moveu">tarefa apagada da agenda</span>'):''}
         </div>
       </div>
       <div class="prj-f">
         <div class="row">
-          <input class="t" type="date" value="${s.data||''}" ${edita&&!s.apagada?`onchange="prjCampo('${m.id}','data',this.value)"`:'disabled'} aria-label="Data">
-          <input class="t" type="time" value="${s.hora||''}" ${edita&&!s.apagada?`onchange="prjCampo('${m.id}','hora',this.value)"`:'disabled'} aria-label="Horário">
+          <input class="t" type="date" value="${s.data||''}" ${edita?`onchange="prjCampo('${m.id}','data',this.value)"`:'disabled'} aria-label="Data">
+          <input class="t" type="time" value="${s.hora||''}" ${edita?`onchange="prjCampo('${m.id}','hora',this.value)"`:'disabled'} aria-label="Horário">
         </div>
         <div class="prj-dia">${d?PRJ_DIAS[d.getDay()]+' · '+prjCurta(s.data):''}${s.hora?' · '+s.hora:' · sem horário'}</div>
-        ${m.tipo==='comp'&&!m.kick?`<input class="t" placeholder="Local (opcional)" value="${esc(s.loc)}" ${edita&&!s.apagada?`onchange="prjCampo('${m.id}','loc',this.value)"`:'disabled'} aria-label="Local">`:''}
+        ${m.tipo==='comp'&&!m.kick?`<input class="t" placeholder="Local (opcional)" value="${esc(s.loc)}" ${edita?`onchange="prjCampo('${m.id}','loc',this.value)"`:'disabled'} aria-label="Local">`:''}
       </div>
     </div>`;
   });
+  if(removidas.length)lista+=`<div class="prj-fase" style="color:var(--txt-faint)">Tiradas deste projeto</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px">${removidas.map(m=>`<span class="prj-tag" style="display:inline-flex;gap:6px;align-items:center">${esc(prjTitulo(m))}${edita?` <button class="prj-tag on" onclick="prjVoltar('${m.id}')" title="Colocar de volta no projeto">↩ Voltar</button>`:''}</span>`).join('')}</div>`;
   const msg=p.finalizado?prjMensagem(c):'';
   w.innerHTML=`<h2>🗓️ Projeto 60 dias · ${c.code?'#'+esc(c.code)+' ':''}${esc(c.name)} <span class="x" onclick="prjFechar()">&times;</span></h2>
     <div style="margin:-4px 0 14px">
@@ -5571,17 +5627,37 @@ function driveAtalhosRefresh(cid){
 /* aba 📂 Pastas: lista de clientes com os atalhos (para toda a equipe) */
 let pastasBusca='';
 function renderPastas(app){app.insertAdjacentHTML('beforeend','<div id="pastasWrap"></div>');renderPastasInner();}
+/* ▦ cards / ☰ lista — escolha fica salva neste navegador */
+function modoVista(k){try{return localStorage.getItem('floow-vista-'+k)||'cards';}catch(e){return 'cards';}}
+function setModoVista(k,v){try{localStorage.setItem('floow-vista-'+k,v);}catch(e){}if(k==='pastas')renderPastasInner();else renderClientGrid();}
+function vistaToggleHTML(k){const v=modoVista(k);
+  return `<div class="seg" role="group" aria-label="Como mostrar"><button class="${v==='cards'?'on':''}" onclick="setModoVista('${k}','cards')" title="Cards">▦ Cards</button><button class="${v==='lista'?'on':''}" onclick="setModoVista('${k}','lista')" title="Lista">☰ Lista</button></div>`;}
+/* linha da lista de pastas: pasta geral + cada pasta de 1º nível (e "Criativos prontos") como atalho */
+function pastasLinhaHTML(c){
+  const a=c.driveAtalhos,lk=(u,ic,n)=>`<span class="drv-chip" style="white-space:nowrap"><a href="${esc(u)}" target="_blank" rel="noopener" title="Abrir ${esc(n)}">${ic} ${esc(n)}</a> <b onclick="copiarLink('${esc(u)}','${esc(n).replace(/'/g,'')}')" title="Copiar link">📋</b></span>`;
+  const pastas=(a&&a.pastas)||[],cp=driveCriativosProntos(c);
+  const chips=pastas.map(p=>lk(p.u,driveIcone(p.n),driveNomeLimpo?driveNomeLimpo(p.n):p.n)).join(' ')
+    +(cp&&cp.n&&/pront/i.test(cp.n)?' '+lk(cp.u,'✅',cp.n):'');
+  return `<tr>
+    <td class="res-cli" style="white-space:nowrap">${c.code?`<span class="ccode">#${esc(c.code)}</span> `:''}${esc(c.name)}</td>
+    <td style="white-space:nowrap">${c.driveUrl?`<a href="${esc(normUrl(c.driveUrl))}" target="_blank" rel="noopener" title="Abrir pasta do cliente">📁 Abrir</a> <b style="cursor:pointer" onclick="copiarLink('${esc(normUrl(c.driveUrl))}','pasta de ${esc(c.name).replace(/'/g,'')}')" title="Copiar link">📋</b>`:'<span class="empty-hint" style="margin:0">sem pasta</span>'}</td>
+    <td><div style="display:flex;flex-wrap:wrap;gap:6px">${chips||(c.driveUrl?'<span class="empty-hint" style="margin:0">atalhos ainda não carregados</span>':'')}</div></td></tr>`;
+}
 function renderPastasInner(){
   const w=$('#pastasWrap');if(!w)return;
   const q=pastasBusca.trim().toLowerCase().replace(/^#/,'');
   const lista=state.clients.filter(c=>c.status!=='arquivado'&&!clientInterno(c)&&(!q||c.name.toLowerCase().includes(q)||String(c.code||'').includes(q))).sort(byCode);
+  const emLista=modoVista('pastas')==='lista';
   w.innerHTML=`<div class="panel"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
       <input class="t search" id="pastasQ" style="flex:1;min-width:200px" placeholder="Buscar cliente pelo nome ou #código…" value="${esc(pastasBusca)}" oninput="pastasBusca=this.value;renderPastasInner();focoBusca('#pastasQ')">
+      ${vistaToggleHTML('pastas')}
       ${canManage()&&googleClientId()?`<button class="btn" ${driveBuscandoTodos?'disabled':''} onclick="atualizarAtalhosTodos()">${driveBuscandoTodos?'⏳ Buscando no Drive…':'🔄 Atualizar atalhos de todos'}</button>`:''}
     </div><div class="empty-hint">Clique em Abrir: quem tem acesso à pasta no Drive entra; quem não tem, o Google pede acesso.</div></div>
-    ${lista.map(c=>`<div class="panel" style="margin-top:10px"><h3>${c.code?'#'+esc(c.code)+' · ':''}${esc(c.name)}
+    ${!lista.length?'<div class="empty-state">Nenhum cliente encontrado.</div>'
+      :emLista?`<div class="panel" style="margin-top:10px;overflow-x:auto"><table class="res-table"><thead><tr><th>Cliente</th><th>Pasta</th><th>Atalhos</th></tr></thead><tbody>${lista.map(pastasLinhaHTML).join('')}</tbody></table></div>`
+      :lista.map(c=>`<div class="panel" style="margin-top:10px"><h3>${c.code?'#'+esc(c.code)+' · ':''}${esc(c.name)}
       ${c.driveUrl?`<span class="h3-side"><a href="${esc(normUrl(c.driveUrl))}" target="_blank" rel="noopener">📁 pasta geral</a> · <a href="#" onclick="copiarLink('${esc(normUrl(c.driveUrl))}','pasta de ${esc(c.name).replace(/'/g,'')}');return false">📋 copiar</a></span>`:''}</h3>
-      ${driveAtalhosHTML(c)}</div>`).join('')||'<div class="empty-state">Nenhum cliente encontrado.</div>'}`;
+      ${driveAtalhosHTML(c)}</div>`).join('')}`;
 }
 function renderDriveConfig(){
   const wrap=$('#driveCfg');if(!wrap)return;

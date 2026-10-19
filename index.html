@@ -3121,21 +3121,48 @@ function churnResumoHTML(){
   arq.forEach(c=>{if(c.archivedAt){const k=String(c.archivedAt).slice(0,7);byMonth[k]=(byMonth[k]||0)+1;}else semData++;});
   const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
   const keys=Object.keys(byMonth).sort().reverse();
-  const chips=keys.map(k=>{const p=k.split('-');return `<span class="saldo-chip">${MES[Number(p[1])-1]}/${p[0]} · <b>${byMonth[k]}</b></span>`;}).join('')
-    +(semData?`<span class="saldo-chip" style="opacity:.6">sem data · <b>${semData}</b></span>`:'');
+  const nomeMes=k=>{if(k==='sem')return 'sem data';const p=k.split('-');return `${MES[Number(p[1])-1]}/${p[0]}`;};
+  const chipSt=k=>`cursor:pointer;font-family:inherit;${churnMes===k?'border-color:var(--brand);color:var(--brand)':'color:inherit'}`;
+  const chips=keys.map(k=>`<button type="button" class="saldo-chip" style="${chipSt(k)}" onclick="setChurnMes('${k}')" title="Ver quem saiu em ${nomeMes(k)}">${nomeMes(k)} · <b>${byMonth[k]}</b></button>`).join('')
+    +(semData?`<button type="button" class="saldo-chip" style="opacity:.7;${chipSt('sem')}" onclick="setChurnMes('sem')">sem data · <b>${semData}</b></button>`:'');
+  // 👆 mês clicado: lista de quem saiu nele
+  const doMes=churnMes?arq.filter(c=>churnMes==='sem'?!c.archivedAt:String(c.archivedAt||'').slice(0,7)===churnMes)
+    .sort((a,b)=>String(b.archivedAt||'').localeCompare(String(a.archivedAt||''))||Number(a.code||0)-Number(b.code||0)):[];
+  const fmtD=d=>d?String(d).split('-').reverse().join('/'):'—';
+  const listaMes=churnMes?`<div style="margin-top:12px;overflow-x:auto">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">
+        <b>Saíram em ${nomeMes(churnMes)} · ${doMes.length}</b>
+        <span style="display:flex;gap:6px"><button class="btn ghost" onclick="copiarChurnMes()">📋 Copiar lista</button><button class="btn ghost" onclick="setChurnMes('${churnMes}')">Fechar</button></span></div>
+      <table class="res-table"><thead><tr><th>Cliente</th><th>Saída</th><th>Motivo</th><th>O que aconteceu</th></tr></thead><tbody>
+      ${doMes.map(c=>`<tr class="rast-row" onclick="openClient('${c.id}')" title="Abrir ${esc(c.name)}">
+        <td class="res-cli">${c.code?`<span class="ccode">#${esc(c.code)}</span> `:''}${esc(c.name)}</td>
+        <td style="white-space:nowrap">${fmtD(c.archivedAt)}</td>
+        <td>${esc(churnLabel(c))||'<span class="empty-hint" style="margin:0">sem motivo</span>'}</td>
+        <td class="empty-hint" style="margin:0">${esc(c.churnNote||'')}</td></tr>`).join('')}
+      </tbody></table></div>`:'';
   // motivos, do mais comum pro menos
   const byMot={};let semMot=0;
   arq.forEach(c=>{if(churnMeta(c.churnReason))byMot[c.churnReason]=(byMot[c.churnReason]||0)+1;else semMot++;});
   const mots=Object.keys(byMot).sort((a,b)=>byMot[b]-byMot[a])
     .map(id=>{const m=churnMeta(id);return `<span class="saldo-chip">${m.em} ${esc(m.label)} · <b>${byMot[id]}</b></span>`;}).join('')
     +(semMot?`<span class="saldo-chip" style="opacity:.6">sem motivo · <b>${semMot}</b></span>`:'');
-  return `<div class="panel">
+  return `<div class="panel" id="churnBox">
     <h3>📉 Clientes que saíram <span class="h3-side">${arq.length} no total</span></h3>
-    <div class="empty-hint">Quantos clientes você arquivou por mês. Ajuste a data no cliente se precisar.</div>
+    <div class="empty-hint">Quantos clientes você arquivou por mês. <b>Clique no mês</b> para ver quem saiu. Ajuste a data no cliente se precisar.</div>
     <div class="saldo-list" style="margin-top:10px">${chips||'<span class="empty-hint" style="margin:0">Nenhuma saída registrada ainda.</span>'}</div>
+    ${listaMes}
     ${arq.length?`<div class="empty-hint" style="margin:14px 0 0">Por que saíram:</div>
     <div class="saldo-list" style="margin-top:8px">${mots}</div>`:''}
   </div>`;
+}
+let churnMes=null; // mês aberto no resumo de saídas ('2026-10' ou 'sem')
+function setChurnMes(k){churnMes=(churnMes===k)?null:k;const b=$('#churnBox');if(b)b.outerHTML=churnResumoHTML();}
+function copiarChurnMes(){
+  if(!churnMes)return;
+  const l=state.clients.filter(c=>c.status==='arquivado'&&(churnMes==='sem'?!c.archivedAt:String(c.archivedAt||'').slice(0,7)===churnMes))
+    .map(c=>`${c.code?'#'+c.code+' ':''}${c.name} — ${c.archivedAt?String(c.archivedAt).split('-').reverse().join('/'):'sem data'}${churnLabel(c)?' — '+churnLabel(c):''}${c.churnNote?' — '+c.churnNote:''}`);
+  const t=l.join('\n');
+  if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>toast('📋 Lista copiada ('+l.length+')')).catch(()=>prompt('Copie:',t));else prompt('Copie:',t);
 }
 function parseClientLine(line){
   let s=line.trim();if(!s)return null;

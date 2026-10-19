@@ -3102,14 +3102,25 @@ function renderClientGrid(){
 }
 /* 📉 por que o cliente saiu — motivos do churn (o texto livre fica em c.churnNote) */
 const CHURN_MOTIVOS=[
-  {id:'preco',      em:'💸', label:'Preço / não cabia no orçamento'},
+  // oculto = não aparece mais para escolher, mas quem já tinha esse motivo continua contando no resumo
+  {id:'preco',      em:'💸', label:'Preço / não cabia no orçamento',oculto:true},
   {id:'resultado',  em:'📉', label:'Sem resultado / não trouxe retorno'},
   {id:'fechou',     em:'🏚️', label:'Fechou a empresa / parou de vender'},
-  {id:'concorrente',em:'🔁', label:'Foi para outra agência'},
+  {id:'concorrente',em:'🔁', label:'Foi para outra agência',oculto:true},
   {id:'interno',    em:'🏠', label:'Passou a fazer internamente'},
   {id:'atendimento',em:'🤝', label:'Relacionamento / atendimento'},
   {id:'inadimplente',em:'🚫',label:'Inadimplência'},
   {id:'pausa',      em:'⏸️', label:'Pausa temporária (pretende voltar)'},
+  {id:'fimciclo',   em:'🏁', label:'Fim do projeto / não renovou'},
+  {id:'caixa',      em:'🧾', label:'Caixa apertado / sem verba para anúncio'},
+  {id:'expectativa',em:'🎯', label:'Expectativa desalinhada (queria resultado rápido)'},
+  {id:'criativos',  em:'🎬', label:'Insatisfeito com os criativos / conteúdo'},
+  {id:'naocolabora',em:'🙈', label:'Não colaborava (sumia, não mandava material, não anotava vendas)'},
+  {id:'atendloja',  em:'💬', label:'Atendimento da loja não convertia os contatos'},
+  {id:'estoque',    em:'📦', label:'Falta de estoque / produção'},
+  {id:'sazonal',    em:'🌦️', label:'Baixa temporada / sazonalidade'},
+  {id:'foraicp',    em:'🚷', label:'Fora do ICP (não era o perfil de cliente da FLOOW)'},
+  {id:'pessoal',    em:'👤', label:'Problema pessoal / saúde do dono'},
   {id:'outro',      em:'❓', label:'Outro motivo'}
 ];
 const churnMeta=id=>CHURN_MOTIVOS.find(m=>m.id===id)||null;
@@ -3221,7 +3232,7 @@ function openClient(id){
   if($('#clSeg'))$('#clSeg').value=c.segment||'';
   $('#clStatus').value=c.status;
   if($('#clArch'))$('#clArch').value=c.archivedAt||'';
-  if($('#clChurn'))$('#clChurn').innerHTML=`<option value="">— escolha o motivo —</option>`+CHURN_MOTIVOS.map(m=>`<option value="${m.id}" ${m.id===c.churnReason?'selected':''}>${m.em} ${esc(m.label)}</option>`).join('');
+  if($('#clChurn'))$('#clChurn').innerHTML=`<option value="">— escolha o motivo —</option>`+CHURN_MOTIVOS.filter(m=>!m.oculto||m.id===c.churnReason).map(m=>`<option value="${m.id}" ${m.id===c.churnReason?'selected':''}>${m.em} ${esc(m.label)}</option>`).join('');
   if($('#clChurnNote'))$('#clChurnNote').value=c.churnNote||'';
   toggleArchDate();
   $('#clOwner').innerHTML=adminUsers().map(m=>`<option value="${m.id}" ${m.id===c.owner?'selected':''}>${esc(m.name)}</option>`).join('');

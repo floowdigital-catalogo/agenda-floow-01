@@ -1946,7 +1946,7 @@ function renderOptInner(){
     const val=c=>{const ld=optSemana?liveSemana(c.code):liveDia(c.code,optDia),n=ld?(Number(ld.conv)||0):0;
       switch(optSort){
         case 'conv':return ld?n:-1;
-        case 'custo':return (ld&&n>0)?(Number(ld.inv)||0)/n:-1;
+        case 'custo':return (ld&&n>0&&Number(ld.inv)>0)?Number(ld.inv)/n:-1; // sem gasto vai pro fim, não como "o mais barato"
         case 'saldo':{const t=contaDoCliente(c.code);return (t&&t.saldo!=null)?Number(t.saldo):-1;}
         case 'otim':return c.optDate?Number(String(c.optDate).replace(/-/g,'')):-1;
         default:return 0;
@@ -1976,7 +1976,10 @@ function renderOptInner(){
       :`<b style="font-size:15px">${nConv}</b> <span class="empty-hint" style="margin:0">${nConv===1?'conversa':'conversas'}</span><div class="empty-hint" style="margin:0;font-size:11px">${fmtBRL(ld.inv)} investido</div>`;
     const cpc=(ld&&nConv>0)?(Number(ld.inv)||0)/nConv:null;
     const cnv=custoNivel(cpc,optCfg);
-    const cpcCell=(cpc==null)?'<span style="color:var(--txt-faint)">—</span>'
+    // conversa sem gasto no dia = gente que clicou antes e só chamou agora; os anúncios podem estar parados (saldo/pausa)
+    const semGasto=!!(ld&&nConv>0&&!(Number(ld.inv)>0));
+    const cpcCell=semGasto?'<span style="color:#f5b400;font-weight:600" title="Teve conversa, mas nenhum gasto registrado neste período: são pessoas que clicaram antes. Veja se os anúncios estão parados (saldo acabou, campanha pausada ou orçamento esgotado).">⚠ sem gasto</span>'
+      :(cpc==null)?'<span style="color:var(--txt-faint)">—</span>'
       :`<span style="color:${cnv.color};font-weight:600" title="Custo por conversa ${cnv.label}">${fmtBRL(cpc)}</span>`;
     const cta=contaDoCliente(c.code);
     const sd=(cta&&cta.saldo!=null)?Number(cta.saldo):null;
@@ -3830,8 +3833,12 @@ const ROT_PADRAO=[
   {k:'luan-saldo-manha',quem:/^luan/i,titulo:'Cobrança de saldo - tráfego pago',dias:[1,2,3],ini:'08:30',fim:'09:30'},
   {k:'luan-saldo-tarde',quem:/^luan/i,titulo:'Cobrança de saldo - tráfego pago (cobrar novamente)',dias:[1,2,3],ini:'13:00',fim:'14:00'},
   {k:'luan-saldo-sexta',quem:/^luan/i,titulo:'Cobrança de saldo - tráfego pago',dias:[5],ini:'15:30',fim:'16:30'},
-  {k:'nathan-catalogos',quem:/^nat/i,titulo:'Revisar todos os catálogos',dias:[1,2,3,4,5],ini:'16:30',fim:'17:00'}
+  {k:'nathan-catalogos',quem:/^nat/i,titulo:'Revisar todos os catálogos',dias:[1,2,3,4,5],ini:'16:30',fim:'17:00'},
+  // 🍽️ almoço na agenda de TODO MUNDO (pedido do Eduardo, 21/10/2026)
+  {k:'almoco-equipe',todos:true,titulo:'🍽️ Horário de almoço',dias:[1,2,3,4,5],ini:'12:00',fim:'13:00',priority:'green',obs:'Pausa para almoço'}
 ];
+const ROT_TODOS='*'; // tarefa fixa da equipe toda: entra na agenda de cada pessoa (inclusive quem entrar depois)
+const rotPessoas=r=>r.userId===ROT_TODOS?(state.users||[]).map(u=>u.id):[r.userId];
 /* a tarefa fixa é VINCULADA a uma demanda (Config → Demandas); o nome vem dela */
 const rotNorm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
 function rotTitulo(r){const t=r.type&&r.type!=='outro'?TYPES_().find(x=>x.id===r.type):null;return t?t.label:r.titulo;}
@@ -3839,6 +3846,7 @@ function rotTitulo(r){const t=r.type&&r.type!=='outro'?TYPES_().find(x=>x.id===r
 function rotVincular(){
   let mudou=false;const ts=TYPES_().filter(t=>t.id!=='outro');
   (state.rotinas||[]).forEach(r=>{
+    if(r.livre)return; // nome livre (ex.: almoço) — não tem demanda
     if(r.type&&r.type!=='outro'&&ts.some(t=>t.id===r.type))return;
     const n=rotNorm(String(r.titulo).replace(/\(.*\)/,''));
     const t=ts.find(x=>rotNorm(x.label)===n)
@@ -3852,9 +3860,10 @@ function rotSemear(){
   state.rotinasSemeadas=state.rotinasSemeadas||[];let mudou=false;
   ROT_PADRAO.forEach(p=>{
     if(state.rotinasSemeadas.includes(p.k))return;
-    const uid_=rotUserPorNome(p.quem);if(!uid_)return;
+    const uid_=p.todos?ROT_TODOS:rotUserPorNome(p.quem);if(!uid_)return;
     if(state.rotinas.some(r=>r.id==='r-'+p.k)||(state.tombstones.rotinas||{})['r-'+p.k]){state.rotinasSemeadas.push(p.k);return;}
-    state.rotinas.push(touch({id:'r-'+p.k,userId:uid_,titulo:p.titulo,dias:p.dias.slice(),ini:p.ini,fim:p.fim,ativo:true}));
+    state.rotinas.push(touch({id:'r-'+p.k,userId:uid_,titulo:p.titulo,dias:p.dias.slice(),ini:p.ini,fim:p.fim,ativo:true,
+      ...(p.todos?{type:'outro',livre:true,priority:p.priority||'green',obs:p.obs||''}:{})}));
     state.rotinasSemeadas.push(p.k);mudou=true;
   });
   return mudou;
@@ -3868,7 +3877,7 @@ function rotinasGarantir(forcar){
   let mudou=rotSemear();
   if(rotVincular())mudou=true;
   const hoje=iso(new Date()),tomb=(state.tombstones&&state.tombstones.events)||{},cid=rotClienteFloow();
-  const ativas=state.rotinas.filter(r=>r.ativo!==false&&userById(r.userId));
+  const ativas=state.rotinas.filter(r=>r.ativo!==false&&(r.userId===ROT_TODOS||userById(r.userId)));
   const doRot=new Map(ativas.map(r=>[r.id,r]));
   // futuras de rotinas apagadas/pausadas saem da agenda
   state.events=state.events.filter(e=>{
@@ -3885,14 +3894,17 @@ function rotinasGarantir(forcar){
         return;
       }
       if(r.desde&&dia<r.desde)return; // ainda não começou
-      const campos={title:rotTitulo(r),time:r.ini,end:r.fim,resp:r.userId,clientId:r.clientId||cid,type:r.type||'outro',priority:r.priority||'yellow'};
+      const pes=rotPessoas(r);if(!pes.length)return;
+      const campos={title:rotTitulo(r),time:r.ini,end:r.fim,resp:pes[0],clientId:r.clientId||cid,type:r.type||'outro',priority:r.priority||'yellow'};
+      const resps=r.userId===ROT_TODOS?pes:null; // equipe toda: todos são responsáveis (aparece na agenda de cada um)
       if(ev){
-        if(!ev.done&&Object.keys(campos).some(k=>ev[k]!==campos[k])){Object.assign(ev,campos);touch(ev);mudou=true;}
+        const mudouResps=JSON.stringify(ev.resps||null)!==JSON.stringify(resps);
+        if(!ev.done&&(mudouResps||Object.keys(campos).some(k=>ev[k]!==campos[k]))){Object.assign(ev,campos,{resps});touch(ev);mudou=true;}
         return;
       }
       if(tomb[id])return; // alguém apagou esta à mão
       state.events.push(touch({id,rotina:r.id,...campos,date:dia,
-        resps:null,done:false,obs:r.obs||'🔁 Tarefa fixa',loc:'',meetLink:'',equipe:null}));
+        resps,done:false,obs:r.obs||'🔁 Tarefa fixa',loc:'',meetLink:'',equipe:null}));
       mudou=true;
     });
   }
@@ -3905,10 +3917,11 @@ function renderRotinasCfg(){
   const rs=(state.rotinas||[]).slice().sort((a,b)=>String((userById(a.userId)||{}).name).localeCompare(String((userById(b.userId)||{}).name))||a.ini.localeCompare(b.ini));
   const pessoas=state.users||[];
   w.innerHTML=(rs.length?rs.map(r=>`<div class="cfg-card" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-      <select class="t" style="width:auto" onchange="rotMudar('${r.id}','userId',this.value)">${pessoas.map(u=>`<option value="${u.id}" ${u.id===r.userId?'selected':''}>${esc(u.name)}</option>`).join('')}</select>
-      <select class="t" style="flex:1;min-width:200px;width:auto" onchange="rotMudar('${r.id}','type',this.value)">
+      <select class="t" style="width:auto" onchange="rotMudar('${r.id}','userId',this.value)"><option value="${ROT_TODOS}" ${r.userId===ROT_TODOS?'selected':''}>👥 Equipe toda</option>${pessoas.map(u=>`<option value="${u.id}" ${u.id===r.userId?'selected':''}>${esc(u.name)}</option>`).join('')}</select>
+      ${r.livre?`<input class="t" style="flex:1;min-width:200px" value="${esc(r.titulo)}" onchange="rotMudar('${r.id}','titulo',this.value)" title="Nome da tarefa">`
+      :`<select class="t" style="flex:1;min-width:200px;width:auto" onchange="rotMudar('${r.id}','type',this.value)">
         ${r.type&&r.type!=='outro'&&TYPES_().some(t=>t.id===r.type)?'':`<option value="" selected>⚠ escolha a demanda (${esc(r.titulo)})</option>`}
-        ${TYPES_().filter(t=>t.id!=='outro').map(t=>`<option value="${t.id}" ${t.id===r.type?'selected':''}>${t.em} ${esc(t.label)}</option>`).join('')}</select>
+        ${TYPES_().filter(t=>t.id!=='outro').map(t=>`<option value="${t.id}" ${t.id===r.type?'selected':''}>${t.em} ${esc(t.label)}</option>`).join('')}</select>`}
       <span style="display:flex;gap:4px">${ROT_DIAS.map((n,i)=>`<button class="dembtn ${r.dias.includes(i)?'on':''}" style="padding:5px 8px" onclick="rotDia('${r.id}',${i})">${n}</button>`).join('')}</span>
       <input class="t" type="time" style="width:auto" value="${r.ini}" onchange="rotMudar('${r.id}','ini',this.value)"> até
       <input class="t" type="time" style="width:auto" value="${r.fim}" onchange="rotMudar('${r.id}','fim',this.value)">
@@ -4240,6 +4253,16 @@ async function loadLive(){
   liveLoaded=true;liveLoading=false;
   if(currentUser)render();
 }
+/* ⚡ ao vivo sem clicar: a cada 5 min, se o robô gravou números novos, a tela se atualiza sozinha
+   (não interrompe quem está digitando nem com janela aberta) */
+setInterval(async()=>{
+  if(!currentUser||document.hidden||document.querySelector('.scrim.on'))return;
+  const ae=document.activeElement;if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))return;
+  try{
+    const r=await window.storage.get('floow-agora',true);const v=(r&&r.value)?JSON.parse(r.value):null;
+    if(v&&(!liveCache||Number(v.updatedAt)!==Number(liveCache.updatedAt))){liveCache=v;liveLoaded=true;saldosLoaded=false;loadSaldos();render();}
+  }catch(e){}
+},5*60000);
 function liveWeek(){const s=liveCache&&liveCache.semana;return (s&&s.from&&s.to)?s:null;}
 function liveDoCliente(code){
   if(!liveCache||!Array.isArray(liveCache.contas)||!code)return null;

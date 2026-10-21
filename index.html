@@ -4862,16 +4862,24 @@ async function evoCopiarLink(code){
 }
 async function evoDesconectar(code){
   const l=evoMap()[code];
-  if(!confirm('Desconectar o WhatsApp de '+((l&&l.nome)||('#'+code))+' do servidor da FLOOW?\n\nO Rastreio para de receber as conversas desse número até conectar de novo.'))return;
+  const t=prompt('Desconectar o WhatsApp de '+((l&&l.nome)||('#'+code))+' do servidor da FLOOW?\n\nO Rastreio para de receber as conversas desse número até a loja ler o QR de novo.\n\nPara confirmar, digite DESCONECTAR:');
+  if((t||'').trim().toUpperCase()!=='DESCONECTAR'){if(t!==null)toast('Não desconectei (texto diferente de DESCONECTAR)');return;}
   try{await rastCall({acao:'evo_desconectar',code});toast('Número desconectado');}catch(e){toast('⚠️ '+e.message);}
   loadEvo();
+}
+/* aviso curto no topo (o quadro com os botões fica no fim da página, longe de clique sem querer) */
+function evoAvisoHTML(){
+  const ls=evoLojas||[],caidos=ls.filter(l=>l.estado!=='open');
+  if(!caidos.length)return '';
+  return `<div class="panel" style="background:rgba(239,83,80,.12);border-color:rgba(239,83,80,.4)">🔴 <b>${caidos.length} número(s) desconectado(s)</b>: ${caidos.map(l=>esc(l.nome||('#'+rastCod(l.code)))).join(', ')} — o Rastreio não está recebendo as conversas deles.
+    <a href="#" onclick="const p=$('#evoPainel');if(p)p.scrollIntoView({behavior:'smooth'});return false">Ver números ↓</a></div>`;
 }
 function evoPainelHTML(){
   if(evoErro&&!evoLojas)return `<div class="panel"><div class="empty-hint">📱 Servidor FLOOW (Evolution): ${esc(evoErro)}</div></div>`;
   const ls=(evoLojas||[]).slice().sort((a,b)=>Number(a.code)-Number(b.code));
   if(!ls.length)return '';
   const caidos=ls.filter(l=>l.estado!=='open');
-  return `<div class="panel">
+  return `<div class="panel" id="evoPainel" style="margin-top:14px">
       <div class="cfg-row" style="align-items:center;gap:8px;margin-bottom:8px"><div class="rast-h" style="margin:0">📱 Servidor FLOOW (piloto)</div>
         <span class="empty-hint" style="margin:0">${ls.length-caidos.length} de ${ls.length} conectados</span><div class="spacer"></div>
         <button class="btn ghost" onclick="loadEvo()" ${evoCarregando?'disabled':''}>${evoCarregando?'⏳':'🔄'}</button></div>
@@ -4933,7 +4941,7 @@ function renderRastreioInner(){
       ${rastErro?`<div style="color:var(--danger);margin-top:8px">⚠️ ${esc(rastErro)}</div>`:''}
     </div>`;
   if(!rastData){wrap.innerHTML=barra+`<div class="panel"><div class="empty-hint" style="padding:14px">${rastLoading?'Carregando…':'Sem dados ainda.'}</div></div>`;return;}
-  wrap.innerHTML=barra+(rastCli?rastDetalheHTML(rastCli,de,ate):evoPainelHTML()+rastVisaoGeralHTML());
+  wrap.innerHTML=barra+(rastCli?rastDetalheHTML(rastCli,de,ate):evoAvisoHTML()+rastVisaoGeralHTML()+evoPainelHTML());
 }
 /* gráficos do Rastreio — cores validadas no fundo escuro (dataviz): conversas azul, vendas dourado */
 const RAST_COR={conv:'#3987e5',vend:'#c98500',trilho:'#2c2c2d'};

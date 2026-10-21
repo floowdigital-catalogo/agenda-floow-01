@@ -3345,19 +3345,45 @@ function prjKickEv(c){
   if(p)p.kickEvId=ev.id;
   return ev;
 }
-const prjEv=(c,m)=>(m.kick&&prjKickEv(c))||state.events.find(e=>e.id===prjEvId(c,m));
+/* tarefa que você JÁ marcou na agenda do cliente e o projeto reconheceu para esta etapa */
+function prjEvLig(c,m){const e=c.projeto&&c.projeto.etapas&&c.projeto.etapas[m.id];if(e&&e.evId){const x=state.events.find(v=>v.id===e.evId);if(x)return x;}return null;}
+const prjEv=(c,m)=>prjEvLig(c,m)||(m.kick&&prjKickEv(c))||state.events.find(e=>e.id===prjEvId(c,m));
+/* data sugerida de cada etapa (só para escolher a tarefa da agenda mais próxima) */
+function prjSugerida(c,m,ko){
+  if(m.kick)return ko;
+  if(m.sexta)return prjSexta(prjSomaUteis(ko,m.ancora));
+  if(m.ancora!=null)return prjSomaUteis(ko,m.ancora);
+  return prjSomaUteis(prjSugerida(c,prjAnterior(c,m),ko),m.du);
+}
+/* 📅 você marca as tarefas na agenda durante o kick-off → o projeto reconhece cada uma pela DEMANDA
+   (a mais próxima da data sugerida) e usa a data/hora que você marcou, sem criar tarefa repetida */
+function prjVincularAgenda(c){
+  const p=c.projeto,ko=p.kickoff;if(!ko)return;
+  const usados=new Set();
+  PRJ_MODELO.forEach(m=>{const x=prjEv(c,m);if(x)usados.add(x.id);});
+  // etapas com o nome da demanda escolhem primeiro (ex.: "Planejamento estratégico de anúncios" antes de "Instagram vinculado")
+  PRJ_MODELO.filter(m=>!m.kick&&!prjRemovida(c,m)).sort((a,b)=>(b.nd?1:0)-(a.nd?1:0)).forEach(m=>{
+    if(prjEv(c,m))return;
+    const t=prjTipo(m);if(t==='outro')return;
+    const cand=state.events.filter(e=>e.clientId===c.id&&e.type===t&&!e.rotina&&!usados.has(e.id)&&e.date>=ko);
+    if(!cand.length)return;
+    const sug=parseISO(prjSugerida(c,m,ko)),dist=e=>Math.abs(parseISO(e.date)-sug);
+    cand.sort((a,b)=>dist(a)-dist(b));
+    const e=prjEtapa(c,m);e.evId=cand[0].id;e.manual=true;usados.add(cand[0].id);
+  });
+}
 function prjEtapa(c,m){const p=c.projeto;return p.etapas[m.id]||(p.etapas[m.id]={data:'',hora:'',loc:'',cli:m.cli,manual:false,feito:!!m.kick});}
 /* lê a etapa: depois de finalizado, data/hora/local/feito vêm da TAREFA */
 function prjGet(c,m){
   const e=prjEtapa(c,m);
-  if(m.kick&&!c.projeto.finalizado){const kev=prjKickEv(c);if(kev)return {data:kev.date,hora:kev.time||'',loc:kev.loc||'',feito:!!kev.done,cli:e.cli,ev:kev,resp:kev.resp,doCalendario:true};}
+  if(!c.projeto.finalizado){const lev=m.kick?prjKickEv(c):prjEvLig(c,m);if(lev)return {data:lev.date,hora:lev.time||'',loc:lev.loc||'',feito:!!lev.done,cli:e.cli,ev:lev,resp:lev.resp,doCalendario:true,moveu:e.moveu};}
   if(c.projeto.finalizado){const ev=prjEv(c,m);if(ev)return {data:ev.date,hora:ev.time||'',loc:ev.loc||'',feito:!!ev.done,cli:e.cli,moveu:e.moveu,ev,resp:ev.resp};
     return {data:e.data,hora:e.hora,loc:e.loc,feito:false,cli:e.cli,apagada:true,resp:prjResp(m,c)};}
   return {data:m.kick?c.projeto.kickoff:e.data,hora:m.kick?(c.projeto.kickHora||''):e.hora,loc:e.loc,feito:!!e.feito,cli:e.cli,moveu:e.moveu,resp:prjResp(m,c)};
 }
 function prjMudaData(c,m,v){const e=prjEtapa(c,m);
-  const kev=m.kick?prjKickEv(c):null;
-  if(kev){if(kev.date!==v){kev.date=v;touch(kev);}c.projeto.kickoff=v;return;}
+  const kev=m.kick?prjKickEv(c):prjEvLig(c,m);
+  if(kev){if(kev.date!==v){kev.date=v;touch(kev);}if(m.kick)c.projeto.kickoff=v;return;}
   if(c.projeto.finalizado){const ev=prjEv(c,m);if(ev){if(ev.date!==v){ev.date=v;touch(ev);}}else e.data=v;}
   else if(m.kick)c.projeto.kickoff=v;else e.data=v;}
 /* etapas que valem neste cliente (o ✕ tira uma etapa do projeto dele) */
@@ -3370,6 +3396,7 @@ function prjAnterior(c,m){let a=PRJ_BY[m.apos];while(a&&prjRemovida(c,a))a=PRJ_B
 function prjRecalc(c){
   const p=c.projeto,andou=[];
   const ko=prjGet(c,PRJ_MODELO[0]).data||p.kickoff;p.kickoff=ko;
+  prjVincularAgenda(c); // tarefas que você já marcou na agenda viram as etapas
   PRJ_MODELO.forEach(m=>{
     if(m.kick||prjRemovida(c,m))return;
     const e=prjEtapa(c,m),s=prjGet(c,m);
@@ -3386,7 +3413,7 @@ function prjRecalc(c){
 }
 /* cria a tarefa de uma etapa na agenda (usado ao finalizar, ao recriar e ao voltar uma etapa removida) */
 function prjCriarEvento(c,m){
-  const p=c.projeto,id=prjEvId(c,m);if(state.events.some(x=>x.id===id))return null;
+  const p=c.projeto,id=prjEvId(c,m);if(state.events.some(x=>x.id===id)||prjEvLig(c,m))return null;
   const s=prjGet(c,m),e=prjEtapa(c,m),resp=prjResp(m,c);
   const ev=touch({id,clientId:c.id,title:prjTitulo(m),type:prjTipo(m),date:m.kick?p.kickoff:(e.data||s.data||p.kickoff),time:m.kick?(p.kickHora||''):(e.hora||s.hora||''),end:'',
     loc:s.loc||e.loc||'',meetLink:'',resp,resps:null,done:!!e.feito,priority:'',obs:m.s,equipe:null,projeto:{cid:c.id,etapa:m.id,ciclo:p.ciclo||1}});
@@ -3398,10 +3425,13 @@ function prjCriarEvento(c,m){
 function prjRemover(etapa){
   const c=clientById(prjCid),m=PRJ_BY[etapa];if(!c||!m||m.kick)return;
   if(!confirm('Tirar "'+prjTitulo(m)+'" do projeto de '+c.name+'?\n\nA tarefa sai da agenda (se ainda não foi feita) e a etapa some da mensagem do grupo. Dá para voltar depois.'))return;
-  const e=prjEtapa(c,m),ev=c.projeto.finalizado?prjEv(c,m):null;
+  const e=prjEtapa(c,m),lig=prjEvLig(c,m),ev=lig||(c.projeto.finalizado?prjEv(c,m):null);
+  let msg='Etapa tirada do projeto';
   if(ev){e.data=ev.date;e.hora=ev.time||'';e.loc=ev.loc||'';
-    if(!ev.done){state.tombstones.events[ev.id]=Date.now();state.events=state.events.filter(x=>x!==ev);}}
-  e.removida=true;touch(c);prjRecalc(c);saveData();prjRender();render();toast('Etapa tirada do projeto');
+    if(lig||!String(ev.id).startsWith('pj-')){ // tarefa que VOCÊ marcou na agenda: só desliga do projeto, não apaga
+      delete ev.projeto;touch(ev);e.evId=null;msg='Etapa tirada do projeto (a tarefa continua na agenda)';
+    }else if(!ev.done){state.tombstones.events[ev.id]=Date.now();state.events=state.events.filter(x=>x!==ev);}}
+  e.removida=true;touch(c);prjRecalc(c);saveData();prjRender();render();toast(msg);
 }
 function prjVoltar(etapa){
   const c=clientById(prjCid),m=PRJ_BY[etapa];if(!c||!m)return;
@@ -3462,7 +3492,7 @@ function prjFechar(){const sc=$('#prjScrim');if(sc)sc.classList.remove('on');prj
 function prjSalvar(){const c=clientById(prjCid);if(!c)return;prjRecalc(c);touch(c);saveData();prjRender();}
 function prjCampo(etapa,campo,v){
   const c=clientById(prjCid),m=PRJ_BY[etapa];if(!c||!m)return;
-  const e=prjEtapa(c,m),p=c.projeto,ev=(p.finalizado||m.kick)?prjEv(c,m):null;
+  const e=prjEtapa(c,m),p=c.projeto,ev=(p.finalizado||m.kick||prjEvLig(c,m))?prjEv(c,m):null;
   if(campo==='data'){if(!v)return;prjMudaData(c,m,v);e.manual=true;if(m.kick&&!p.finalizado)p.kickoff=v;if(m.kick&&ev)p.kickoff=v;}
   else if(campo==='hora'){if(ev){ev.time=v;if(!v)ev.end='';touch(ev);}else if(m.kick)p.kickHora=v;else e.hora=v;}
   else if(campo==='loc'){if(ev){ev.loc=v;touch(ev);}else e.loc=v;}
@@ -3479,6 +3509,8 @@ function prjFinalizar(){
   prjAtivas(c).forEach(m=>{
     if(m.kick){const kev=prjKickEv(c);if(kev){ // o kick-off marcado pelo comercial vira a 1ª etapa (não cria outro)
       if(!kev.projeto){kev.projeto={cid:c.id,etapa:'ko',ciclo:p.ciclo||1};touch(kev);}return;}}
+    const ja=prjEvLig(c,m); // já marcada na agenda: só liga ao projeto, não cria outra
+    if(ja){if(!ja.projeto){ja.projeto={cid:c.id,etapa:m.id,ciclo:p.ciclo||1};touch(ja);}return;}
     const ev=prjCriarEvento(c,m);if(!ev)return;
     n++;por[ev.resp]=(por[ev.resp]||0)+1;
   });
@@ -3548,6 +3580,7 @@ function prjRender(){
           <button class="prj-tag${s.cli?' on':''}" ${edita?`onclick="prjCampo('${m.id}','cli')"`:''} title="Aparece na mensagem do grupo do cliente?">👁 cliente${s.cli?'':' (não)'}</button>
           ${prjTipo(m)==='outro'?'<span class="prj-tag moveu" title="Crie a demanda em Config → Demandas para cair na agenda certa">sem demanda no Config</span>':''}
           ${m.kick?(s.doCalendario||(s.ev&&s.ev.projeto&&!s.ev.id.startsWith('pj-'))?'<span class="prj-tag on" title="A data e a hora vêm da tarefa de kick-off que o comercial marcou no calendário">📅 puxado do calendário</span>':'<span class="prj-tag moveu" title="Quando o comercial marcar o kick-off deste cliente no calendário, ele aparece aqui sozinho">nenhum kick-off no calendário</span>'):''}
+          ${!m.kick&&s.ev&&!String(s.ev.id).startsWith('pj-')?'<span class="prj-tag on" title="Data e hora vêm da tarefa que você marcou na agenda deste cliente">📅 da agenda</span>':''}
           ${s.moveu?'<span class="prj-tag moveu">↪ andou junto</span>':''}
           ${e.antes?`<span class="prj-tag moveu" title="Você escolheu esta data à mão; ela fica como está">⚠ antes de ${esc(prjTitulo(prjAnterior(c,m)))}</span>`:''}
           ${s.apagada?(edita?`<button class="prj-tag moveu" onclick="prjRecriar('${m.id}')" title="A tarefa foi apagada da agenda. Clique para criar de novo">↩ Recriar na agenda</button>`:'<span class="prj-tag moveu">tarefa apagada da agenda</span>'):''}

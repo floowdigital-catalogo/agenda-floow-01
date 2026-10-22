@@ -3293,27 +3293,21 @@ const PRJ_MODELO=[
     nd = o nome da tarefa é o da DEMANDA no Config · apos+du = X dias depois de outra etapa ·
     antes+du = X dias ANTES de outra · alt = a opção mais folgada, usada quando a agenda do responsável está cheia ·
     combinar = a data é marcada com o cliente (captação) */
- {id:'ko',  fase:1,nd:true,t:'Reunião de kick-off',s:'Oferta, metas e agenda dos 60 dias',re:/kick/,tipo:'comp',cli:true,kick:true},
+ {id:'ko',  fase:1,nd:true,t:'Reunião de kick-off',s:'Oferta, metas e agenda dos 60 dias',msg:'Data do kick-off',re:/kick/,tipo:'comp',cli:true,kick:true},
  {id:'foto',fase:1,nd:true,t:'Foto profissional do WhatsApp',s:'1 dia depois do kick-off',msg:'Previsão para produção da foto do WhatsApp',re:/foto/,tipo:'prev',cli:true,apos:'ko',du:1},
- {id:'cap', fase:1,nd:true,t:'Captação de criativos',s:'Data e hora combinadas com o cliente',msg:'Captação dos novos criativos',re:/captac/,tipo:'comp',cli:true,apos:'ko',du:2,combinar:true},
- {id:'edi', fase:1,nd:true,t:'Edição de criativos',s:'2 dias depois da captação',msg:'Previsão para entrega dos criativos prontos',re:/edicao/,tipo:'prev',cli:true,apos:'cap',du:2},
- {id:'pa',  fase:1,nd:true,t:'Planejamento estratégico de anúncios',s:'4 dias depois do kick-off (ou 5, se a agenda estiver cheia)',msg:'Previsão para ativação das campanhas de tráfego',re:/planejamento estrat.*anuncio/,tipo:'prev',cli:true,apos:'ko',du:4,alt:5},
- {id:'chk', fase:1,t:'Checagem final',s:'Mesmo dia da ativação das campanhas',msg:'Checagem final',re:/otimizac.*campanha/,tipo:'prev',cli:true,apos:'pa',du:0},
- {id:'rot', fase:1,nd:true,t:'Planejamento estratégico de criativos',s:'1 dia antes da captação (ou 2, se a agenda estiver cheia)',msg:'Previsão para entrega dos roteiros',re:/planejamento estrat.*criativ/,tipo:'prev',cli:true,antes:'cap',du:1,alt:2},
  {id:'cat', fase:1,nd:true,t:'Implementação do catálogo',s:'2 dias depois do kick-off',msg:'Previsão para entrega do catálogo',re:/catalogo estrat|criacao.*catalogo|implementac.*catalogo/,tipo:'prev',cli:true,apos:'ko',du:2},
  {id:'link',fase:1,nd:true,t:'Link estratégico de Instagram',s:'1 dia depois do catálogo',msg:'Previsão para entrega do link estratégico',re:/link estrat/,tipo:'prev',cli:true,apos:'cat',du:1},
+ {id:'pa',  fase:1,nd:true,t:'Planejamento estratégico de anúncios',s:'4 dias depois do kick-off (ou 5, se a agenda estiver cheia)',msg:'Previsão para ativação das campanhas de tráfego',re:/planejamento estrat.*anuncio/,tipo:'prev',cli:true,apos:'ko',du:4,alt:5},
+ {id:'cap', fase:1,nd:true,t:'Captação de criativos',s:'Data e hora combinadas com o cliente',msg:'Captação dos novos criativos',re:/captac/,tipo:'comp',cli:true,apos:'ko',du:2,combinar:true},
+ {id:'edi', fase:1,nd:true,t:'Edição de criativos',s:'2 dias depois da captação',msg:'Previsão para entrega dos criativos prontos',re:/edicao/,tipo:'prev',cli:true,apos:'cap',du:2},
+ {id:'rot', fase:1,nd:true,t:'Planejamento estratégico de criativos',s:'1 dia antes da captação (ou 2, se a agenda estiver cheia)',msg:'Previsão para entrega dos roteiros',re:/planejamento estrat.*criativ/,tipo:'prev',cli:true,antes:'cap',du:1,alt:2},
+ {id:'chk', fase:1,t:'Checagem final',s:'Mesmo dia da entrega dos novos criativos',msg:'Checagem final',re:/otimizac.*campanha/,tipo:'prev',cli:true,apos:'edi',du:0},
  {id:'a15', fase:2,t:'Alinhamento comercial de 15 dias',s:'Mostrar o que foi feito, como estão os resultados e as projeções',re:/alinhamento estrat|alinhamento mensal/,tipo:'comp',cli:true,ancora:10},
- {id:'a30', fase:3,nd:true,t:'Alinhamento mensal',s:'Resultados do mês. Sem resultado: novas estratégias (troca de produto ou oferta)',re:/alinhamento estrat|alinhamento mensal/,tipo:'comp',cli:true,ancora:21},
- // tarefas da equipe (não vão na mensagem do cliente)
- {id:'ig',  fase:4,t:'Instagram vinculado ao gerenciador',s:'Instagram da marca no gerenciador de anúncios',msg:'Vincular o Instagram da marca ao gerenciador de anúncios',re:/planejamento estrat.*anuncio/,tipo:'comp',cli:false,apos:'ko',du:1},
- {id:'com', fase:4,nd:true,t:'Implementação comercial',s:'Atendimento do WhatsApp pronto para receber os contatos',re:/implementac.*comercial/,tipo:'prev',cli:false,apos:'ko',du:2},
- {id:'add', fase:4,t:'Adicionar os criativos novos nas campanhas',s:'Criativos novos no ar junto com os primeiros',re:/otimizac.*campanha/,tipo:'prev',cli:false,apos:'edi',du:1},
- {id:'rel', fase:4,t:'Relatório semanal',s:'Envio de sexta: números da semana e próximos passos',re:/relatorio/,tipo:'prev',cli:false,ancora:5,sexta:true}
 ];
 const PRJ_BY={};PRJ_MODELO.forEach(m=>PRJ_BY[m.id]=m);
 const PRJ_FASES={1:'Mês 1 · Implementação',2:'Acompanhamento · 15 dias',3:'Fechamento do mês',4:'Tarefas internas da equipe'};
 /* ordem de CÁLCULO (cada etapa depois daquela de que depende) */
-const PRJ_CALC=['ko','foto','ig','cat','link','com','pa','chk','cap','rot','edi','add','rel','a15','a30'];
+const PRJ_CALC=['ko','foto','cat','link','pa','cap','rot','edi','chk','a15'];
 /* ⏰ expediente para encaixar as tarefas: 08:30–12:00 e 13:00–17:00, seg a sex */
 const PRJ_TURNOS=[[510,720],[780,1020]];
 /* ⏱ quanto tempo cada etapa leva: o que você definir no Projeto vale para todos os projetos; senão, o tempo médio da demanda */

@@ -1292,7 +1292,7 @@ function mergeStates(remote,local){
   const cfgSrc=((local.cfgUpdatedAt||0)>=(remote.cfgUpdatedAt||0))?local:remote;
   return {
     ...remote, ...local,
-    users:cfgSrc.users, types:cfgSrc.types, checklist:cfgSrc.checklist,
+    users:cfgSrc.users, types:cfgSrc.types, checklist:cfgSrc.checklist, prjDuracoes:cfgSrc.prjDuracoes,
     driveRoot:cfgSrc.driveRoot, driveTree:cfgSrc.driveTree, driveShares:cfgSrc.driveShares, driveTemplates:cfgSrc.driveTemplates,
     cfgUpdatedAt:Math.max(local.cfgUpdatedAt||0,remote.cfgUpdatedAt||0),
     events:mergeArrById(remote.events,local.events,tomb.events),
@@ -1323,6 +1323,7 @@ let lastSyncAt=0;
 async function refreshFromCloud(){
   if(!currentUser||!state)return;
   if(document.querySelector('.scrim.on'))return;           // não interrompe edição em modal
+  if(tab==='config')return;                                  // no Config não redesenha (apagaria o que você está ajustando)
   const ae=document.activeElement;                          // não interrompe quem está digitando
   if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))return;
   try{
@@ -3288,24 +3289,99 @@ function addTaskForClient(){const c=clientById(openClientId);closeClient();openE
    responsável da demanda — e a tarefa passa a ser a própria etapa: mudou data/hora no calendário, muda
    aqui e na mensagem do grupo. Etapa que vem depois de outra nunca fica antes dela (anda junto). */
 const PRJ_MODELO=[
- /* ordem e nomes definidos pelo Eduardo (16/10/2026). nd = o nome da tarefa é o da DEMANDA no Config */
- {id:'ko', fase:1,nd:true,t:'Reunião de kick-off',s:'Oferta, metas e agenda dos 60 dias',re:/kick/,tipo:'comp',cli:true,kick:true},
- {id:'pres',fase:1,t:'Link estratégico de Instagram e foto do WhatsApp',s:'Presença pronta',msg:'Previsão para entrega do link estratégico e da foto do WhatsApp',re:/link estrat/,tipo:'prev',cli:true,apos:'ko',du:1},
- {id:'ig', fase:1,t:'Instagram vinculado ao gerenciador',s:'Instagram da marca no gerenciador de anúncios',msg:'Vincular o Instagram da marca ao gerenciador de anúncios',re:/planejamento estrat.*anuncio/,tipo:'comp',cli:true,apos:'ko',du:1},
- {id:'rot',fase:1,nd:true,t:'Planejamento estratégico de criativos',s:'Roteiros dos criativos',msg:'Previsão para entrega dos roteiros',re:/planejamento estrat.*criativ/,tipo:'prev',cli:true,apos:'ko',du:1},
- {id:'pa', fase:1,nd:true,t:'Planejamento estratégico de anúncios',s:'Campanhas montadas no gerenciador',msg:'Previsão para ativação das campanhas de tráfego',re:/planejamento estrat.*anuncio/,tipo:'prev',cli:true,apos:'ko',du:2},
- {id:'com',fase:1,nd:true,t:'Implementação comercial',s:'Atendimento do WhatsApp pronto para receber os contatos',re:/implementac.*comercial/,tipo:'prev',cli:false,apos:'ko',du:2},
- {id:'cap',fase:1,nd:true,t:'Captação de criativos',s:'Gravação com o cliente',msg:'Captação dos novos criativos',re:/captac/,tipo:'comp',cli:true,apos:'rot',du:1},
- {id:'cat',fase:1,nd:true,t:'Implementação do catálogo',s:'Criação do catálogo',msg:'Previsão para entrega do catálogo',re:/catalogo estrat|criacao.*catalogo|implementac.*catalogo/,tipo:'prev',cli:true,apos:'ko',du:4},
- {id:'chk',fase:1,t:'Otimização e checagem',s:'Leitura e análise de todo o projeto e do que foi feito',re:/otimizac.*campanha/,tipo:'prev',cli:false,apos:'pa',du:3},
- {id:'edi',fase:1,nd:true,t:'Edição de criativos',s:'Edição e aprovação',msg:'Previsão para entrega dos criativos prontos',re:/edicao/,tipo:'prev',cli:true,apos:'cap',du:2},
- {id:'add',fase:1,t:'Adicionar os criativos novos nas campanhas',s:'Criativos novos no ar junto com os primeiros',re:/otimizac.*campanha/,tipo:'prev',cli:false,apos:'edi',du:1},
- {id:'rel',fase:2,t:'Relatório semanal',s:'Envio de sexta: números da semana e próximos passos',re:/relatorio/,tipo:'prev',cli:false,ancora:5,sexta:true},
- {id:'a15',fase:2,t:'Alinhamento comercial de 15 dias',s:'Mostrar o que foi feito, como estão os resultados e as projeções',re:/alinhamento estrat|alinhamento mensal/,tipo:'comp',cli:true,ancora:10},
- {id:'a30',fase:3,nd:true,t:'Alinhamento mensal',s:'Resultados do mês. Sem resultado: novas estratégias (troca de produto ou oferta)',re:/alinhamento estrat|alinhamento mensal/,tipo:'comp',cli:true,ancora:21}
+ /* MODELO DE AGENDAMENTO do Eduardo (22/10/2026). Tudo em DIAS ÚTEIS.
+    nd = o nome da tarefa é o da DEMANDA no Config · apos+du = X dias depois de outra etapa ·
+    antes+du = X dias ANTES de outra · alt = a opção mais folgada, usada quando a agenda do responsável está cheia ·
+    combinar = a data é marcada com o cliente (captação) */
+ {id:'ko',  fase:1,nd:true,t:'Reunião de kick-off',s:'Oferta, metas e agenda dos 60 dias',re:/kick/,tipo:'comp',cli:true,kick:true},
+ {id:'foto',fase:1,nd:true,t:'Foto profissional do WhatsApp',s:'1 dia depois do kick-off',msg:'Previsão para produção da foto do WhatsApp',re:/foto/,tipo:'prev',cli:true,apos:'ko',du:1},
+ {id:'cap', fase:1,nd:true,t:'Captação de criativos',s:'Data e hora combinadas com o cliente',msg:'Captação dos novos criativos',re:/captac/,tipo:'comp',cli:true,apos:'ko',du:2,combinar:true},
+ {id:'edi', fase:1,nd:true,t:'Edição de criativos',s:'2 dias depois da captação',msg:'Previsão para entrega dos criativos prontos',re:/edicao/,tipo:'prev',cli:true,apos:'cap',du:2},
+ {id:'pa',  fase:1,nd:true,t:'Planejamento estratégico de anúncios',s:'4 dias depois do kick-off (ou 5, se a agenda estiver cheia)',msg:'Previsão para ativação das campanhas de tráfego',re:/planejamento estrat.*anuncio/,tipo:'prev',cli:true,apos:'ko',du:4,alt:5},
+ {id:'chk', fase:1,t:'Checagem final',s:'Mesmo dia da ativação das campanhas',msg:'Checagem final',re:/otimizac.*campanha/,tipo:'prev',cli:true,apos:'pa',du:0},
+ {id:'rot', fase:1,nd:true,t:'Planejamento estratégico de criativos',s:'1 dia antes da captação (ou 2, se a agenda estiver cheia)',msg:'Previsão para entrega dos roteiros',re:/planejamento estrat.*criativ/,tipo:'prev',cli:true,antes:'cap',du:1,alt:2},
+ {id:'cat', fase:1,nd:true,t:'Implementação do catálogo',s:'2 dias depois do kick-off',msg:'Previsão para entrega do catálogo',re:/catalogo estrat|criacao.*catalogo|implementac.*catalogo/,tipo:'prev',cli:true,apos:'ko',du:2},
+ {id:'link',fase:1,nd:true,t:'Link estratégico de Instagram',s:'1 dia depois do catálogo',msg:'Previsão para entrega do link estratégico',re:/link estrat/,tipo:'prev',cli:true,apos:'cat',du:1},
+ {id:'a15', fase:2,t:'Alinhamento comercial de 15 dias',s:'Mostrar o que foi feito, como estão os resultados e as projeções',re:/alinhamento estrat|alinhamento mensal/,tipo:'comp',cli:true,ancora:10},
+ {id:'a30', fase:3,nd:true,t:'Alinhamento mensal',s:'Resultados do mês. Sem resultado: novas estratégias (troca de produto ou oferta)',re:/alinhamento estrat|alinhamento mensal/,tipo:'comp',cli:true,ancora:21},
+ // tarefas da equipe (não vão na mensagem do cliente)
+ {id:'ig',  fase:4,t:'Instagram vinculado ao gerenciador',s:'Instagram da marca no gerenciador de anúncios',msg:'Vincular o Instagram da marca ao gerenciador de anúncios',re:/planejamento estrat.*anuncio/,tipo:'comp',cli:false,apos:'ko',du:1},
+ {id:'com', fase:4,nd:true,t:'Implementação comercial',s:'Atendimento do WhatsApp pronto para receber os contatos',re:/implementac.*comercial/,tipo:'prev',cli:false,apos:'ko',du:2},
+ {id:'add', fase:4,t:'Adicionar os criativos novos nas campanhas',s:'Criativos novos no ar junto com os primeiros',re:/otimizac.*campanha/,tipo:'prev',cli:false,apos:'edi',du:1},
+ {id:'rel', fase:4,t:'Relatório semanal',s:'Envio de sexta: números da semana e próximos passos',re:/relatorio/,tipo:'prev',cli:false,ancora:5,sexta:true}
 ];
 const PRJ_BY={};PRJ_MODELO.forEach(m=>PRJ_BY[m.id]=m);
-const PRJ_FASES={1:'Mês 1 · Implementação',2:'Acompanhamento · 15 dias',3:'Fechamento do mês'};
+const PRJ_FASES={1:'Mês 1 · Implementação',2:'Acompanhamento · 15 dias',3:'Fechamento do mês',4:'Tarefas internas da equipe'};
+/* ordem de CÁLCULO (cada etapa depois daquela de que depende) */
+const PRJ_CALC=['ko','foto','ig','cat','link','com','pa','chk','cap','rot','edi','add','rel','a15','a30'];
+/* ⏰ expediente para encaixar as tarefas: 08:30–12:00 e 13:00–17:00, seg a sex */
+const PRJ_TURNOS=[[510,720],[780,1020]];
+/* ⏱ quanto tempo cada etapa leva: o que você definir no Projeto vale para todos os projetos; senão, o tempo médio da demanda */
+const prjDur=m=>Math.min((state.prjDuracoes&&Number(state.prjDuracoes[m.id]))||typeDur(prjTipo(m))||60,240);
+const PRJ_DUR_OPC=[15,30,45,60,90,120,150,180,240];
+const prjDurTxt=n=>n<60?n+'min':(n%60?Math.floor(n/60)+'h'+pad(n%60):(n/60)+'h');
+/* ⚠ aviso de agenda cheia: quem, que dia, qual entrega — e se outra pessoa que faz essa entrega está livre */
+const prjDiaTxt=s=>{const d=parseISO(s);return PRJ_DIAS[d.getDay()].replace('-feira','')+' '+prjCurta(s);};
+function prjAvisoHTML(m,a,edita){
+  const quem=respName(a.resp),alt=a.alt?userById(a.alt.uid):null;
+  return `<div style="margin-top:8px;padding:8px 10px;border-radius:8px;border:1px solid rgba(245,180,0,.45);background:rgba(245,180,0,.10);font-size:12.5px;line-height:1.45">
+    ⚠ <b>${prjDiaTxt(a.dia)}</b>: <b>${esc(quem)}</b> não tem horário livre para <b>${esc(prjTitulo(m))}</b> (${prjDurTxt(a.dur)}) no expediente.
+    ${a.movidoPara?` Coloquei em <b>${prjDiaTxt(a.movidoPara)}${a.horaMovida?' às '+a.horaMovida:''}</b>.`:' <b>Precisa realocar a data.</b>'}
+    ${alt?`<div style="margin-top:6px">✅ <b>${esc(alt.name)}</b> também faz essa entrega e está livre nesse dia às <b>${a.alt.hora}</b>.
+      ${edita?` <button class="btn" style="padding:4px 10px;font-size:12px" onclick="prjCampo('${m.id}','resp','${a.alt.uid}')">Passar para ${esc(alt.name)}</button>`:''}</div>`
+      :`<div style="margin-top:4px;color:var(--txt-dim)">Ninguém mais que faz essa entrega tem horário nesse dia.</div>`}
+  </div>`;
+}
+function prjDuracao(etapa,v){
+  const c=clientById(prjCid),m=PRJ_BY[etapa],n=Number(v);if(!m||!(n>0))return;
+  state.prjDuracoes=state.prjDuracoes||{};state.prjDuracoes[etapa]=n;state.cfgUpdatedAt=Date.now(); // vale como configuração (vence cópias antigas)
+  // tarefas deste projeto que ainda não foram feitas: ajusta o horário de término
+  if(c&&c.projeto&&c.projeto.finalizado){const ev=prjEv(c,m);if(ev&&!ev.done&&ev.time){ev.end=prjHHMM(Math.min(toMin(ev.time)+n,23*60+59));touch(ev);}}
+  if(c)touch(c);saveData();prjRender();toast('⏱ '+prjTitulo(m)+': '+prjDurTxt(n)+' (vale para os próximos projetos)');
+}
+const prjHHMM=n=>pad(Math.floor(n/60))+':'+pad(n%60);
+/* primeiro horário livre do responsável naquele dia (pula o que ele já tem na agenda e o almoço) */
+function prjSlot(c,m,dia,reservas,ignorarId,outraPessoa){
+  if(!dia||!prjUtil(dia))return '';
+  const resp=outraPessoa||prjResp(m,c),dur=prjDur(m);
+  const ocup=state.events.filter(e=>e.date===dia&&e.time&&e.id!==ignorarId&&evTemResp(e,resp)&&!(e.projeto&&e.projeto.cid===c.id&&!c.projeto.finalizado))
+    .map(e=>{const i=toMin(e.time);return [i,e.end?toMin(e.end):i+(typeDur(e.type)||60)];})
+    .concat((reservas[resp+'|'+dia]||[]))
+    .concat(prjOcupadoOutrosRascunhos(c,resp,dia));
+  for(const [a,b] of PRJ_TURNOS){
+    for(let t=a;t+dur<=b;t+=15){
+      if(!ocup.some(([i,f])=>t<f&&t+dur>i))return prjHHMM(t);
+    }
+  }
+  return '';
+}
+/* outros projetos ainda em montagem (5 kick-offs na mesma semana): os horários que eles já reservaram
+   também contam como ocupados, para dois projetos não usarem o mesmo horário da mesma pessoa */
+function prjOcupadoOutrosRascunhos(c,resp,dia){
+  const out=[];
+  (state.clients||[]).forEach(c2=>{
+    const p2=c2.projeto;if(c2.id===c.id||!p2||p2.finalizado||!p2.etapas)return;
+    PRJ_MODELO.forEach(m=>{
+      const e=p2.etapas[m.id];if(!e||e.removida||e.evId||e.data!==dia||!e.hora)return;
+      const r=(e.resp&&userById(e.resp))?e.resp:prjResp(m,c2);if(r!==resp)return;
+      const i=toMin(e.hora);out.push([i,i+prjDur(m)]);
+    });
+  });
+  return out;
+}
+function prjReservar(reservas,resp,dia,hora,dur){if(!hora||!dia)return;const k=resp+'|'+dia,i=toMin(hora);(reservas[k]=reservas[k]||[]).push([i,i+dur]);}
+/* volta N dias úteis */
+function prjMenosUteis(s,n){const d=parseISO(s);let k=0;while(k<n){d.setDate(d.getDate()-1);if(prjUtil(iso(d)))k++;}while(!prjUtil(iso(d)))d.setDate(d.getDate()-1);return iso(d);}
+/* data que a regra da etapa pede (alt=true usa a opção mais folgada) */
+function prjRegra(c,m,ko,dataDe,alt){
+  if(m.kick)return ko;
+  if(m.sexta)return prjSexta(prjSomaUteis(ko,m.ancora));
+  if(m.ancora!=null)return prjProxUtil(prjSomaUteis(ko,m.ancora));
+  const du=(alt&&m.alt!=null)?m.alt:m.du;
+  if(m.antes){const ref=dataDe(m.antes);return ref?prjMenosUteis(ref,du):prjSomaUteis(ko,1);}
+  const ref=dataDe(prjAnterior(c,m).id)||ko;
+  return du===0?prjProxUtil(ref):prjSomaUteis(ref,du);
+}
 /* nome da tarefa: o da demanda do Config (quando a etapa usa o nome dela) */
 function prjTitulo(m){if(m.nd){const t=TYPES_().find(x=>x.id===prjTipo(m));if(t&&t.id!=='outro')return t.label;}return m.t;}
 /* primeira sexta a partir do dia; se a sexta for feriado, adianta para o último dia útil antes */
@@ -3349,12 +3425,7 @@ function prjKickEv(c){
 function prjEvLig(c,m){const e=c.projeto&&c.projeto.etapas&&c.projeto.etapas[m.id];if(e&&e.evId){const x=state.events.find(v=>v.id===e.evId);if(x)return x;}return null;}
 const prjEv=(c,m)=>prjEvLig(c,m)||(m.kick&&prjKickEv(c))||state.events.find(e=>e.id===prjEvId(c,m));
 /* data sugerida de cada etapa (só para escolher a tarefa da agenda mais próxima) */
-function prjSugerida(c,m,ko){
-  if(m.kick)return ko;
-  if(m.sexta)return prjSexta(prjSomaUteis(ko,m.ancora));
-  if(m.ancora!=null)return prjSomaUteis(ko,m.ancora);
-  return prjSomaUteis(prjSugerida(c,prjAnterior(c,m),ko),m.du);
-}
+function prjSugerida(c,m,ko){return prjRegra(c,m,ko,id=>PRJ_BY[id]?prjSugerida(c,PRJ_BY[id],ko):null,false)||ko;}
 /* 📅 você marca as tarefas na agenda durante o kick-off → o projeto reconhece cada uma pela DEMANDA
    (a mais próxima da data sugerida) e usa a data/hora que você marcou, sem criar tarefa repetida */
 function prjVincularAgenda(c){
@@ -3391,23 +3462,60 @@ const prjRemovida=(c,m)=>!m.kick&&!!prjEtapa(c,m).removida;
 const prjAtivas=c=>PRJ_MODELO.filter(m=>!prjRemovida(c,m));
 /* etapa de que esta depende, pulando as removidas */
 function prjAnterior(c,m){let a=PRJ_BY[m.apos];while(a&&prjRemovida(c,a))a=PRJ_BY[a.apos];return a||PRJ_MODELO[0];}
-/* recalcula as datas. A data escolhida à mão MANDA (nunca é mexida); as outras seguem a sugestão
-   e, se a etapa anterior andou para frente, andam junto. */
+/* recalcula as datas pelo modelo de agendamento. A data escolhida à mão MANDA (nunca é mexida).
+   Antes de finalizar, cada etapa automática ganha DIA e HORÁRIO livres na agenda do responsável:
+   tenta a opção mais rápida; se a agenda dele estiver cheia, a mais folgada; senão o próximo dia útil livre. */
 function prjRecalc(c){
   const p=c.projeto,andou=[];
   const ko=prjGet(c,PRJ_MODELO[0]).data||p.kickoff;p.kickoff=ko;
   prjVincularAgenda(c); // tarefas que você já marcou na agenda viram as etapas
-  PRJ_MODELO.forEach(m=>{
-    if(m.kick||prjRemovida(c,m))return;
+  const reservas={};    // horários já usados por outras etapas deste mesmo rascunho
+  const dataDe=id=>{const m2=PRJ_BY[id];if(!m2||prjRemovida(c,m2))return null;return prjGet(c,m2).data||null;};
+  PRJ_CALC.forEach(id=>{
+    const m=PRJ_BY[id];if(!m||m.kick||prjRemovida(c,m))return;
     const e=prjEtapa(c,m),s=prjGet(c,m);
-    const minimo=m.sexta?prjSexta(prjSomaUteis(ko,m.ancora)):prjProxUtil(m.ancora!=null?prjSomaUteis(ko,m.ancora):prjSomaUteis(prjGet(c,prjAnterior(c,m)).data||ko,m.du));
-    e.moveu=false;
-    e.antes=!!(e.manual&&m.ancora==null&&s.data&&s.data<minimo); // escolhida à mão antes da etapa anterior: só avisa
+    const alvo=prjRegra(c,m,ko,dataDe,false)||ko;
+    e.moveu=false;e.apertado=false;
+    e.antes=!!(e.manual&&!m.antes&&m.ancora==null&&!m.sexta&&s.data&&s.data<alvo); // à mão, antes da etapa anterior: só avisa
     if(p.finalizado){
       if(s.feito||s.apagada||e.manual)return;
-      if(m.ancora!=null){if(s.data!==minimo)prjMudaData(c,m,minimo);}                          // alinhamentos presos ao kick-off
-      else if(s.data<minimo){prjMudaData(c,m,minimo);e.moveu=true;andou.push(prjTitulo(m));}    // a anterior andou: esta anda junto
-    }else if(!e.manual||!e.data)e.data=minimo;
+      if(m.ancora!=null||m.sexta){if(s.data!==alvo)prjMudaData(c,m,alvo);}                                  // presos ao kick-off
+      else if(m.antes){if(s.data>alvo){prjMudaData(c,m,alvo);e.moveu=true;andou.push(prjTitulo(m));}}      // a de referência voltou: esta volta junto
+      else if(s.data<alvo){prjMudaData(c,m,alvo);e.moveu=true;andou.push(prjTitulo(m));}                    // a anterior andou: esta anda junto
+      return;
+    }
+    if(s.ev)return; // veio da agenda: data e hora são as que você marcou
+    const dur=prjDur(m),resp=prjResp(m,c);
+    e.aviso=null;
+    // 👀 dia sem horário para ESTA pessoa: procura outra pessoa que também faz essa entrega e está livre nesse dia
+    const avisar=(dia,movidoPara,horaMovida)=>{
+      let alt=null;
+      for(const u of respForDemand(prjTipo(m))){if(u.id===resp)continue;const h=prjSlot(c,m,dia,reservas,null,u.id);if(h){alt={uid:u.id,hora:h};break;}}
+      e.aviso={dia,resp,dur,alt,movidoPara:movidoPara||null,horaMovida:horaMovida||''};
+    };
+    if(e.manual&&e.data){ // data escolhida à mão
+      if(!e.horaManual&&!m.combinar){e.hora=prjSlot(c,m,e.data,reservas)||'';if(!e.hora)avisar(e.data);}
+      prjReservar(reservas,resp,e.data,e.hora,dur);return;
+    }
+    if(m.combinar){e.data=alvo;if(!e.horaManual)e.hora='';return;} // captação: só sugere o dia; você combina com o cliente
+    // automático: opção rápida → folgada → próximos dias úteis
+    const opcoes=[alvo];
+    if(m.alt!=null){const a2=prjRegra(c,m,ko,dataDe,true);if(a2&&a2!==alvo)opcoes.push(a2);}
+    let dia=null,hora='';
+    for(const d of opcoes){const h=e.horaManual?e.hora:prjSlot(c,m,d,reservas);if(h){dia=d;hora=h;break;}}
+    if(!dia){
+      let d=opcoes[opcoes.length-1];
+      for(let k=0;k<8&&!dia;k++){
+        d=m.antes?prjMenosUteis(d,1):prjSomaUteis(d,1);
+        if(m.antes&&d<ko)break;
+        const h=prjSlot(c,m,d,reservas);if(h){dia=d;hora=h;}
+      }
+    }
+    if(dia&&dia!==alvo)e.apertado=true;
+    if(!dia||dia!==alvo)avisar(alvo,dia,hora); // o dia previsto não tinha horário para essa pessoa
+    e.data=dia||alvo;
+    if(!e.horaManual)e.hora=hora||'';
+    prjReservar(reservas,resp,e.data,e.hora,dur);
   });
   return andou;
 }
@@ -3415,7 +3523,9 @@ function prjRecalc(c){
 function prjCriarEvento(c,m){
   const p=c.projeto,id=prjEvId(c,m);if(state.events.some(x=>x.id===id)||prjEvLig(c,m))return null;
   const s=prjGet(c,m),e=prjEtapa(c,m),resp=prjResp(m,c);
-  const ev=touch({id,clientId:c.id,title:prjTitulo(m),type:prjTipo(m),date:m.kick?p.kickoff:(e.data||s.data||p.kickoff),time:m.kick?(p.kickHora||''):(e.hora||s.hora||''),end:'',
+  const hora=m.kick?(p.kickHora||''):(e.hora||s.hora||'');
+  const fim=hora?prjHHMM(Math.min(toMin(hora)+prjDur(m),23*60+59)):'';
+  const ev=touch({id,clientId:c.id,title:prjTitulo(m),type:prjTipo(m),date:m.kick?p.kickoff:(e.data||s.data||p.kickoff),time:hora,end:fim,
     loc:s.loc||e.loc||'',meetLink:'',resp,resps:null,done:!!e.feito,priority:'',obs:m.s,equipe:null,projeto:{cid:c.id,etapa:m.id,ciclo:p.ciclo||1}});
   if(state.tombstones&&state.tombstones.events)delete state.tombstones.events[id];
   state.events.push(ev);if(ev.done)applyDeliveryLink(ev);
@@ -3494,7 +3604,7 @@ function prjCampo(etapa,campo,v){
   const c=clientById(prjCid),m=PRJ_BY[etapa];if(!c||!m)return;
   const e=prjEtapa(c,m),p=c.projeto,ev=(p.finalizado||m.kick||prjEvLig(c,m))?prjEv(c,m):null;
   if(campo==='data'){if(!v)return;prjMudaData(c,m,v);e.manual=true;if(m.kick&&!p.finalizado)p.kickoff=v;if(m.kick&&ev)p.kickoff=v;}
-  else if(campo==='hora'){if(ev){ev.time=v;if(!v)ev.end='';touch(ev);}else if(m.kick)p.kickHora=v;else e.hora=v;}
+  else if(campo==='hora'){if(ev){ev.time=v;ev.end=v?prjHHMM(Math.min(toMin(v)+prjDur(m),23*60+59)):'';touch(ev);}else if(m.kick)p.kickHora=v;else{e.hora=v;e.horaManual=!!v;}}
   else if(campo==='loc'){if(ev){ev.loc=v;touch(ev);}else e.loc=v;}
   else if(campo==='feito'){if(ev){ev.done=!ev.done;applyDeliveryLink(ev);touch(ev);}else e.feito=!e.feito;}
   else if(campo==='cli'){e.cli=!e.cli;}
@@ -3581,17 +3691,21 @@ function prjRender(){
           ${prjTipo(m)==='outro'?'<span class="prj-tag moveu" title="Crie a demanda em Config → Demandas para cair na agenda certa">sem demanda no Config</span>':''}
           ${m.kick?(s.doCalendario||(s.ev&&s.ev.projeto&&!s.ev.id.startsWith('pj-'))?'<span class="prj-tag on" title="A data e a hora vêm da tarefa de kick-off que o comercial marcou no calendário">📅 puxado do calendário</span>':'<span class="prj-tag moveu" title="Quando o comercial marcar o kick-off deste cliente no calendário, ele aparece aqui sozinho">nenhum kick-off no calendário</span>'):''}
           ${!m.kick&&s.ev&&!String(s.ev.id).startsWith('pj-')?'<span class="prj-tag on" title="Data e hora vêm da tarefa que você marcou na agenda deste cliente">📅 da agenda</span>':''}
+          ${m.combinar&&!e.manual&&!s.ev?'<span class="prj-tag moveu" title="Marque a data e a hora que você combinou com o cliente — as etapas que dependem dela se ajustam sozinhas">🤝 combine com o cliente</span>':''}
           ${s.moveu?'<span class="prj-tag moveu">↪ andou junto</span>':''}
           ${e.antes?`<span class="prj-tag moveu" title="Você escolheu esta data à mão; ela fica como está">⚠ antes de ${esc(prjTitulo(prjAnterior(c,m)))}</span>`:''}
           ${s.apagada?(edita?`<button class="prj-tag moveu" onclick="prjRecriar('${m.id}')" title="A tarefa foi apagada da agenda. Clique para criar de novo">↩ Recriar na agenda</button>`:'<span class="prj-tag moveu">tarefa apagada da agenda</span>'):''}
         </div>
+        ${!p.finalizado&&e.aviso?prjAvisoHTML(m,e.aviso,edita):''}
       </div>
       <div class="prj-f">
         <div class="row">
           <input class="t" type="date" value="${s.data||''}" ${edita?`onchange="prjCampo('${m.id}','data',this.value)"`:'disabled'} aria-label="Data">
           <input class="t" type="time" value="${s.hora||''}" ${edita?`onchange="prjCampo('${m.id}','hora',this.value)"`:'disabled'} aria-label="Horário">
         </div>
-        <div class="prj-dia">${d?PRJ_DIAS[d.getDay()]+' · '+prjCurta(s.data):''}${s.hora?' · '+s.hora:' · sem horário'}</div>
+        <div class="prj-dia">${d?PRJ_DIAS[d.getDay()]+' · '+prjCurta(s.data):''}${s.hora?' · '+s.hora+'–'+prjHHMM(Math.min(toMin(s.hora)+prjDur(m),23*60+59)):' · sem horário'}</div>
+        ${edita&&!m.kick?`<div class="row" style="align-items:center"><span class="prj-dia" style="margin:0">⏱ leva</span>
+          <select class="t" style="width:auto;padding:4px 6px;font-size:12px" onchange="prjDuracao('${m.id}',this.value)" title="Quanto tempo esta atividade leva (vale para os próximos projetos)">${(()=>{const cur=prjDur(m);return PRJ_DUR_OPC.concat(PRJ_DUR_OPC.includes(cur)?[]:[cur]).sort((a,b)=>a-b).map(n=>`<option value="${n}" ${n===cur?'selected':''}>${prjDurTxt(n)}</option>`).join('');})()}</select></div>`:''}
         ${m.tipo==='comp'&&!m.kick?`<input class="t" placeholder="Local (opcional)" value="${esc(s.loc)}" ${edita?`onchange="prjCampo('${m.id}','loc',this.value)"`:'disabled'} aria-label="Local">`:''}
       </div>
     </div>`;
@@ -3599,11 +3713,18 @@ function prjRender(){
   if(removidas.length)lista+=`<div class="prj-fase" style="color:var(--txt-faint)">Tiradas deste projeto</div>
     <div style="display:flex;flex-wrap:wrap;gap:6px">${removidas.map(m=>`<span class="prj-tag" style="display:inline-flex;gap:6px;align-items:center">${esc(prjTitulo(m))}${edita?` <button class="prj-tag on" onclick="prjVoltar('${m.id}')" title="Colocar de volta no projeto">↩ Voltar</button>`:''}</span>`).join('')}</div>`;
   const msg=p.finalizado?prjMensagem(c):'';
+  // ⚠ resumo dos conflitos de agenda deste projeto
+  const avs=p.finalizado?[]:prjAtivas(c).map(m=>({m,a:prjEtapa(c,m).aviso})).filter(x=>x.a);
+  const resumoAvisos=avs.length?`<div style="margin:0 0 14px;padding:10px 12px;border-radius:10px;border:1px solid rgba(245,180,0,.45);background:rgba(245,180,0,.10)">
+      <b>⚠ ${avs.length} conflito(s) de agenda</b> — no dia previsto, a pessoa não tem horário livre no expediente (08:30–12:00 · 13:00–17:00):
+      <ul style="margin:6px 0 0;padding-left:18px;font-size:12.5px">${avs.map(({m,a})=>`<li><b>${prjDiaTxt(a.dia)}</b> · ${esc(respName(a.resp))} · ${esc(prjTitulo(m))} (${prjDurTxt(a.dur)})${a.alt?` — <b>${esc(respName(a.alt.uid))}</b> está livre às ${a.alt.hora}`:''}${a.movidoPara?` — foi para ${prjDiaTxt(a.movidoPara)}`:' — <b>realocar</b>'}</li>`).join('')}</ul>
+    </div>`:'';
   w.innerHTML=`<h2>🗓️ Projeto 60 dias · ${c.code?'#'+esc(c.code)+' ':''}${esc(c.name)} <span class="x" onclick="prjFechar()">&times;</span></h2>
     <div style="margin:-4px 0 14px">
       <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px"><span><b>${g.feitas}</b> de ${g.total} etapas feitas</span><span class="empty-hint" style="margin:0">${g.prox?'Próxima: '+esc(prjTitulo(g.prox.m))+' · '+prjCurta(g.prox.s.data):'Projeto concluído 🎉'}</span></div>
       <div class="prj-bar"><i style="width:${g.feitas/g.total*100}%"></i></div>
     </div>
+    ${resumoAvisos}
     <div class="prj-grid">
       <div style="min-width:0">
         <div class="empty-hint" style="margin:0 0 10px">${p.finalizado
@@ -4119,7 +4240,14 @@ function renderTypesList(){
       </div>
     </div>`).join('');
 }
-function recalcTypeDur(i){const h=parseInt($('#durH'+i).value)||0;const m=parseInt($('#durM'+i).value)||0;typesDraft[i].dur=h*60+m;}
+/* ⏱ tempo médio: salva NA HORA (não depende do "Salvar tudo") — é ele que o Projeto usa para encaixar na agenda */
+let durSalvarT=null;
+function recalcTypeDur(i){
+  const h=parseInt($('#durH'+i).value)||0;const m=parseInt($('#durM'+i).value)||0;
+  typesDraft[i].dur=h*60+m;
+  const t=(state.types||[]).find(x=>x.id===typesDraft[i].id);
+  if(t){t.dur=h*60+m;state.cfgUpdatedAt=Date.now();clearTimeout(durSalvarT);durSalvarT=setTimeout(()=>{saveData();toast('⏱ Tempo de "'+t.label+'" salvo: '+(t.dur?fmtDur(t.dur):'sem tempo'));},700);}
+}
 function addType(){typesDraft.push({id:uid(),em:'📌',label:'',link:null});renderTypesList();renderCfgList();}
 
 function renderCheckList(){
@@ -4289,7 +4417,7 @@ async function loadLive(){
 /* ⚡ ao vivo sem clicar: a cada 5 min, se o robô gravou números novos, a tela se atualiza sozinha
    (não interrompe quem está digitando nem com janela aberta) */
 setInterval(async()=>{
-  if(!currentUser||document.hidden||document.querySelector('.scrim.on'))return;
+  if(!currentUser||document.hidden||document.querySelector('.scrim.on')||tab==='config')return;
   const ae=document.activeElement;if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))return;
   try{
     const r=await window.storage.get('floow-agora',true);const v=(r&&r.value)?JSON.parse(r.value):null;

@@ -1124,7 +1124,10 @@ function renderPrio(){document.querySelectorAll('#fPrio .prio-btn').forEach(b=>b
 function prioDot(ev){const p=ev&&ev.priority;return p&&PRIO[p]?`<span class="prio-tag" style="background:${PRIO[p].color}" title="${PRIO[p].label}"></span> `:'';}
 let fClient='', fResp='', fType='';  // calendar filters (cliente · responsável · demanda)
 const isAdmin=()=>!!(currentUser&&currentUser.isAdmin);
-const isCS=()=>!!(currentUser&&currentUser.isCS&&!currentUser.isAdmin); // Customer Success: gerencia, mas SEM Financeiro/Config/Horas
+const isCS=()=>!!(currentUser&&currentUser.isCS&&!currentUser.isAdmin&&!currentUser.isViewer); // Customer Success: gerencia, mas SEM Financeiro/Config/Horas
+/* 👁️ Visualizador (ex.: Head de Criativo): vê a agenda da equipe toda, só das demandas liberadas no Config, e NÃO edita nada */
+const isViewer=()=>!!(currentUser&&currentUser.isViewer&&!currentUser.isAdmin);
+const viewerVe=e=>{const vt=(currentUser&&currentUser.verTipos)||[];return !vt.length||vt.includes(e.type);}; // nenhuma marcada = todas
 const canManage=()=>isAdmin()||isCS(); // pode criar/editar tarefas e ver dados de toda a equipe
 const myMember=()=>currentUser?currentUser.id:null;
 let clientSearch='', clientStatusFilter='ativos', clientHealthFilter='all';
@@ -1307,6 +1310,7 @@ function mergeStates(remote,local){
 }
 let saveChain=Promise.resolve();
 async function saveData(){
+  if(isViewer())return saveChain; // 👁️ visualizador nunca grava no banco (trava de segurança)
   // serializa as gravações e mescla com o remoto antes de escrever
   saveChain=saveChain.then(async()=>{
     try{
@@ -1395,6 +1399,7 @@ function cliTxt(e){return e&&e.rotina?'🔁 tarefa fixa':clientName(e&&e.clientI
 function clientInterno(c){return !!c&&(!!c.interno||/^0+$/.test(String(c.code||'').trim()));} // #00 = a própria FLOOW: só serve pra criar demanda (fora de Resultados/Otimizações/ativos)
 function visibleEvents(){
   let evs=state.events.filter(e=>!clientArchived(e.clientId)); // esconde demandas de clientes arquivados
+  if(isViewer())return evs.filter(viewerVe);
   if(!canManage()){return evs.filter(e=>evTemResp(e,myMember()));}
   if(fClient)evs=evs.filter(e=>e.clientId===fClient);
   if(fResp)evs=evs.filter(e=>evTemResp(e,fResp));
@@ -1508,7 +1513,7 @@ function render(){
     else renderCal(app);
   }else{
     if(tab!=='tasks'&&tab!=='pastas')tab='cal';
-    if(side)side.innerHTML=minha+item('cal','📅','Calendário')+item('tasks','✅','Minhas tarefas')+item('pastas','📂','Pastas dos clientes');
+    if(side)side.innerHTML=minha+item('cal','📅','Calendário')+item('tasks','✅',isViewer()?'Tarefas':'Minhas tarefas')+item('pastas','📂','Pastas dos clientes');
     app.insertAdjacentHTML('beforeend',paginaCab(tab));
     if(tab==='tasks')renderTasks(app);else if(tab==='pastas')renderPastas(app);else renderCal(app);
   }
@@ -1582,7 +1587,7 @@ function renderUserChip(){
   // nome, papel, Minha conta · Sair e o tema ficam no rodapé da barra lateral (design v2)
   const su=$('#sideUser');
   if(su)su.innerHTML=`<b>${esc(currentUser.name)}</b>
-    <div class="role">${isAdmin()?'Administrador':(isCS()?'CS':'Equipe')}</div>
+    <div class="role">${isAdmin()?'Administrador':(isCS()?'CS':(isViewer()?'Visualizador':'Equipe'))}</div>
     <a onclick="abrirMinhaArea()">Minha conta</a><span class="sep">·</span><a onclick="logout()">Sair</a>
     <button class="tema-btn" onclick="alternarTema()">${claro?'🌙 Tema escuro':'☀️ Tema claro'}</button>`;
 }
@@ -2069,10 +2074,10 @@ function renderTasks(app){
   const byDate=(a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||''));
   const itemHtml=(e,over)=>{const d=parseISO(e.date);const dd=`${pad(d.getDate())}/${pad(d.getMonth()+1)}`;
     return `<div class="tk${over?' over':''}" onclick="openEv('${e.id}')"><span class="tk-d">${over?'⚠ ':''}${dd}${fmtRange(e)?' · '+fmtRange(e):''}</span><span class="tk-t">${prioDot(e)}${typeOf(e.type).em} ${esc(e.title)}<span class="tk-c"> · ${esc(cliTxt(e))}</span></span></div>`;};
-  const members=canManage()?state.users:state.users.filter(m=>m.id===myMember());
-  const evAtivos=state.events.filter(e=>!clientArchived(e.clientId)); // ignora demandas de clientes arquivados
+  const evAtivos=state.events.filter(e=>!clientArchived(e.clientId)&&(!isViewer()||viewerVe(e))); // ignora demandas de clientes arquivados (e, p/ visualizador, as não liberadas)
+  const members=canManage()?state.users:(isViewer()?state.users.filter(m=>evAtivos.some(e=>evTemResp(e,m.id))):state.users.filter(m=>m.id===myMember()));
   let totalOver=0;members.forEach(m=>{totalOver+=evAtivos.filter(e=>evTemResp(e,m.id)&&!e.done&&e.date<today).length;});
-  const head=`<div class="list-head">${canManage()?'Tarefas por usuário':'Suas tarefas'} · <b class="${totalOver?'bad':''}">${totalOver} atrasada${totalOver===1?'':'s'}</b></div>`;
+  const head=`<div class="list-head">${canManage()||isViewer()?'Tarefas por usuário':'Suas tarefas'} · <b class="${totalOver?'bad':''}">${totalOver} atrasada${totalOver===1?'':'s'}</b></div>`;
   const panels=members.map(m=>{
     const mine=evAtivos.filter(e=>evTemResp(e,m.id));
     const overdue=mine.filter(e=>!e.done&&e.date<today).sort(byDate);
@@ -2836,7 +2841,7 @@ function renderCal(app){
     <select class="filter" id="rFilter" onchange="fResp=this.value;render()"></select>
     <select class="filter" id="tFilter" onchange="fType=this.value;render()"></select>
     <button class="btn primary" onclick="openEv(null,view==='day'?iso(cursor):null)">+ Nova</button>`
-    :`<div class="spacer"></div><span class="mine-badge">★ Suas demandas</span>`;
+    :`<div class="spacer"></div><span class="mine-badge">${isViewer()?'👁️ Só visualização':'★ Suas demandas'}</span>`;
   tb.innerHTML=`
     <div class="nav"><button class="arrow" onclick="step(-1)">‹</button><div class="period">${period}</div><button class="arrow" onclick="step(1)">›</button></div>
     <button class="btn ghost" onclick="goToday()">Hoje</button>
@@ -3843,6 +3848,9 @@ function openEv(id,presetDate,presetClient){
   $('#evDel').style.display=(id&&canManage())?'block':'none';
   $('#evCompromisso').style.display=id?'block':'none';
   $('#evSave').textContent=ro?'Salvar status':'Salvar';
+  // 👁️ visualizador: só olha — sem "concluído" e sem salvar
+  $('#evSave').style.display=isViewer()?'none':'';$('#fDone').style.pointerEvents=isViewer()?'none':'';$('#fDone').style.opacity=isViewer()?'.6':'';
+  if(isViewer())$('#evTitle').childNodes[0].nodeValue='Demanda (só visualização) ';
   $('#evScrim').classList.add('on');
 }
 function closeEv(){$('#evScrim').classList.remove('on');editingId=null;}
@@ -3909,6 +3917,7 @@ function updateDurHint(){
 }
 $('#fEnd')&&document.addEventListener('input',e=>{if(e.target.id==='fEnd')updateDurHint();});
 function saveEv(){
+  if(isViewer()){closeEv();return;} // visualizador não altera nada
   if(!canManage()){ // função só altera o "concluído" da própria demanda
     if(editingId){const e=state.events.find(x=>x.id===editingId);if(e&&evTemResp(e,myMember())){e.done=draftDone;touch(e);applyDeliveryLink(e);}}
     saveData();closeEv();render();toast(draftDone?'Concluído — entrega marcada':'Status atualizado');return;
@@ -4195,7 +4204,8 @@ function renderCfgList(){
         <input type="color" class="tcolor" value="${u.color||'#888888'}" oninput="cfgDraft[${i}].color=this.value">
         <input class="t uname" value="${esc(u.name)}" placeholder="Nome" oninput="cfgDraft[${i}].name=this.value">
         <label class="uadmin"><input type="checkbox" ${u.isAdmin?'checked':''} onchange="cfgDraft[${i}].isAdmin=this.checked;renderCfgList()"> Admin</label>
-        ${u.isAdmin?'':`<label class="uadmin" title="Customer Success: vê Painel, Calendário, Tarefas, Entregas, Otimizações e Clientes — mas NÃO o Financeiro nem o Config"><input type="checkbox" ${u.isCS?'checked':''} onchange="cfgDraft[${i}].isCS=this.checked"> 🤝 CS</label>`}
+        ${u.isAdmin?'':`<label class="uadmin" title="Customer Success: vê Painel, Calendário, Tarefas, Entregas, Otimizações e Clientes — mas NÃO o Financeiro nem o Config"><input type="checkbox" ${u.isCS?'checked':''} onchange="cfgDraft[${i}].isCS=this.checked;if(this.checked)cfgDraft[${i}].isViewer=false;renderCfgList()"> 🤝 CS</label>`}
+        ${u.isAdmin?'':`<label class="uadmin" title="Só visualizar: vê a agenda da equipe toda (só as demandas marcadas abaixo) e NÃO edita nada"><input type="checkbox" ${u.isViewer?'checked':''} onchange="cfgDraft[${i}].isViewer=this.checked;if(this.checked)cfgDraft[${i}].isCS=false;renderCfgList()"> 👁️ Só visualizar</label>`}
         ${googleClientId()?`<label class="uadmin" title="Criar as tarefas desta pessoa direto na Agenda do Google dela"><input type="checkbox" ${u.googleSync?'checked':''} onchange="cfgDraft[${i}].googleSync=this.checked"> 📅 Agenda</label>`:''}
         <button class="rm" onclick="cfgDraft.splice(${i},1);renderCfgList()">×</button>
       </div>
@@ -4205,9 +4215,12 @@ function renderCfgList(){
       </div>
       <div class="cfg-dem-lbl">Responsável pelas demandas:</div>
       <div class="cfg-dems">${DEMAND_OPTS().map(t=>`<button class="dembtn ${u.demands.includes(t.id)?'on':''}" onclick="toggleCfgDemand(${i},'${t.id}')">${t.em} ${t.label}</button>`).join('')}</div>
+      ${u.isViewer&&!u.isAdmin?`<div class="cfg-dem-lbl">👁️ Pode visualizar (de toda a equipe) — nenhuma marcada = todas:</div>
+      <div class="cfg-dems">${DEMAND_OPTS().map(t=>`<button class="dembtn ${(u.verTipos||[]).includes(t.id)?'on':''}" onclick="toggleCfgVer(${i},'${t.id}')">${t.em} ${t.label}</button>`).join('')}</div>`:''}
     </div>`).join('');
 }
 function toggleCfgDemand(i,tid){const d=cfgDraft[i].demands;const k=d.indexOf(tid);k>=0?d.splice(k,1):d.push(tid);renderCfgList();}
+function toggleCfgVer(i,tid){const d=cfgDraft[i].verTipos=(cfgDraft[i].verTipos||[]).slice();const k=d.indexOf(tid);k>=0?d.splice(k,1):d.push(tid);renderCfgList();}
 function addCfgUser(){cfgDraft.push({id:uid(),name:'',email:'',pass:'',isAdmin:false,color:PALETTE[cfgDraft.length%PALETTE.length],demands:[]});renderCfgList();}
 
 function renderTypesList(){
@@ -4268,7 +4281,7 @@ async function saveConfig(){
     try{await window.floowAuth.salvarEquipe(users.map(u=>({email:u.email,nome:u.name.trim(),papel:u.isAdmin?'admin':(u.isCS?'cs':'operacao')})));}
     catch(e){toast('⚠️ Não salvei os acessos no banco: '+e.message);return;}
   }
-  state.users=users.map(u=>({id:u.id,name:u.name.trim()||u.email.split('@')[0],email:u.email.trim(),...(window.floowAuth?{}:{pass:u.pass}),isAdmin:!!u.isAdmin,isCS:!!u.isCS&&!u.isAdmin,googleSync:!!u.googleSync,color:u.color||'#888888',demands:(u.demands||[]).filter(d=>types.find(t=>t.id===d))}));
+  state.users=users.map(u=>({id:u.id,name:u.name.trim()||u.email.split('@')[0],email:u.email.trim(),...(window.floowAuth?{}:{pass:u.pass}),isAdmin:!!u.isAdmin,isCS:!!u.isCS&&!u.isAdmin&&!u.isViewer,isViewer:!!u.isViewer&&!u.isAdmin,verTipos:(u.isViewer&&!u.isAdmin)?(u.verTipos||[]).filter(d=>types.find(t=>t.id===d)):[],googleSync:!!u.googleSync,color:u.color||'#888888',demands:(u.demands||[]).filter(d=>types.find(t=>t.id===d))}));
   state.types=types.map(t=>({id:t.id,em:(t.em||'📌').trim()||'📌',label:t.label.trim(),link:(t.link&&validLinks.has(t.link))?t.link:null,dur:Number(t.dur)||0,online:!!t.online,equipe:!!t.equipe}));
   state.checklist=check.map(c=>({id:c.id,label:c.label.trim()}));
   if(driveDraft){state.driveRoot=(driveDraft.root||'').trim();state.driveTree=(driveDraft.tree||'');

@@ -861,7 +861,7 @@
 <div class="scrim" id="evScrim">
   <div class="modal">
     <h2 id="evTitle">Nova entrega <span class="x" onclick="closeEv()">&times;</span></h2>
-    <div id="fClientWrap"><label class="f">Cliente</label>
+    <div id="fClientWrap"><label class="f">Cliente <span style="color:var(--danger);text-transform:none">* obrigatório</span></label>
     <input class="t" id="fClient" list="clientList" placeholder="Digite ou escolha o cliente"></div>
     <datalist id="clientList"></datalist>
     <label class="f">Demandas</label>
@@ -4124,7 +4124,11 @@ function saveEv(){
     equipe=draftEquipe.filter(id=>temEmail(userById(id)));
     if(!equipe.length){toast('Escolha pelo menos um integrante — ou use "👥 Todos os integrantes"');return;}
   }
-  const cid=findOrCreateClient($('#fClient').value)||(state.clients[0]&&state.clients[0].id);
+  // 🔒 cliente obrigatório: antes, sem cliente, a tarefa caía no 1º da lista (Brizon). Só a tarefa fixa dispensa
+  let cid=findOrCreateClient($('#fClient').value);
+  const evEditado=editingId?state.events.find(e=>e.id===editingId):null;
+  if(!cid&&(draftFixar||(evEditado&&evEditado.rotina)))cid=(evEditado&&evEditado.clientId)||(state.clients[0]&&state.clients[0].id); // tarefa fixa: cliente não aparece
+  if(!cid){toast('⚠️ Escolha o cliente antes de salvar');const f=$('#fClient');if(f){f.focus();f.style.borderColor='var(--danger)';setTimeout(()=>f.style.borderColor='',2500);}return;}
   const evAnt=editingId?state.events.find(e=>e.id===editingId):null;
   // etapa do projeto mantém o nome dela (ex.: "Alinhamento de 45 dias"), a menos que troquem a demanda
   const title=(evAnt&&evAnt.projeto&&evAnt.type===draftType)?evAnt.title:typeOf(draftType).label;

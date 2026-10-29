@@ -4224,6 +4224,7 @@ function rotSemear(){
   return mudou;
 }
 /* cria as tarefas que faltam e ajusta as futuras (não concluídas) se a rotina mudou */
+const ROT_TOMB_CORTE=Date.parse('2026-10-29T18:30:00Z'); // tarefas fixas apagadas antes disso (o apagão das 15:20) são recriadas
 function rotinasGarantir(forcar){
   if(!state||!currentUser||!canManage())return;
   if(!forcar&&rotinasGarantir.ult&&Date.now()-rotinasGarantir.ult<3600000)return;
@@ -4233,10 +4234,12 @@ function rotinasGarantir(forcar){
   if(rotVincular())mudou=true;
   const hoje=iso(new Date()),tomb=(state.tombstones&&state.tombstones.events)||{},cid=rotClienteFloow();
   const ativas=state.rotinas.filter(r=>r.ativo!==false&&(r.userId===ROT_TODOS||userById(r.userId)));
-  const doRot=new Map(ativas.map(r=>[r.id,r]));
-  // futuras de rotinas apagadas/pausadas saem da agenda
+  // futuras de rotinas apagadas/pausadas saem da agenda — SÓ quando a tarefa fixa foi mesmo apagada (tombstone) ou pausada.
+  // (29/10/2026: um navegador abriu sem a lista de tarefas fixas e apagou as 73 futuras de todo mundo; rotina "sumida" não apaga mais nada)
+  const rotApagada=(state.tombstones&&state.tombstones.rotinas)||{};
+  const pausada=new Set(state.rotinas.filter(r=>r.ativo===false).map(r=>r.id));
   state.events=state.events.filter(e=>{
-    if(!e.rotina||e.done||e.date<hoje||doRot.has(e.rotina))return true;
+    if(!e.rotina||e.done||e.date<hoje||!(rotApagada[e.rotina]||pausada.has(e.rotina)))return true;
     if(state.tombstones)state.tombstones.events[e.id]=Date.now();mudou=true;return false;
   });
   for(let i=0;i<ROT_HORIZONTE;i++){
@@ -4257,7 +4260,7 @@ function rotinasGarantir(forcar){
         if(!ev.done&&(mudouResps||Object.keys(campos).some(k=>ev[k]!==campos[k]))){Object.assign(ev,campos,{resps});touch(ev);mudou=true;}
         return;
       }
-      if(tomb[id])return; // alguém apagou esta à mão
+      if(tomb[id]&&tomb[id]>ROT_TOMB_CORTE)return; // alguém apagou esta à mão (as do apagão de 29/10 são ignoradas e voltam)
       state.events.push(touch({id,rotina:r.id,...campos,date:dia,
         resps,done:false,obs:r.obs||'🔁 Tarefa fixa',loc:'',meetLink:'',equipe:null}));
       mudou=true;

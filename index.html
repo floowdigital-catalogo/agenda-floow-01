@@ -3549,7 +3549,10 @@ function prjRecalc(c){
     const e=prjEtapa(c,m),s=prjGet(c,m);
     const alvo=prjRegra(c,m,ko,dataDe,false)||ko;
     e.moveu=false;e.apertado=false;
-    e.antes=!!(e.manual&&!m.antes&&m.ancora==null&&!m.sexta&&s.data&&s.data<alvo); // à mão, antes da etapa anterior: só avisa
+    // à mão e ANTES da etapa de que depende (ex.: edição antes da captação): só avisa.
+    // Compara com a data da etapa anterior, não com a regra — edição 1 dia depois da captação (regra: 2) não é "antes".
+    const dAnt=m.apos?dataDe(prjAnterior(c,m).id):null;
+    e.antes=!!(e.manual&&!m.antes&&m.ancora==null&&!m.sexta&&s.data&&dAnt&&s.data<dAnt);
     if(p.finalizado){
       if(s.feito||s.apagada||e.manual)return;
       if(m.ancora!=null||m.sexta){if(s.data!==alvo)prjMudaData(c,m,alvo);}                                  // presos ao kick-off

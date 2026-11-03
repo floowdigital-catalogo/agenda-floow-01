@@ -1507,6 +1507,7 @@ function render(){
   document.body.classList.toggle('logged',!!currentUser);
   document.body.classList.toggle('embed',SUP_EMBED);
   if(!currentUser){const ta=$('#topArea');if(ta)ta.innerHTML='';renderLogin();return;}
+  prjOrganizarDemandas(); // só na primeira vez de um admin depois da atualização
   if(canManage()&&!painelLoaded&&!painelLoading)loadPainel(); // carrega a situação (aba Resultados) p/ Painel/Otimizações
   if(canManage()&&!saldosLoaded&&!saldosLoading)loadSaldos(); // carrega os saldos das contas (alerta de saldo baixo)
   renderUserChip();
@@ -3380,13 +3381,21 @@ const PRJ_MODELO=[
  {id:'cap', fase:1,nd:true,t:'Captação de criativos',s:'Data e hora combinadas com o cliente',msg:'Captação dos novos criativos',re:/captac/,tipo:'comp',cli:true,apos:'ko',du:2,combinar:true},
  {id:'edi', fase:1,nd:true,t:'Edição de criativos',s:'2 dias depois da captação',msg:'Previsão para entrega dos criativos prontos',re:/edicao/,tipo:'prev',cli:true,apos:'cap',du:2},
  {id:'rot', fase:1,nd:true,t:'Planejamento estratégico de criativos',s:'1 dia antes da captação (ou 2, se a agenda estiver cheia)',msg:'Previsão para entrega dos roteiros',re:/planejamento estrat.*criativ/,tipo:'prev',cli:true,antes:'cap',du:1,alt:2},
- {id:'chk', fase:1,t:'Checagem final',s:'Mesmo dia da entrega dos novos criativos',msg:'Checagem final',re:/otimizac.*campanha/,tipo:'prev',cli:true,apos:'edi',du:0},
- {id:'a15', fase:2,t:'Alinhamento comercial de 15 dias',s:'Mostrar o que foi feito, como estão os resultados e as projeções',re:/alinhamento estrat|alinhamento mensal/,tipo:'comp',cli:true,ancora:10},
+ /* MODELO do Eduardo (03/11/2026) — vale para os projetos NOVOS (v:2). Os já finalizados seguem com as etapas v:1.
+    corridos = dias corridos depois do kick-off (fim de semana/feriado vai para o próximo dia útil; recua = para o dia útil anterior) ·
+    quem = sugestão de responsável, usada só se a demanda não tiver ninguém no Config · dem = demanda criada no Config se ainda não existir */
+ {id:'imp', v:2,fase:1,t:'Implementação comercial',s:'1 dia útil depois das campanhas ligadas: implementar o playbook comercial na loja',msg:'Implementação comercial',re:/implementac.*comercial/,tipo:'comp',cli:true,apos:'pa',du:1,quem:/lorany/,dem:{id:'implcomercial',em:'🛠️',online:true}},
+ {id:'chk', v:1,fase:1,t:'Checagem final',s:'Mesmo dia da entrega dos novos criativos',msg:'Checagem final',re:/otimizac.*campanha/,tipo:'prev',cli:true,apos:'edi',du:0},
+ {id:'a15', v:1,fase:2,t:'Alinhamento comercial de 15 dias',s:'Mostrar o que foi feito, como estão os resultados e as projeções',re:/alinhamento estrat|alinhamento mensal/,tipo:'comp',cli:true,ancora:10},
+ {id:'chq', v:2,fase:2,t:'Checagem do projeto',s:'14 dias depois do kick-off, véspera do alinhamento: checar todo o projeto (interna)',re:/checagem|checar/,tipo:'prev',cli:false,corridos:14,recua:true,quem:/eduardo/,dem:{id:'checagemprojeto',em:'🔎',online:false}},
+ {id:'a15c',v:2,fase:2,t:'Alinhamento comercial de 15 dias',s:'15 dias depois do kick-off: o que foi feito, resultados e projeções',msg:'Alinhamento comercial de 15 dias',re:/alinhamento comercial/,tipo:'comp',cli:true,corridos:15,quem:/lorany/,dem:{id:'alinhcomercial',em:'🤝',online:true}},
+ {id:'a30', v:2,fase:3,t:'Alinhamento estratégico mensal',s:'30 dias depois do kick-off',msg:'Alinhamento estratégico mensal',re:/alinhamento estrat|alinhamento mensal/,tipo:'comp',cli:true,corridos:30,quem:/eduardo/,dem:{id:'alinhmensal',em:'🧭',online:true}},
+ {id:'a60', v:2,fase:3,t:'Fechamento do projeto',s:'60 dias depois do kick-off',msg:'Fechamento do projeto',re:/fechamento.*projeto/,tipo:'comp',cli:true,corridos:60,quem:/eduardo/,dem:{id:'fechamentoprojeto',em:'🏁',online:true}},
 ];
 const PRJ_BY={};PRJ_MODELO.forEach(m=>PRJ_BY[m.id]=m);
-const PRJ_FASES={1:'Mês 1 · Implementação',2:'Acompanhamento · 15 dias',3:'Fechamento do mês',4:'Tarefas internas da equipe'};
+const PRJ_FASES={1:'Mês 1 · Implementação',2:'Acompanhamento · 15 dias',3:'Acompanhamento · mensal e fechamento',4:'Tarefas internas da equipe'};
 /* ordem de CÁLCULO (cada etapa depois daquela de que depende) */
-const PRJ_CALC=['ko','foto','cat','link','pa','cap','rot','edi','chk','a15'];
+const PRJ_CALC=['ko','foto','cat','link','pa','imp','cap','rot','edi','chk','a15','chq','a15c','a30','a60'];
 /* ⏰ expediente para encaixar as tarefas: 08:30–12:00 e 13:00–17:00, seg a sex */
 const PRJ_TURNOS=[[510,720],[780,1020]];
 /* ⏱ quanto tempo cada etapa leva: o que você definir no Projeto vale para todos os projetos; senão, o tempo médio da demanda */
@@ -3448,6 +3457,7 @@ function prjMenosUteis(s,n){const d=parseISO(s);let k=0;while(k<n){d.setDate(d.g
 /* data que a regra da etapa pede (alt=true usa a opção mais folgada) */
 function prjRegra(c,m,ko,dataDe,alt){
   if(m.kick)return ko;
+  if(m.corridos!=null){const d=parseISO(ko);d.setDate(d.getDate()+m.corridos);return m.recua?prjMenosUteis(iso(d),0):prjProxUtil(iso(d));}
   if(m.sexta)return prjSexta(prjSomaUteis(ko,m.ancora));
   if(m.ancora!=null)return prjProxUtil(prjSomaUteis(ko,m.ancora));
   const du=(alt&&m.alt!=null)?m.alt:m.du;
@@ -3471,7 +3481,8 @@ function prjTipo(m){const t=TYPES_().filter(x=>x.id!=='outro').find(x=>m.re.test
 /* responsável: o escolhido na etapa; senão, quem cuida da demanda no Config; senão, o gestor do cliente */
 function prjResp(m,c){
   const e=c&&c.projeto&&c.projeto.etapas[m.id];if(e&&e.resp&&userById(e.resp))return e.resp;
-  const t=prjTipo(m);const r=t!=='outro'?respForDemand(t)[0]:null;return r?r.id:(c.owner||myMember());
+  const t=prjTipo(m);const r=t!=='outro'?respForDemand(t)[0]:null;if(r)return r.id; // quem manda é o Config → Demandas
+  const u=prjQuem(m);return u?u.id:(c.owner||myMember());
 }
 /* opções do seletor: primeiro quem cuida da demanda, depois o resto da equipe */
 function prjRespOpcoes(m,atual){
@@ -3506,7 +3517,7 @@ function prjVincularAgenda(c){
   const usados=new Set();
   PRJ_MODELO.forEach(m=>{const x=prjEv(c,m);if(x)usados.add(x.id);});
   // etapas com o nome da demanda escolhem primeiro (ex.: "Planejamento estratégico de anúncios" antes de "Instagram vinculado")
-  PRJ_MODELO.filter(m=>!m.kick&&!prjRemovida(c,m)).sort((a,b)=>(b.nd?1:0)-(a.nd?1:0)).forEach(m=>{
+  PRJ_MODELO.filter(m=>!m.kick&&prjDoModelo(c,m)&&!prjRemovida(c,m)).sort((a,b)=>(b.nd?1:0)-(a.nd?1:0)).forEach(m=>{
     if(prjEv(c,m))return;
     const t=prjTipo(m);if(t==='outro')return;
     const cand=state.events.filter(e=>e.clientId===c.id&&e.type===t&&!e.rotina&&!usados.has(e.id)&&e.date>=ko);
@@ -3532,7 +3543,41 @@ function prjMudaData(c,m,v){const e=prjEtapa(c,m);
   else if(m.kick)c.projeto.kickoff=v;else e.data=v;}
 /* etapas que valem neste cliente (o ✕ tira uma etapa do projeto dele) */
 const prjRemovida=(c,m)=>!m.kick&&!!prjEtapa(c,m).removida;
-const prjAtivas=c=>PRJ_MODELO.filter(m=>!prjRemovida(c,m));
+/* projeto já finalizado antes do modelo novo continua com as etapas antigas; rascunho e projeto novo usam as novas */
+const prjVersao=c=>{const p=c&&c.projeto;return p&&(p.modelo>=2||!p.finalizado)?2:1;};
+const prjDoModelo=(c,m)=>!m.v||m.v===prjVersao(c);
+const prjAtivas=c=>PRJ_MODELO.filter(m=>prjDoModelo(c,m)&&!prjRemovida(c,m));
+/* sugestão do modelo: só vale enquanto ninguém estiver marcado nessa demanda no Config */
+function prjQuem(m){return m.quem?(state.users||[]).find(x=>m.quem.test(rotNorm(x.name))):null;}
+/* roda UMA vez (state.demandasOrganizadas): deixa as demandas com o mesmo nome das etapas do projeto ("Checar…" vira
+   "Checagem do projeto"), leva o nome novo para as tarefas em aberto e as fixas, e cria as que faltam. Id e pessoas da demanda não mudam. */
+function prjOrganizarDemandas(){
+  if(!isAdmin()||state.demandasOrganizadas)return;
+  PRJ_MODELO.forEach(m=>{
+    if(!m.dem)return;
+    const t=TYPES_().find(x=>x.id!=='outro'&&m.re.test(rotNorm(x.label)));
+    if(!t||t.label===m.t)return;
+    const antigo=t.label;t.label=m.t;
+    (state.events||[]).forEach(e=>{if(e.type===t.id&&!e.done&&e.title===antigo){e.title=m.t;touch(e);}});
+    (state.rotinas||[]).forEach(r=>{if(r.type===t.id&&r.titulo===antigo){r.titulo=m.t;touch(r);}});
+  });
+  prjGarantirDemandas();
+  state.cfgUpdatedAt=Date.now();state.demandasOrganizadas=true;saveData();
+}
+/* cria no Config as demandas das etapas novas que ainda não existem (antes de "Outro").
+   A pessoa sugerida já entra marcada na demanda nova; depois quem altera é o Config, como nas outras. */
+function prjGarantirDemandas(){
+  if(!canManage())return false;let criou=false;
+  PRJ_MODELO.forEach(m=>{
+    if(!m.dem||TYPES_().some(x=>x.id!=='outro'&&m.re.test(rotNorm(x.label))))return;
+    const i=state.types.findIndex(x=>x.id==='outro'),novo={id:m.dem.id,em:m.dem.em,label:m.t,link:null,dur:60,online:!!m.dem.online,equipe:false};
+    if(i<0)state.types.push(novo);else state.types.splice(i,0,novo);
+    const u=prjQuem(m);if(u){u.demands=u.demands||[];u.demands.push(novo.id);}
+    criou=true;
+  });
+  if(criou)state.cfgUpdatedAt=Date.now();
+  return criou;
+}
 /* etapa de que esta depende, pulando as removidas */
 function prjAnterior(c,m){let a=PRJ_BY[m.apos];while(a&&prjRemovida(c,a))a=PRJ_BY[a.apos];return a||PRJ_MODELO[0];}
 /* recalcula as datas pelo modelo de agendamento. A data escolhida à mão MANDA (nunca é mexida).
@@ -3543,19 +3588,19 @@ function prjRecalc(c){
   const ko=prjGet(c,PRJ_MODELO[0]).data||p.kickoff;p.kickoff=ko;
   prjVincularAgenda(c); // tarefas que você já marcou na agenda viram as etapas
   const reservas={};    // horários já usados por outras etapas deste mesmo rascunho
-  const dataDe=id=>{const m2=PRJ_BY[id];if(!m2||prjRemovida(c,m2))return null;return prjGet(c,m2).data||null;};
+  const dataDe=id=>{const m2=PRJ_BY[id];if(!m2||!prjDoModelo(c,m2)||prjRemovida(c,m2))return null;return prjGet(c,m2).data||null;};
   PRJ_CALC.forEach(id=>{
-    const m=PRJ_BY[id];if(!m||m.kick||prjRemovida(c,m))return;
+    const m=PRJ_BY[id];if(!m||m.kick||!prjDoModelo(c,m)||prjRemovida(c,m))return;
     const e=prjEtapa(c,m),s=prjGet(c,m);
     const alvo=prjRegra(c,m,ko,dataDe,false)||ko;
     e.moveu=false;e.apertado=false;
     // à mão e ANTES da etapa de que depende (ex.: edição antes da captação): só avisa.
     // Compara com a data da etapa anterior, não com a regra — edição 1 dia depois da captação (regra: 2) não é "antes".
     const dAnt=m.apos?dataDe(prjAnterior(c,m).id):null;
-    e.antes=!!(e.manual&&!m.antes&&m.ancora==null&&!m.sexta&&s.data&&dAnt&&s.data<dAnt);
+    e.antes=!!(e.manual&&!m.antes&&m.ancora==null&&m.corridos==null&&!m.sexta&&s.data&&dAnt&&s.data<dAnt);
     if(p.finalizado){
       if(s.feito||s.apagada||e.manual)return;
-      if(m.ancora!=null||m.sexta){if(s.data!==alvo)prjMudaData(c,m,alvo);}                                  // presos ao kick-off
+      if(m.ancora!=null||m.corridos!=null||m.sexta){if(s.data!==alvo)prjMudaData(c,m,alvo);}                                  // presos ao kick-off
       else if(m.antes){if(s.data>alvo){prjMudaData(c,m,alvo);e.moveu=true;andou.push(prjTitulo(m));}}      // a de referência voltou: esta volta junto
       else if(s.data<alvo){prjMudaData(c,m,alvo);e.moveu=true;andou.push(prjTitulo(m));}                    // a anterior andou: esta anda junto
       return;
@@ -3670,6 +3715,7 @@ let prjCid=null;
 function prjAbrir(cid){
   const c=clientById(cid);if(!c)return;
   if(!c.projeto){c.projeto={ciclo:1,kickoff:iso(new Date()),kickHora:'',finalizado:false,etapas:{},janela:'prox'};prjKickEv(c);touch(c);saveData();}
+  if(prjVersao(c)===2&&prjGarantirDemandas())saveData();
   prjCid=cid;
   let sc=$('#prjScrim');
   if(!sc){document.body.insertAdjacentHTML('beforeend','<div class="scrim" id="prjScrim" onclick="if(event.target===this)prjFechar()"><div class="modal wide prj" id="prjModal"></div></div>');sc=$('#prjScrim');}
@@ -3691,6 +3737,7 @@ function prjCampo(etapa,campo,v){
 }
 function prjFinalizar(){
   const c=clientById(prjCid);if(!c)return;const p=c.projeto;
+  if(!p.finalizado)p.modelo=2;
   prjRecalc(c);
   let n=0;const por={};
   prjAtivas(c).forEach(m=>{
@@ -3748,7 +3795,8 @@ function prjJanela(j){const c=clientById(prjCid);if(!c)return;c.projeto.janela=j
 /* ---------- 🗺️ Roadmap: mapa visual do Projeto 60 dias (só lê — datas e "feito" vêm do projeto/agenda) ---------- */
 const RMAP_AREAS=[{k:'est',n:'Estratégia',c:'#b57bee'},{k:'pre',n:'Presença',c:'#4dd0e1'},{k:'ven',n:'Vendas',c:'#36d399'},{k:'cri',n:'Criativos',c:'#ff7a59'},{k:'anu',n:'Anúncios',c:'#5b8def'}];
 const RMAP_ETAPA={ko:['est','Kick-off','Kick-off'],foto:['pre','Foto WhatsApp'],cat:['ven','Catálogo'],link:['pre','Link estratégico'],pa:['anu','Ativação','Campanhas no ar'],
-  cap:['cri','Captação','Captação'],edi:['cri','Criativos prontos','Criativos novos'],rot:['cri','Roteiros'],chk:['anu','Checagem final'],a15:['est','Alinhamento 15 dias','Alinhamento 15 dias']}; // [área, nome curto, marco]
+  cap:['cri','Captação','Captação'],edi:['cri','Criativos prontos','Criativos novos'],rot:['cri','Roteiros'],chk:['anu','Checagem final'],a15:['est','Alinhamento 15 dias','Alinhamento 15 dias'],
+  imp:['ven','Implementação comercial','Implementação comercial'],chq:['est','Checagem'],a15c:['est','Alinhamento 15 dias','Alinhamento 15 dias'],a30:['est','Alinhamento mensal','Alinhamento mensal'],a60:['est','Fechamento','Fechamento']}; // [área, nome curto, marco]
 let rmapCid=null,rmapSel=null;
 /* 📝 anotações do cliente no Roadmap: c.notas=[{id,tipo,texto,quem,em}] — histórico, a mais nova em cima */
 const RMAP_NOTA_TIPOS=[{k:'otim',n:'🔧 Otimização feita'},{k:'ideia',n:'💡 O que pode fazer'},{k:'info',n:'📌 Informação importante'}];
@@ -3868,7 +3916,7 @@ function prjRender(){
   const p=c.projeto;prjRecalc(c);
   const g=prjProgresso(c),edita=canManage();
   let lista='',fase=0;
-  const removidas=PRJ_MODELO.filter(m=>prjRemovida(c,m));
+  const removidas=PRJ_MODELO.filter(m=>prjDoModelo(c,m)&&prjRemovida(c,m));
   prjAtivas(c).forEach(m=>{
     const s=prjGet(c,m),d=s.data?parseISO(s.data):null,u=userById(s.resp),e=prjEtapa(c,m);
     if(m.fase!==fase){fase=m.fase;lista+=`<div class="prj-fase">${PRJ_FASES[fase]}</div>`;}

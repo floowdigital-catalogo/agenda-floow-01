@@ -1339,7 +1339,7 @@ function mergeStates(remote,local){
   const cfgSrc=((local.cfgUpdatedAt||0)>=(remote.cfgUpdatedAt||0))?local:remote;
   return {
     ...remote, ...local,
-    users:cfgSrc.users, types:cfgSrc.types, checklist:cfgSrc.checklist, prjDuracoes:cfgSrc.prjDuracoes,
+    users:cfgSrc.users, types:cfgSrc.types, checklist:cfgSrc.checklist, prjDuracoes:cfgSrc.prjDuracoes, prjRespPadrao:cfgSrc.prjRespPadrao,
     driveRoot:cfgSrc.driveRoot, driveTree:cfgSrc.driveTree, driveShares:cfgSrc.driveShares, driveTemplates:cfgSrc.driveTemplates,
     cfgUpdatedAt:Math.max(local.cfgUpdatedAt||0,remote.cfgUpdatedAt||0),
     events:mergeArrById(remote.events,local.events,tomb.events),
@@ -3373,28 +3373,28 @@ const PRJ_MODELO=[
     nd = o nome da tarefa é o da DEMANDA no Config · apos+du = X dias depois de outra etapa ·
     antes+du = X dias ANTES de outra · alt = a opção mais folgada, usada quando a agenda do responsável está cheia ·
     combinar = a data é marcada com o cliente (captação) */
- {id:'ko',  fase:1,nd:true,t:'Reunião de kick-off',s:'Oferta, metas e agenda dos 60 dias',msg:'Data do kick-off',re:/kick/,tipo:'comp',cli:true,kick:true},
- {id:'foto',fase:1,nd:true,t:'Foto profissional do WhatsApp',s:'1 dia depois do kick-off',msg:'Previsão para produção da foto do WhatsApp',re:/foto/,tipo:'prev',cli:true,apos:'ko',du:1},
- {id:'cat', fase:1,nd:true,t:'Implementação do catálogo',s:'2 dias depois do kick-off',msg:'Previsão para entrega do catálogo',re:/catalogo estrat|criacao.*catalogo|implementac.*catalogo/,tipo:'prev',cli:true,apos:'ko',du:2},
- {id:'link',fase:1,nd:true,t:'Link estratégico de Instagram',s:'1 dia depois do catálogo',msg:'Previsão para entrega do link estratégico',re:/link estrat/,tipo:'prev',cli:true,apos:'cat',du:1},
+ {id:'ko',  fase:1,nd:true,quem:/eduardo/,t:'Reunião de kick-off',s:'Oferta, metas e agenda dos 60 dias',msg:'Data do kick-off',re:/kick/,tipo:'comp',cli:true,kick:true},
+ {id:'foto',fase:1,nd:true,quem:/rayssa/,t:'Foto profissional do WhatsApp',s:'1 dia depois do kick-off',msg:'Previsão para produção da foto do WhatsApp',re:/foto/,tipo:'prev',cli:true,apos:'ko',du:1},
+ {id:'cat', fase:1,nd:true,quem:/nathan/,t:'Implementação do catálogo',s:'2 dias depois do kick-off',msg:'Previsão para entrega do catálogo',re:/catalogo estrat|criacao.*catalogo|implementac.*catalogo/,tipo:'prev',cli:true,apos:'ko',du:2},
+ {id:'link',fase:1,nd:true,quem:/nathan/,t:'Link estratégico de Instagram',s:'1 dia depois do catálogo',msg:'Previsão para entrega do link estratégico',re:/link estrat/,tipo:'prev',cli:true,apos:'cat',du:1},
  {id:'pa',  fase:1,nd:true,t:'Planejamento estratégico de anúncios',s:'4 dias depois do kick-off (ou 5, se a agenda estiver cheia)',msg:'Previsão para ativação das campanhas de tráfego',re:/planejamento estrat.*anuncio/,tipo:'prev',cli:true,apos:'ko',du:4,alt:5,v:[1,2]},
- {id:'cap', fase:1,nd:true,t:'Captação de criativos',s:'Data e hora combinadas com o cliente',msg:'Captação dos novos criativos',nota:'Lembrar de levar os produtos pedidos: os 3 mais vendidos.',re:/captac/,tipo:'comp',cli:true,apos:'ko',du:2,combinar:true},
- {id:'edi', fase:1,nd:true,t:'Edição de criativos',s:'2 dias depois da captação',msg:'Previsão para entrega dos criativos prontos',re:/edicao/,tipo:'prev',cli:true,apos:'cap',du:2},
- {id:'rot', fase:1,nd:true,t:'Planejamento estratégico de criativos',s:'1 dia antes da captação (ou 2, se a agenda estiver cheia)',msg:'Previsão para entrega dos roteiros',re:/planejamento estrat.*criativ/,tipo:'prev',cli:true,antes:'cap',du:1,alt:2},
+ {id:'cap', fase:1,nd:true,quem:/clara/,t:'Captação de criativos',s:'Data e hora combinadas com o cliente',msg:'Captação dos novos criativos',nota:'Lembrar de levar os produtos pedidos: os 3 mais vendidos.',re:/captac/,tipo:'comp',cli:true,apos:'ko',du:2,combinar:true},
+ {id:'edi', fase:1,nd:true,quem:/yuri/,t:'Edição de criativos',s:'2 dias depois da captação',msg:'Previsão para entrega dos criativos prontos',re:/edicao/,tipo:'prev',cli:true,apos:'cap',du:2},
+ {id:'rot', fase:1,nd:true,quem:/\bbia\b/,t:'Planejamento estratégico de criativos',s:'1 dia antes da captação (ou 2, se a agenda estiver cheia)',msg:'Previsão para entrega dos roteiros',re:/planejamento estrat.*criativ/,tipo:'prev',cli:true,antes:'cap',du:1,alt:2},
  /* MODELO do Eduardo (03/11/2026) — vale para os projetos NOVOS (v:2). Os já finalizados seguem com as etapas v:1.
     corridos = dias corridos depois do kick-off (fim de semana/feriado vai para o próximo dia útil; recua = para o dia útil anterior) ·
     quem = sugestão de responsável, usada só se a demanda não tiver ninguém no Config · dem = demanda criada no Config se ainda não existir */
- {id:'imp', v:2,fase:1,t:'Implementação comercial',s:'1 dia útil depois das campanhas ligadas: implementar o playbook comercial na loja',msg:'Implementação comercial',re:/implementac.*comercial/,tipo:'comp',cli:true,apos:'pa',du:1,quem:/lorany/,dem:{id:'implcomercial',em:'🛠️',online:true}},
+ {id:'imp', v:2,fase:1,t:'Implementação comercial',s:'1 dia útil depois das campanhas ligadas: implementar o playbook comercial na loja',msg:'Implementação comercial',re:/implementac.*comercial/,tipo:'comp',cli:true,apos:'pa',du:1,quem:/lohany/,dem:{id:'implcomercial',em:'🛠️',online:true}},
  /* MODELO do Eduardo (06/11/2026, v:3) — REGRA: a campanha só sobe com os criativos prontos da FLOOW (a metodologia é essa).
     Subir antes é exceção: o cliente pediu e foi avisado (fica registrado em e.excecao). nota = linha extra na mensagem do grupo */
- {id:'cvs', v:3,fase:1,t:'Confirmar produtos da captação',s:'Véspera da captação: confirmar com o cliente que ele vai levar os 3 produtos mais vendidos',re:/confirmar produtos/,tipo:'prev',cli:false,antes:'cap',du:1,quem:/lorany/,dem:{id:'confirmaprodutos',em:'📦',online:false}},
- {id:'pav', v:3,fase:1,nd:true,t:'Planejamento estratégico de anúncios',s:'Mesmo dia da entrega dos criativos prontos: a campanha só sobe com os criativos da FLOOW',msg:'Previsão para ativação das campanhas de tráfego',re:/planejamento estrat.*anuncio/,tipo:'prev',cli:true,apos:'edi',du:0},
- {id:'chf', v:3,fase:1,t:'Checagem final',s:'1 dia útil depois da ativação: anúncios aprovados, entregando e conversas chegando (interna)',re:/otimizac.*campanha/,tipo:'prev',cli:false,apos:'pav',du:1},
- {id:'impv',v:3,fase:1,t:'Implementação comercial',s:'2 dias úteis depois da ativação: implementar o playbook comercial com as primeiras conversas reais',msg:'Implementação comercial',re:/implementac.*comercial/,tipo:'comp',cli:true,apos:'pav',du:2,quem:/lorany/,dem:{id:'implcomercial',em:'🛠️',online:true}},
+ {id:'cvs', v:3,fase:1,t:'Confirmar produtos da captação',s:'Véspera da captação: confirmar com o cliente que ele vai levar os 3 produtos mais vendidos',re:/confirmar produtos/,tipo:'prev',cli:false,antes:'cap',du:1,quem:/lohany/,dem:{id:'confirmaprodutos',em:'📦',online:false}},
+ {id:'pav', v:3,fase:1,nd:true,quem:/luan/,t:'Planejamento estratégico de anúncios',s:'Mesmo dia da entrega dos criativos prontos: a campanha só sobe com os criativos da FLOOW',msg:'Previsão para ativação das campanhas de tráfego',re:/planejamento estrat.*anuncio/,tipo:'prev',cli:true,apos:'edi',du:0},
+ {id:'chf', v:3,fase:1,quem:/eduardo/,t:'Checagem final',s:'1 dia útil depois da ativação: anúncios aprovados, entregando e conversas chegando (interna)',re:/otimizac.*campanha/,tipo:'prev',cli:false,apos:'pav',du:1},
+ {id:'impv',v:3,fase:1,t:'Implementação comercial',s:'2 dias úteis depois da ativação: implementar o playbook comercial com as primeiras conversas reais',msg:'Implementação comercial',re:/implementac.*comercial/,tipo:'comp',cli:true,apos:'pav',du:2,quem:/lohany/,dem:{id:'implcomercial',em:'🛠️',online:true}},
  {id:'chk', v:1,fase:1,t:'Checagem final',s:'Mesmo dia da entrega dos novos criativos',msg:'Checagem final',re:/otimizac.*campanha/,tipo:'prev',cli:true,apos:'edi',du:0},
  {id:'a15', v:1,fase:2,t:'Alinhamento comercial de 15 dias',s:'Mostrar o que foi feito, como estão os resultados e as projeções',re:/alinhamento estrat|alinhamento mensal/,tipo:'comp',cli:true,ancora:10},
  {id:'chq', v:[2,3],fase:2,t:'Checagem do projeto',s:'14 dias depois do kick-off, véspera do alinhamento: checar todo o projeto (interna)',re:/checagem|checar/,tipo:'prev',cli:false,corridos:14,recua:true,quem:/eduardo/,dem:{id:'checagemprojeto',em:'🔎',online:false}},
- {id:'a15c',v:[2,3],fase:2,t:'Alinhamento comercial de 15 dias',s:'15 dias depois do kick-off: o que foi feito, resultados e projeções',msg:'Alinhamento comercial de 15 dias',re:/alinhamento comercial/,tipo:'comp',cli:true,corridos:15,quem:/lorany/,dem:{id:'alinhcomercial',em:'🤝',online:true}},
+ {id:'a15c',v:[2,3],fase:2,t:'Alinhamento comercial de 15 dias',s:'15 dias depois do kick-off: o que foi feito, resultados e projeções',msg:'Alinhamento comercial de 15 dias',re:/alinhamento comercial/,tipo:'comp',cli:true,corridos:15,quem:/lohany/,dem:{id:'alinhcomercial',em:'🤝',online:true}},
  {id:'a30', v:[2,3],fase:3,t:'Alinhamento estratégico mensal',s:'30 dias depois do kick-off',msg:'Alinhamento estratégico mensal',re:/alinhamento estrat|alinhamento mensal/,tipo:'comp',cli:true,corridos:30,quem:/eduardo/,dem:{id:'alinhmensal',em:'🧭',online:true}},
  {id:'a60', v:[2,3],fase:3,t:'Fechamento do projeto',s:'60 dias depois do kick-off',msg:'Fechamento do projeto',re:/fechamento.*projeto/,tipo:'comp',cli:true,corridos:60,quem:/eduardo/,dem:{id:'fechamentoprojeto',em:'🏁',online:true}},
 ];
@@ -3487,6 +3487,7 @@ function prjTipo(m){const t=TYPES_().filter(x=>x.id!=='outro').find(x=>m.re.test
 /* responsável: o escolhido na etapa; senão, quem cuida da demanda no Config; senão, o gestor do cliente */
 function prjResp(m,c){
   const e=c&&c.projeto&&c.projeto.etapas[m.id];if(e&&e.resp&&userById(e.resp))return e.resp;
+  if(prjVersao(c)>=3){const pad=prjPadraoId(m);if(pad)return pad;} // responsavel padrao da etapa (projetos novos)
   const t=prjTipo(m);const r=t!=='outro'?respForDemand(t)[0]:null;if(r)return r.id; // quem manda é o Config → Demandas
   const u=prjQuem(m);return u?u.id:(c.owner||myMember());
 }
@@ -3575,6 +3576,13 @@ function prjConfirmaExcecao(c,e){
 const prjAtivas=c=>PRJ_MODELO.filter(m=>prjDoModelo(c,m)&&!prjRemovida(c,m));
 /* sugestão do modelo: só vale enquanto ninguém estiver marcado nessa demanda no Config */
 function prjQuem(m){return m.quem?(state.users||[]).find(x=>m.quem.test(rotNorm(x.name))):null;}
+/* responsavel padrao da etapa: o definido com o botao de padrao; senao, o do modelo */
+function prjPadraoId(m){const id=state.prjRespPadrao&&state.prjRespPadrao[m.id];if(id&&userById(id))return id;const u=prjQuem(m);return u?u.id:'';}
+function prjFixarPadrao(etapa,uid){
+  const m=PRJ_BY[etapa];if(!m||!userById(uid)||!canManage())return;
+  state.prjRespPadrao=state.prjRespPadrao||{};state.prjRespPadrao[etapa]=uid;state.cfgUpdatedAt=Date.now();
+  saveData();prjRender();toast(respName(uid)+' \u00e9 o padr\u00e3o desta etapa nos pr\u00f3ximos projetos');
+}
 /* roda UMA vez (state.demandasOrganizadas): deixa as demandas com o mesmo nome das etapas do projeto ("Checar…" vira
    "Checagem do projeto"), leva o nome novo para as tarefas em aberto e as fixas, e cria as que faltam. Id e pessoas da demanda não mudam. */
 function prjOrganizarDemandas(){
@@ -3964,6 +3972,7 @@ function prjRender(){
           ${edita
             ?`<select class="prj-tag" style="--c:${u&&u.color||'#888'};border-color:${u&&u.color||'var(--line)'};color:var(--txt);cursor:pointer" onchange="prjCampo('${m.id}','resp',this.value)" aria-label="Responsável">${prjRespOpcoes(m,s.resp)}</select>`
             :`<span class="prj-tag" style="--c:${u&&u.color||'#888'}"><i></i>${esc(u?u.name:'sem responsável')}</span>`}
+          ${edita&&prjVersao(c)>=3&&s.resp&&s.resp!==prjPadraoId(m)?`<button class="prj-tag on" onclick="prjFixarPadrao('${m.id}','${s.resp}')" title="Os próximos projetos já começam com esta pessoa nesta etapa. Os outros clientes não mudam.">⭐ usar como padrão</button>`:''}
           <span class="prj-tag">${m.tipo==='comp'?'Compromisso':'Entrega FLOOW'}</span>
           <button class="prj-tag${s.cli?' on':''}" ${edita?`onclick="prjCampo('${m.id}','cli')"`:''} title="Aparece na mensagem do grupo do cliente?">👁 cliente${s.cli?'':' (não)'}</button>
           ${prjTipo(m)==='outro'?'<span class="prj-tag moveu" title="Crie a demanda em Config → Demandas para cair na agenda certa">sem demanda no Config</span>':''}

@@ -1179,6 +1179,8 @@ const canManage=()=>isAdmin()||isCS(); // pode criar/editar tarefas e ver dados 
 /* 🔒 CS "sem agenda": faz tudo que o CS faz, mas NÃO mexe na agenda (não cria, edita, conclui nem apaga tarefas). */
 const soLeitura=()=>isCS()&&!!(currentUser&&currentUser.soLeitura);
 const podeAlterar=()=>canManage(); // mexer em clientes, projetos, melhorias, notas, Drive…
+/* 📈 Gestor de tráfego júnior: as próprias tarefas (como a equipe) + Otimizações, Resultados e Pastas */
+const isTrafego=()=>!!(currentUser&&currentUser.isTrafego&&!currentUser.isAdmin&&!currentUser.isCS&&!currentUser.isViewer);
 const podeAgenda=()=>canManage()&&!soLeitura(); // criar/editar/concluir/apagar TAREFAS da agenda
 const myMember=()=>currentUser?currentUser.id:null;
 let clientSearch='', clientStatusFilter='ativos', clientHealthFilter='all';
@@ -1527,7 +1529,7 @@ function render(){
   if(!currentUser){const ta=$('#topArea');if(ta)ta.innerHTML='';renderLogin();return;}
   prjOrganizarDemandas(); // só na primeira vez de um admin depois da atualização
   if(canManage()&&!painelLoaded&&!painelLoading)loadPainel(); // carrega a situação (aba Resultados) p/ Painel/Otimizações
-  if(canManage()&&!saldosLoaded&&!saldosLoading)loadSaldos(); // carrega os saldos das contas (alerta de saldo baixo)
+  if((canManage()||isTrafego())&&!saldosLoaded&&!saldosLoading)loadSaldos(); // carrega os saldos das contas (alerta de saldo baixo)
   renderUserChip();
   rotinasGarantir(); // 🔁 tarefas fixas: gera as dos próximos 14 dias (1x por hora, admin/CS)
   if(!notifyReady){
@@ -1574,6 +1576,15 @@ function render(){
     else if(tab==='melhorias')renderMelhorias(app);
     else if(tab==='config')renderConfig(app);
     else renderCal(app);
+  }else if(isTrafego()){
+    if(!['cal','tasks','otim','resultados','pastas'].includes(tab))tab='otim';
+    const sec=t=>`<div class="snav-sec">${t}</div>`;
+    if(side)side.innerHTML=minha+item('cal','📅','Calendário')+item('tasks','✅','Minhas tarefas')
+      +sec('Tráfego')+item('otim','📈','Otimizações')+item('resultados','📊','Resultados')
+      +sec('Clientes')+item('pastas','📂','Pastas dos clientes');
+    app.insertAdjacentHTML('beforeend',paginaCab(tab));
+    if(tab==='otim')renderOpt(app);else if(tab==='resultados')renderResultados(app);
+    else if(tab==='tasks')renderTasks(app);else if(tab==='pastas')renderPastas(app);else renderCal(app);
   }else{
     if(tab!=='tasks'&&tab!=='pastas')tab='cal';
     if(side)side.innerHTML=minha+item('cal','📅','Calendário')+item('tasks','✅',isViewer()?'Tarefas':'Minhas tarefas')+item('pastas','📂','Pastas dos clientes');
@@ -1650,7 +1661,7 @@ function renderUserChip(){
   // nome, papel, Minha conta · Sair e o tema ficam no rodapé da barra lateral (design v2)
   const su=$('#sideUser');
   if(su)su.innerHTML=`<b>${esc(currentUser.name)}</b>
-    <div class="role">${isAdmin()?'Administrador':(isCS()?(soLeitura()?'CS (sem agenda)':'CS'):(isViewer()?'Visualizador':'Equipe'))}</div>
+    <div class="role">${isAdmin()?'Administrador':(isCS()?(soLeitura()?'CS (sem agenda)':'CS'):(isViewer()?'Visualizador':(isTrafego()?'Tráfego jr':'Equipe')))}</div>
     <a onclick="abrirMinhaArea()">Minha conta</a><span class="sep">·</span><a onclick="logout()">Sair</a>
     <button class="tema-btn" onclick="alternarTema()">${claro?'🌙 Tema escuro':'☀️ Tema claro'}</button>`;
 }
@@ -4532,6 +4543,7 @@ function renderCfgList(){
         <label class="uadmin"><input type="checkbox" ${u.isAdmin?'checked':''} onchange="cfgDraft[${i}].isAdmin=this.checked;renderCfgList()"> Admin</label>
         ${u.isAdmin?'':`<label class="uadmin" title="Customer Success: vê Painel, Calendário, Tarefas, Entregas, Otimizações e Clientes — mas NÃO o Financeiro nem o Config"><input type="checkbox" ${u.isCS?'checked':''} onchange="cfgDraft[${i}].isCS=this.checked;if(this.checked)cfgDraft[${i}].isViewer=false;renderCfgList()"> 🤝 CS</label>`}
         ${(!u.isAdmin&&u.isCS)?`<label class="uadmin" title="Faz tudo que o CS faz (clientes, otimizações, projetos…), mas NÃO mexe na agenda: não cria, não edita, não conclui e não apaga tarefas — só vê."><input type="checkbox" ${u.soLeitura?'checked':''} onchange="cfgDraft[${i}].soLeitura=this.checked"> 🔒 não mexe na agenda</label>`:''}
+        ${(u.isAdmin||u.isCS||u.isViewer)?'':`<label class="uadmin" title="Gestor de tráfego júnior: as próprias tarefas + Otimizações, Resultados e Pastas. Sem Painel, Clientes, Financeiro, Config nem Robô."><input type="checkbox" ${u.isTrafego?'checked':''} onchange="cfgDraft[${i}].isTrafego=this.checked;renderCfgList()"> 📈 Tráfego jr</label>`}
         ${u.isAdmin?'':`<label class="uadmin" title="Só visualizar: vê a agenda da equipe toda (só as demandas marcadas abaixo) e NÃO edita nada"><input type="checkbox" ${u.isViewer?'checked':''} onchange="cfgDraft[${i}].isViewer=this.checked;if(this.checked)cfgDraft[${i}].isCS=false;renderCfgList()"> 👁️ Só visualizar</label>`}
         ${googleClientId()?`<label class="uadmin" title="Criar as tarefas desta pessoa direto na Agenda do Google dela"><input type="checkbox" ${u.googleSync?'checked':''} onchange="cfgDraft[${i}].googleSync=this.checked"> 📅 Agenda</label>`:''}
         <button class="rm" onclick="cfgDraft.splice(${i},1);renderCfgList()">×</button>
@@ -4608,7 +4620,7 @@ async function saveConfig(){
     try{await window.floowAuth.salvarEquipe(users.map(u=>({email:u.email,nome:u.name.trim(),papel:u.isAdmin?'admin':(u.isCS?'cs':'operacao')})));}
     catch(e){toast('⚠️ Não salvei os acessos no banco: '+e.message);return;}
   }
-  state.users=users.map(u=>({id:u.id,name:u.name.trim()||u.email.split('@')[0],email:u.email.trim(),...(window.floowAuth?{}:{pass:u.pass}),isAdmin:!!u.isAdmin,isCS:!!u.isCS&&!u.isAdmin&&!u.isViewer,soLeitura:!!u.soLeitura&&!!u.isCS&&!u.isAdmin&&!u.isViewer,isViewer:!!u.isViewer&&!u.isAdmin,verTipos:(u.isViewer&&!u.isAdmin)?(u.verTipos||[]).filter(d=>types.find(t=>t.id===d)):[],googleSync:!!u.googleSync,color:u.color||'#888888',demands:(u.demands||[]).filter(d=>types.find(t=>t.id===d))}));
+  state.users=users.map(u=>({id:u.id,name:u.name.trim()||u.email.split('@')[0],email:u.email.trim(),...(window.floowAuth?{}:{pass:u.pass}),isAdmin:!!u.isAdmin,isCS:!!u.isCS&&!u.isAdmin&&!u.isViewer,soLeitura:!!u.soLeitura&&!!u.isCS&&!u.isAdmin&&!u.isViewer,isViewer:!!u.isViewer&&!u.isAdmin,isTrafego:!!u.isTrafego&&!u.isAdmin&&!u.isCS&&!u.isViewer,verTipos:(u.isViewer&&!u.isAdmin)?(u.verTipos||[]).filter(d=>types.find(t=>t.id===d)):[],googleSync:!!u.googleSync,color:u.color||'#888888',demands:(u.demands||[]).filter(d=>types.find(t=>t.id===d))}));
   state.types=types.map(t=>({id:t.id,em:(t.em||'📌').trim()||'📌',label:t.label.trim(),link:(t.link&&validLinks.has(t.link))?t.link:null,dur:Number(t.dur)||0,online:!!t.online,equipe:!!t.equipe}));
   state.checklist=check.map(c=>({id:c.id,label:c.label.trim()}));
   if(driveDraft){state.driveRoot=(driveDraft.root||'').trim();state.driveTree=(driveDraft.tree||'');

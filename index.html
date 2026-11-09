@@ -783,8 +783,8 @@
   .prj-bubble{background:#005c4b;color:#e9edef;border-radius:10px 2px 10px 10px;padding:10px 12px;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
   :root[data-theme="light"] .prj-bubble{background:#d9fdd3;color:#111b21}
 /* 🔒 CS só agenda: telas fora da agenda ficam só para leitura */
-body.so-agenda #optWrap input:not(.search),body.so-agenda #optWrap .opt-wk-click,body.so-agenda #clientScrim input,body.so-agenda #clientScrim select,body.so-agenda #clientScrim textarea{pointer-events:none;opacity:.6}
-body.so-agenda [onclick="saveClient()"]{display:none}
+
+
 </style>
 
 <!-- Polyfill de window.storage -> localStorage (mantém a API do ambiente original) -->
@@ -1176,9 +1176,10 @@ const isCS=()=>!!(currentUser&&currentUser.isCS&&!currentUser.isAdmin&&!currentU
 const isViewer=()=>!!(currentUser&&currentUser.isViewer&&!currentUser.isAdmin);
 const viewerVe=e=>{const vt=(currentUser&&currentUser.verTipos)||[];return !vt.length||vt.includes(e.type);}; // nenhuma marcada = todas
 const canManage=()=>isAdmin()||isCS(); // pode criar/editar tarefas e ver dados de toda a equipe
-/* 🔒 CS "só agenda": vê tudo que o CS vê, mas só cria/edita/conclui TAREFAS (agenda) e lembretes. O resto é só leitura. */
-const soAgenda=()=>isCS()&&!!(currentUser&&currentUser.soAgenda);
-const podeAlterar=()=>canManage()&&!soAgenda(); // mexer em clientes, projetos, melhorias, notas, Drive…
+/* 🔒 CS "sem agenda": faz tudo que o CS faz, mas NÃO mexe na agenda (não cria, edita, conclui nem apaga tarefas). */
+const soLeitura=()=>isCS()&&!!(currentUser&&currentUser.soLeitura);
+const podeAlterar=()=>canManage(); // mexer em clientes, projetos, melhorias, notas, Drive…
+const podeAgenda=()=>canManage()&&!soLeitura(); // criar/editar/concluir/apagar TAREFAS da agenda
 const myMember=()=>currentUser?currentUser.id:null;
 let clientSearch='', clientStatusFilter='ativos', clientHealthFilter='all';
 let openClientId=null, clientDraftStatus='ativo', clientDraftOwner=null;
@@ -1366,15 +1367,14 @@ async function saveData(){
     try{
       let remote=null;
       try{const r=await window.storage.get(STORE_KEY,true);if(r&&r.value)remote=JSON.parse(r.value);}catch(e){}
-      if(soAgenda()){
-        // 🔒 trava: do que está na tela, só as TAREFAS e os lembretes vão pro banco; o resto fica igual ao do banco
+      if(soLeitura()){
+        // 🔒 trava: CS "sem agenda" grava tudo normalmente, MENOS as tarefas (e as tarefas fixas) — essas ficam iguais às do banco
         if(!remote)return;
         const m=mergeStates(remote,state);
-        const tb={...(remote.tombstones||{}),events:m.tombstones.events,lembretes:m.tombstones.lembretes};
-        const antes=JSON.stringify(state.clients)+JSON.stringify(state.melhorias)+JSON.stringify(state.rotinas);
-        state={...remote,events:m.events,lembretes:m.lembretes,tombstones:tb};
+        const mexeu=JSON.stringify(m.events)!==JSON.stringify(remote.events||[]);
+        state={...m,events:remote.events||[],rotinas:remote.rotinas||[],tombstones:{...m.tombstones,events:(remote.tombstones||{}).events||{},rotinas:(remote.tombstones||{}).rotinas||{}}};
         await window.storage.set(STORE_KEY,JSON.stringify(state),true);
-        if(antes!==JSON.stringify(state.clients)+JSON.stringify(state.melhorias)+JSON.stringify(state.rotinas)){toast('🔒 Seu acesso só altera a agenda');render();}
+        if(mexeu){toast('🔒 Seu acesso não altera a agenda');render();}
         return;
       }
       if(remote)state=mergeStates(remote,state);
@@ -1523,7 +1523,7 @@ const NAV_ICONS={
 function render(){
   document.body.classList.toggle('logged',!!currentUser);
   document.body.classList.toggle('embed',SUP_EMBED);
-  document.body.classList.toggle('so-agenda',soAgenda());
+  document.body.classList.toggle('so-leitura',soLeitura());
   if(!currentUser){const ta=$('#topArea');if(ta)ta.innerHTML='';renderLogin();return;}
   prjOrganizarDemandas(); // só na primeira vez de um admin depois da atualização
   if(canManage()&&!painelLoaded&&!painelLoading)loadPainel(); // carrega a situação (aba Resultados) p/ Painel/Otimizações
@@ -1650,7 +1650,7 @@ function renderUserChip(){
   // nome, papel, Minha conta · Sair e o tema ficam no rodapé da barra lateral (design v2)
   const su=$('#sideUser');
   if(su)su.innerHTML=`<b>${esc(currentUser.name)}</b>
-    <div class="role">${isAdmin()?'Administrador':(isCS()?(soAgenda()?'CS (só agenda)':'CS'):(isViewer()?'Visualizador':'Equipe'))}</div>
+    <div class="role">${isAdmin()?'Administrador':(isCS()?(soLeitura()?'CS (sem agenda)':'CS'):(isViewer()?'Visualizador':'Equipe'))}</div>
     <a onclick="abrirMinhaArea()">Minha conta</a><span class="sep">·</span><a onclick="logout()">Sair</a>
     <button class="tema-btn" onclick="alternarTema()">${claro?'🌙 Tema escuro':'☀️ Tema claro'}</button>`;
 }
@@ -1940,9 +1940,9 @@ function nextOptDate(c){if(!c.optDate)return null;const d=parseISO(c.optDate);d.
 function optAlertLevel(c){const n=nextOptDate(c);if(!n)return '';const t=new Date();t.setHours(0,0,0,0);const diff=Math.round((n-t)/86400000);if(diff<=0)return 'red';if(diff<=2)return 'yellow';return '';}
 function recomputeHealth(c){const sold=c.weekSold;if(sold===undefined||sold===null)return;c.health=sold?(c.prevWeekSold===true?'excelente':'bom'):(c.prevWeekSold===false?'ruim':'observacao');}
 function markSold(cid,sold){const c=clientById(cid);if(!c)return;const cur=iso(startOfWeek(new Date()));if(c.weekKey!==cur){c.prevWeekSold=c.weekSold;c.weekKey=cur;}c.weekSold=sold;recomputeHealth(c);touch(c);saveData();renderOptInner();}
-function semPermissao(){if(!soAgenda())return false;toast('🔒 Seu acesso só altera a agenda');render();return true;}
-function setOptDate(cid,v){if(semPermissao())return;const c=clientById(cid);if(!c)return;c.optDate=v||'';touch(c);saveData();renderOptInner();}
-function setOptDaily(cid,v){if(semPermissao())return;const c=clientById(cid);if(!c)return;c.dailyValue=Number(v)||0;touch(c);saveData();}
+function semPermissao(){if(!soLeitura())return false;toast('🔒 Seu acesso não altera a agenda');render();return true;}
+function setOptDate(cid,v){const c=clientById(cid);if(!c)return;c.optDate=v||'';touch(c);saveData();renderOptInner();}
+function setOptDaily(cid,v){const c=clientById(cid);if(!c)return;c.dailyValue=Number(v)||0;touch(c);saveData();}
 let optDia=iso(new Date()); // dia mostrado na coluna "💬 Conversas" das Otimizações
 let optSemana=false;        // ⚡ ligado = a coluna soma a SEMANA inteira em vez de um dia só
 function setOptDia(v){optSemana=false;optDia=v||iso(new Date());renderOptInner();}
@@ -2009,7 +2009,7 @@ function semanaManualVigente(c){
   return null;
 }
 function cycleSemana(cid,fromISO){
-  if(semPermissao())return;
+  
   const c=clientById(cid);if(!c)return;
   if(!c.semanaStatus)c.semanaStatus={};
   // se a nota está herdada da semana passada, o 1º clique só CONFIRMA ela pra esta semana
@@ -2941,7 +2941,7 @@ function renderCal(app){
     <select class="filter" id="cFilter" onchange="fClient=this.value;render()"></select>
     <select class="filter" id="rFilter" onchange="fResp=this.value;render()"></select>
     <select class="filter" id="tFilter" onchange="fType=this.value;render()"></select>
-    <button class="btn primary" onclick="openEv(null,view==='day'?iso(cursor):null)">+ Nova</button>`
+    ${podeAgenda()?`<button class="btn primary" onclick="openEv(null,view==='day'?iso(cursor):null)">+ Nova</button>`:'<span class="mine-badge">👁️ Só visualização</span>'}`
     :`<div class="spacer"></div><span class="mine-badge">${isViewer()?'👁️ Só visualização':'★ Suas demandas'}</span>`;
   tb.innerHTML=`
     <div class="nav"><button class="arrow" onclick="step(-1)">‹</button><div class="period">${period}</div><button class="arrow" onclick="step(1)">›</button></div>
@@ -3784,9 +3784,9 @@ function prjAbrir(cid){
 function prjFechar(){const sc=$('#prjScrim');if(sc)sc.classList.remove('on');prjCid=null;renderProjetoResumo();renderTimeline();}
 function prjSalvar(){const c=clientById(prjCid);if(!c)return;prjRecalc(c);touch(c);saveData();prjRender();}
 function prjCampo(etapa,campo,v){
-  if(semPermissao())return;
   const c=clientById(prjCid),m=PRJ_BY[etapa];if(!c||!m)return;
   const e=prjEtapa(c,m),p=c.projeto,ev=(p.finalizado||m.kick||prjEvLig(c,m))?prjEv(c,m):null;
+  if((ev||p.finalizado)&&semPermissao())return; // projeto já na agenda: mexer nele = mexer em tarefas
   if(m.id==='pav'&&(campo==='data'||(campo==='feito'&&!prjGet(c,m).feito))){ // 🔒 só sobe com os criativos prontos
     const ed=prjRemovida(c,PRJ_BY.edi)?null:prjGet(c,PRJ_BY.edi);
     const antes=ed&&(campo==='data'?(ed.data&&v<ed.data):!ed.feito);
@@ -3803,6 +3803,7 @@ function prjCampo(etapa,campo,v){
   touch(c);saveData();prjRender();
 }
 function prjFinalizar(){
+  if(semPermissao())return; // gera as tarefas na agenda
   const c=clientById(prjCid);if(!c)return;const p=c.projeto;
   if(!p.finalizado)p.modelo=3;
   prjRecalc(c);
@@ -4068,7 +4069,7 @@ function prjRender(){
     </div>`;
 }
 function saveClient(){
-  if(soAgenda()){toast('🔒 Seu acesso só altera a agenda');closeClient();return;}
+  
   const c=clientById(openClientId);if(!c)return;
   // arquivando agora: o motivo é obrigatório (é o que alimenta o resumo de churn)
   if($('#clStatus').value==='arquivado'&&c.status!=='arquivado'&&!($('#clChurn')&&$('#clChurn').value)){
@@ -4131,9 +4132,9 @@ function closeClient(){$('#clientScrim').classList.remove('on');openClientId=nul
 
 /* ---------- event modal ---------- */
 function openEv(id,presetDate,presetClient){
-  if(!id&&!canManage())return; // só admin/CS cria
+  if(!id&&!podeAgenda())return; // só admin/CS cria (CS só visualiza não)
   editingId=id;const ev=id?state.events.find(e=>e.id===id):null;
-  const ro=!canManage(); // read-only para função (só marca concluído)
+  const ro=!podeAgenda(); // read-only para função (só marca concluído)
   $('#evTitle').childNodes[0].nodeValue=ro?'Demanda ':(id?'Editar entrega ':'Nova entrega ');
   $('#fClient').value=ev?clientName(ev.clientId):(presetClient!==undefined?presetClient:(fClient?clientName(fClient):''));
   $('#fDate').value=ev?ev.date:(presetDate||iso(new Date()));
@@ -4162,12 +4163,12 @@ function openEv(id,presetDate,presetClient){
   $('#fTypes').style.pointerEvents=ro?'none':'';$('#fTypes').style.opacity=ro?'.6':'';
   $('#fResps').style.pointerEvents=ro?'none':'';$('#fResps').style.opacity=ro?'.6':'';
   $('#fEquipeWrap').style.pointerEvents=ro?'none':'';$('#fEquipeWrap').style.opacity=ro?'.6':'';
-  $('#evDel').style.display=(id&&canManage())?'block':'none';
+  $('#evDel').style.display=(id&&podeAgenda())?'block':'none';
   $('#evCompromisso').style.display=id?'block':'none';
   $('#evSave').textContent=ro?'Salvar status':'Salvar';
   // 👁️ visualizador: só olha — sem "concluído" e sem salvar
-  $('#evSave').style.display=isViewer()?'none':'';$('#fDone').style.pointerEvents=isViewer()?'none':'';$('#fDone').style.opacity=isViewer()?'.6':'';
-  if(isViewer())$('#evTitle').childNodes[0].nodeValue='Demanda (só visualização) ';
+  const soOlha=isViewer()||soLeitura();$('#evSave').style.display=soOlha?'none':'';$('#fDone').style.pointerEvents=soOlha?'none':'';$('#fDone').style.opacity=soOlha?'.6':'';
+  if(soOlha)$('#evTitle').childNodes[0].nodeValue='Demanda (só visualização) ';
   $('#evScrim').classList.add('on');
 }
 function closeEv(){$('#evScrim').classList.remove('on');editingId=null;}
@@ -4234,7 +4235,7 @@ function updateDurHint(){
 }
 $('#fEnd')&&document.addEventListener('input',e=>{if(e.target.id==='fEnd')updateDurHint();});
 function saveEv(){
-  if(isViewer()){closeEv();return;} // visualizador não altera nada
+  if(isViewer()||soLeitura()){closeEv();return;} // visualizador / CS só visualiza não altera nada
   if(!canManage()){ // função só altera o "concluído" da própria demanda
     if(editingId){const e=state.events.find(x=>x.id===editingId);if(e&&evTemResp(e,myMember())){e.done=draftDone;touch(e);applyDeliveryLink(e);}}
     saveData();closeEv();render();toast(draftDone?'Concluído — entrega marcada':'Status atualizado');return;
@@ -4349,7 +4350,7 @@ function rotSemear(){
 /* cria as tarefas que faltam e ajusta as futuras (não concluídas) se a rotina mudou */
 const ROT_TOMB_CORTE=Date.parse('2026-10-29T18:30:00Z'); // tarefas fixas apagadas antes disso (o apagão das 15:20) são recriadas
 function rotinasGarantir(forcar){
-  if(!state||!currentUser||!podeAlterar())return;
+  if(!state||!currentUser||!podeAgenda())return;
   if(!forcar&&rotinasGarantir.ult&&Date.now()-rotinasGarantir.ult<3600000)return;
   rotinasGarantir.ult=Date.now();
   if(!state.rotinas)state.rotinas=[];
@@ -4423,7 +4424,7 @@ function rotNova(){const u=(state.users||[])[0];if(!u)return;
 function rotApagar(id){if(!confirm('Apagar esta tarefa fixa? As próximas (não concluídas) somem da agenda; as já feitas ficam.'))return;
   state.rotinas=(state.rotinas||[]).filter(r=>r.id!==id);if(state.tombstones)state.tombstones.rotinas[id]=Date.now();rotSalvar();toast('Tarefa fixa apagada');}
 
-function deleteEv(){if(!editingId||!canManage())return;const ev=state.events.find(e=>e.id===editingId);
+function deleteEv(){if(!editingId||!podeAgenda())return;const ev=state.events.find(e=>e.id===editingId);
   if(ev&&ev.rotina){const r=(state.rotinas||[]).find(x=>x.id===ev.rotina);
     if(r&&r.ativo!==false&&confirm('Esta é uma tarefa fixa 🔁.\n\nOK = parar de repetir (apaga esta e as próximas)\nCancelar = apagar só este dia')){r.ativo=false;touch(r);}}deleteGoogleEvent(ev);if(state.tombstones)state.tombstones.events[editingId]=Date.now();state.events=state.events.filter(e=>e.id!==editingId);rotinasGarantir(true);saveData();closeEv();render();toast('Entrega excluída');}
 
@@ -4529,7 +4530,7 @@ function renderCfgList(){
         <input class="t uname" value="${esc(u.name)}" placeholder="Nome" oninput="cfgDraft[${i}].name=this.value">
         <label class="uadmin"><input type="checkbox" ${u.isAdmin?'checked':''} onchange="cfgDraft[${i}].isAdmin=this.checked;renderCfgList()"> Admin</label>
         ${u.isAdmin?'':`<label class="uadmin" title="Customer Success: vê Painel, Calendário, Tarefas, Entregas, Otimizações e Clientes — mas NÃO o Financeiro nem o Config"><input type="checkbox" ${u.isCS?'checked':''} onchange="cfgDraft[${i}].isCS=this.checked;if(this.checked)cfgDraft[${i}].isViewer=false;renderCfgList()"> 🤝 CS</label>`}
-        ${(!u.isAdmin&&u.isCS)?`<label class="uadmin" title="Vê tudo que o CS vê, mas só cria/edita/conclui TAREFAS da agenda. Clientes, projetos, otimizações etc. ficam só para leitura."><input type="checkbox" ${u.soAgenda?'checked':''} onchange="cfgDraft[${i}].soAgenda=this.checked"> 🔒 só altera a agenda</label>`:''}
+        ${(!u.isAdmin&&u.isCS)?`<label class="uadmin" title="Faz tudo que o CS faz (clientes, otimizações, projetos…), mas NÃO mexe na agenda: não cria, não edita, não conclui e não apaga tarefas — só vê."><input type="checkbox" ${u.soLeitura?'checked':''} onchange="cfgDraft[${i}].soLeitura=this.checked"> 🔒 não mexe na agenda</label>`:''}
         ${u.isAdmin?'':`<label class="uadmin" title="Só visualizar: vê a agenda da equipe toda (só as demandas marcadas abaixo) e NÃO edita nada"><input type="checkbox" ${u.isViewer?'checked':''} onchange="cfgDraft[${i}].isViewer=this.checked;if(this.checked)cfgDraft[${i}].isCS=false;renderCfgList()"> 👁️ Só visualizar</label>`}
         ${googleClientId()?`<label class="uadmin" title="Criar as tarefas desta pessoa direto na Agenda do Google dela"><input type="checkbox" ${u.googleSync?'checked':''} onchange="cfgDraft[${i}].googleSync=this.checked"> 📅 Agenda</label>`:''}
         <button class="rm" onclick="cfgDraft.splice(${i},1);renderCfgList()">×</button>
@@ -4606,7 +4607,7 @@ async function saveConfig(){
     try{await window.floowAuth.salvarEquipe(users.map(u=>({email:u.email,nome:u.name.trim(),papel:u.isAdmin?'admin':(u.isCS?'cs':'operacao')})));}
     catch(e){toast('⚠️ Não salvei os acessos no banco: '+e.message);return;}
   }
-  state.users=users.map(u=>({id:u.id,name:u.name.trim()||u.email.split('@')[0],email:u.email.trim(),...(window.floowAuth?{}:{pass:u.pass}),isAdmin:!!u.isAdmin,isCS:!!u.isCS&&!u.isAdmin&&!u.isViewer,soAgenda:!!u.soAgenda&&!!u.isCS&&!u.isAdmin&&!u.isViewer,isViewer:!!u.isViewer&&!u.isAdmin,verTipos:(u.isViewer&&!u.isAdmin)?(u.verTipos||[]).filter(d=>types.find(t=>t.id===d)):[],googleSync:!!u.googleSync,color:u.color||'#888888',demands:(u.demands||[]).filter(d=>types.find(t=>t.id===d))}));
+  state.users=users.map(u=>({id:u.id,name:u.name.trim()||u.email.split('@')[0],email:u.email.trim(),...(window.floowAuth?{}:{pass:u.pass}),isAdmin:!!u.isAdmin,isCS:!!u.isCS&&!u.isAdmin&&!u.isViewer,soLeitura:!!u.soLeitura&&!!u.isCS&&!u.isAdmin&&!u.isViewer,isViewer:!!u.isViewer&&!u.isAdmin,verTipos:(u.isViewer&&!u.isAdmin)?(u.verTipos||[]).filter(d=>types.find(t=>t.id===d)):[],googleSync:!!u.googleSync,color:u.color||'#888888',demands:(u.demands||[]).filter(d=>types.find(t=>t.id===d))}));
   state.types=types.map(t=>({id:t.id,em:(t.em||'📌').trim()||'📌',label:t.label.trim(),link:(t.link&&validLinks.has(t.link))?t.link:null,dur:Number(t.dur)||0,online:!!t.online,equipe:!!t.equipe}));
   state.checklist=check.map(c=>({id:c.id,label:c.label.trim()}));
   if(driveDraft){state.driveRoot=(driveDraft.root||'').trim();state.driveTree=(driveDraft.tree||'');

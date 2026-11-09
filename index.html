@@ -2037,6 +2037,7 @@ function renderOptInner(){
   // 📣 contas ativas = contas com pelo menos uma campanha rodando no Meta (lido pelo robô)
   const temCamp=cs.some(c=>{const l=liveDoCliente(c.code);return l&&l.camp;});
   const ativos=temCamp?cs.filter(c=>{const l=liveDoCliente(c.code);return l&&l.camp==='on';}).length:null;
+  const pausadas=temCamp?cs.filter(c=>{const l=liveDoCliente(c.code);return l&&l.camp==='off';}).length:null;
   const vencidas=cs.filter(c=>optAlertLevel(c)==='red').length, proximas=cs.filter(c=>optAlertLevel(c)==='yellow').length;
   const fmtD=d=>`${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`;
   // últimas 4 semanas (segunda→domingo), da mais antiga p/ a atual
@@ -2108,7 +2109,7 @@ function renderOptInner(){
     <div class="metrics" style="margin-bottom:14px">
       <div class="metric" title="Contas com pelo menos uma campanha rodando no Meta (o robô confere a cada 15 min)"><div class="mv">${ativos==null?'—':ativos}</div><div class="ml">Contas ativas${ativos!=null&&cs.length?` <span style="opacity:.6">de ${cs.length}</span>`:''}</div></div>
       <div class="metric ${vencidas?'alert':''}"><div class="mv">${vencidas}</div><div class="ml">🔴 Otimizações vencidas</div></div>
-      <div class="metric"><div class="mv">${proximas}</div><div class="ml">🟡 Próximas (1-2 dias)</div></div>
+      <div class="metric ${pausadas?'alert':''}" title="Contas sem nenhuma campanha rodando no Meta (o robô confere a cada 15 min)"><div class="mv">${pausadas==null?'—':pausadas}</div><div class="ml">⏸ Campanhas pausadas</div></div>
     </div>
     <div class="cfg-row" style="gap:8px;align-items:center;margin:-4px 0 12px;flex-wrap:wrap">
       <input class="search" id="optSearch" style="max-width:260px" placeholder="🔍 Buscar cliente…" value="${esc(optSearch)}" oninput="setOptSearch(this.value)">

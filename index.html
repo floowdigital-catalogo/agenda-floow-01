@@ -549,6 +549,10 @@
   .ko-f{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:700;color:var(--txt-dim)}
   .ko-f .t{font-weight:400}
   .ko-largo{grid-column:1/-1}
+  .ko-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 12px;position:sticky;top:-1px;z-index:2;background:var(--surface,#151517);padding:6px 0}
+  .ko-tabs button{background:transparent;border:1px solid var(--line,#333);border-radius:999px;padding:6px 12px;font-size:12.5px;cursor:pointer;color:inherit;font-weight:600}
+  .ko-tabs button.on{background:var(--brand,#f5b400);border-color:var(--brand,#f5b400);color:#1c1500}
+  .ko-tabs small{opacity:.7;font-weight:700;margin-left:2px}
   .ko-res{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
   .ko-res-i{border:1px solid var(--line,#333);border-radius:10px;padding:8px 10px;font-size:12px;display:flex;flex-direction:column;gap:3px}
   .ko-res-i span{color:var(--txt-dim)}.ko-res-i b{font-size:13.5px}
@@ -4111,21 +4115,110 @@ const KO_COMB=[
   {k:'lig4',em:'📞',l:'Ligação do gestor · semana 4',t:'date'},
   {k:'reuniao',em:'📅',l:'1ª reunião de projeto (depois, a cada 15 dias)',t:'date'},
 ];
-const KO_BRIEF=[
-  {k:'tipo',l:'Vende para',t:'sel',op:['','Atacado','Varejo','Atacado e varejo']},
-  {k:'verba',l:'Verba de anúncio por dia (R$)',t:'text',ph:'Ex.: 30'},
-  {k:'estoque',l:'Tem estoque para 8 semanas?',t:'sel',op:['','Sim','Parcial','Não']},
-  {k:'horario',l:'Horário de atendimento',t:'text',ph:'Ex.: seg a sex, 8h às 18h · sáb até 12h'},
-  {k:'produtos',l:'Produtos carro-chefe',t:'area',ph:'O que mais vende, preço por peça, lançamentos…'},
-  {k:'publico',l:'Quem é o cliente ideal',t:'area',ph:'Lojistas de qual região, porte, estilo…'},
-  {k:'obs',l:'Observações do kick-off',t:'area',ph:'Combinados extras, preocupações do cliente, o que ele espera…'},
+/* 📋 Documento do kick-off (Modelo de Roadmap / Auditoria) — mesmas perguntas, na mesma ordem, em abas.
+   forte = "EXTRAIR ISSO DO CLIENTE!!!" do documento. Campos antigos (tipo, verba, estoque, horario, produtos, publico, obs) foram mantidos. */
+const KO_PROD=n=>({t:`🏆 Produto mais vendido ${n}`,campos:[
+  {k:`p${n}_nome`,l:`Nome do produto mais vendido ${n}`,t:'text',forte:true},
+  {k:`p${n}_foto`,l:`Foto do produto ${n} recebida (mensagem "PRODUTO ${n}")`,t:'check'},
+  {k:`p${n}_dif`,l:'Principais diferenciais',t:'area'},
+  {k:`p${n}_tam`,l:'Tamanhos disponíveis',t:'text',ph:'Ex.: P ao GG'},
+  {k:`p${n}_preco`,l:'Preço no ATACADO',t:'text',ph:'Ex.: R$ 39,90'}]});
+const KO_ABAS=[
+  {id:'estr',em:'🏢',t:'Empresa e mercado',grupos:[
+    {t:'Dados da empresa',campos:[
+      {k:'emp_nome',l:'Nome da empresa',t:'text'},{k:'emp_cnpj',l:'CNPJ',t:'text'},{k:'emp_insta',l:'Instagram',t:'text',ph:'@marca'},
+      {k:'emp_segmento',l:'Segmento',t:'text'},{k:'emp_resp',l:'Responsável',t:'text'},{k:'emp_resp_nasc',l:'Data de nascimento do responsável',t:'date'},
+      {k:'emp_stake',l:'Stakeholders',t:'text'},{k:'emp_email',l:'E-mail',t:'text'},{k:'emp_zap_resp',l:'WhatsApp do responsável',t:'text'},
+      {k:'emp_zap_stake',l:'WhatsApp do stakeholder',t:'text'},{k:'emp_local',l:'Localização (fábrica, loja, estoque)',t:'area'},
+      {k:'emp_colab',l:'Quantos colaboradores tem hoje no geral?',t:'text'},{k:'emp_anos',l:'Quantos anos de atuação no mercado?',t:'text'},
+      {k:'emp_registro',l:'A marca está registrada?',t:'sel',op:['','Sim','Não','Em andamento']},
+      {k:'emp_idv',l:'Material de identidade visual (logo etc.): onde está?',t:'area',dica:'Já pegar e colocar na pasta de identidade visual do cliente'}]},
+    {t:'Ambientes digitais',campos:[
+      {k:'dig_site',l:'Possui site externo?',t:'text',ph:'Não / Sim: endereço'},{k:'dig_dominio',l:'Possui domínio próprio?',t:'text',ph:'Não / Sim: qual'}]},
+    {t:'Mercado',campos:[
+      {k:'mer_ref1',l:'Referência 1 (marca do segmento onde quer chegar)',t:'text'},{k:'mer_ref2',l:'Referência 2',t:'text'},{k:'mer_ref3',l:'Referência 3',t:'text'},
+      {k:'mer_excursoes',l:'TODAS as excursões que mais entregam',t:'area'},
+      {k:'mer_sazonal',l:'Sazonalidade (Carnaval, São João, Ano Novo…)',t:'area'}]},
+    {t:'ICP (cliente ideal)',campos:[
+      {k:'tipo',l:'Vende para',t:'sel',op:['','Atacado','Varejo','Atacado e varejo']},
+      {k:'icp_tipo',l:'Que tipo de empresa mais se beneficia? (revendedor, sacoleira, lojista, galpões)',t:'area'},
+      {k:'icp_idade',l:'Faixa etária da maior parte dos clientes',t:'text'},{k:'icp_genero',l:'Gênero do público que mais compra',t:'text'},
+      {k:'icp_cidades',l:'TODAS as cidades que mais vende hoje',t:'area'},
+      {k:'publico',l:'Outras informações do cliente ideal',t:'area'}]},
+  ]},
+  {id:'prod',em:'🏆',t:'Produto e oferta',grupos:[
+    {t:'Produto',campos:[
+      {k:'pro_generos',l:'Gêneros que atende (masculino, feminino, ambos)',t:'text'},
+      {k:'pro_categorias',l:'Categorias de produtos (blusa, short, calça, vestido…)',t:'area'},
+      {k:'pro_lista',l:'Todos os produtos disponíveis (nome do produto)',t:'area'},
+      {k:'estoque',l:'Tem estoque para 8 semanas?',t:'sel',op:['','Sim','Parcial','Não']}]},
+    KO_PROD(1),KO_PROD(2),KO_PROD(3),
+    {t:'Carro-chefe e pedido mínimo',campos:[
+      {k:'pro_carro',l:'Qual é o carro-chefe dos 3?',t:'sel',op:['','Produto 1','Produto 2','Produto 3']},
+      {k:'pro_minimo',l:'Quantidade mínima do pedido no atacado online',t:'text',ph:'Ex.: 12 peças'},
+      {k:'produtos',l:'Observações sobre os produtos',t:'area'}]},
+    {t:'Oferta',campos:[
+      {k:'of_beneficio',l:'Benefício para a 1ª compra (desconto, pedido mínimo menor, frete grátis, brinde…)',t:'area',forte:true},
+      {k:'of_posicao',l:'Preço da marca',t:'sel',op:['','Popular','Intermediária','Premium']},
+      {k:'of_pagamento',l:'Meios de pagamento',t:'text'},{k:'of_envio',l:'Meios de envio (Correios, transportadora, excursão)',t:'text'},
+      {k:'of_garantia',l:'Garantia (ex.: produto com defeito)',t:'text'},
+      {k:'of_duvida',l:'Dúvida mais frequente antes de fechar (desbota? estica? encolhe?)',t:'area',forte:true},
+      {k:'of_autoridade',l:'Elementos de autoridade (tempo de mercado, nº de clientes, lojas, cidades…)',t:'area'}]},
+  ]},
+  {id:'cria',em:'🎬',t:'Criativos',grupos:[
+    {t:'Materiais disponíveis',campos:[
+      {k:'cr_depo',l:'Depoimentos de clientes (print, vídeo, áudio)?',t:'text'},
+      {k:'cr_videos',l:'Vídeos criativos para anúncio já disponíveis?',t:'text'},
+      {k:'cr_cenarios',l:'Cenários para gravar (estoque, loja, box)',t:'text'}]},
+    {t:'Porta-voz',campos:[
+      {k:'pv_nome',l:'Pessoa para falar nos criativos (nome)',t:'text',ph:'Vazio = não tem'},
+      {k:'pv_disp',l:'Disponibilidade dessa pessoa',t:'text'},
+      {k:'pv_genero',l:'Se não tem: preferência de gênero para quem vai falar',t:'text'}]},
+  ]},
+  {id:'com',em:'💼',t:'Comercial',grupos:[
+    {t:'Equipe',campos:[
+      {k:'eq_vend',l:'Quantos vendedores a empresa possui?',t:'text'},
+      {k:'eq_vend_trafego',l:'Quantos são exclusivos para o atendimento do tráfego?',t:'text'},
+      {k:'eq_nomes',l:'Nomes dos vendedores que vão atender o tráfego',t:'text'},
+      {k:'horario',l:'Horário e dias de atendimento comercial',t:'text',ph:'Ex.: seg a sex, 8h às 18h · sáb até 12h'}]},
+    {t:'Ferramentas',campos:[
+      {k:'fe_canal',l:'Canal principal de vendas (WhatsApp, box, e-commerce, visita)',t:'text'},
+      {k:'fe_chips',l:'Telefones e chips exclusivos para os vendedores?',t:'sel',op:['','Sim','Não','Alguns']},
+      {k:'fe_foto',l:'Foto de perfil profissional no WhatsApp?',t:'sel',op:['','Sim','Não']},
+      {k:'fe_crm',l:'Já usa CRM? Qual, e está sendo usado?',t:'text'},
+      {k:'fe_auto',l:'Ferramenta de automação comercial (robô, disparo…)?',t:'text'},
+      {k:'fe_catalogo',l:'Já possui catálogo? (PDF, e-commerce, sistema · atualizado?)',t:'text'},
+      {k:'fe_pedidos',l:'Como os pedidos são registrados (anotação, planilha, sistema)',t:'text'}]},
+    {t:'Resultado',campos:[
+      {k:'re_fat',l:'Faturamento médio mensal (últimos 3 meses)',t:'text',ph:'R$'},
+      {k:'re_mes_maior',l:'Mês de MAIOR venda no ano',t:'text'},{k:'re_mes_menor',l:'Mês de MENOR venda no ano',t:'text'},
+      {k:'re_tendencia',l:'Faturamento está…',t:'sel',op:['','Crescendo','Estável','Caindo']},
+      {k:'re_gargalo',l:'Maior gargalo comercial hoje (falta de lead, conversão, cliente não volta, ticket baixo)',t:'area'},
+      {k:'re_tentativa',l:'Já tentou estruturar o comercial? O que funcionou e o que não?',t:'area'},
+      {k:'re_urgente',l:'O que precisa melhorar com mais urgência nos próximos 30 dias?',t:'area'},
+      {k:'verba',l:'Verba de anúncio por dia (R$)',t:'text',ph:'Ex.: 30'},
+      {k:'obs',l:'Observações do kick-off',t:'area'}]},
+  ]},
+  {id:'resp',em:'👥',t:'Responsáveis',grupos:['criativos:Criativos','trafego:Tráfego','digital:Ambientes digitais (Floow Bio e Floow Catálogo)','comercial:Comercial (vendedores)'].map(s=>{const [id,t]=s.split(':');
+    return {t:'Responsável · '+t,campos:[1,2].flatMap(n=>[{k:`r_${id}_${n}_nome`,l:`Nome ${n}`,t:'text'},{k:`r_${id}_${n}_zap`,l:`Contato ${n}`,t:'text'}]
+      .concat(id==='comercial'?[{k:`r_${id}_${n}_email`,l:`E-mail ${n} (planilha comercial e playbook)`,t:'text'}]:[]))};})},
 ];
+/* 🎯 alinhamento de expectativa (falar com todas as letras) — cada item vira um ✓ "falado" */
+const KO_EXPECT=[
+  ['exp1','Expectativa combinada no kick-off','Os primeiros 7 a 14 dias de campanha são de aprendizado do algoritmo. Nessa fase medimos sinais (cliques, conversas, custo por conversa), não vendas.'],
+  ['exp2','O comercial é parte da entrega','Se as campanhas gerarem muitas conversas e não gerarem venda, já temos estratégias comerciais: vamos revisar todo o atendimento dos vendedores e aplicar o que for preciso.'],
+  ['exp3','O plano B já está combinado','Se o projeto não validar até o dia 20, o caminho já está previsto: ajustar o comercial, trocar criativo ou trocar oferta/produto.'],
+];
+const KO_AGEND=['ko','foto','cat','link','pa','pav','rot','cap','edi','chk','chf','a15c'];
 const KO_ROTEIRO=[
-  ['0 a 10 min','Apresentar a jornada','Mostre o PDF (páginas 2 a 4): as fases, "conversa chegando = está funcionando" e o que cada lado faz.'],
-  ['10 a 25 min','Preencher os combinados','Ao vivo, com o cliente: datas, pedido mínimo e grade, quem atende e em quanto tempo.'],
-  ['25 a 40 min','Briefing do negócio','Atacado ou varejo, verba, estoque, produtos e cliente ideal.'],
-  ['40 a 45 min','Próximos passos','Quando ele recebe notícia e o que precisa mandar (fotos, catálogo, acessos). Depois: PDF no grupo e fixar.'],
+  ['Alinhamento de expectativa','Aba 🎯: fale com todas as letras as 3 frases e marque ✓ em cada uma.'],
+  ['Auditoria estratégica','Aba 🏢: dados da empresa, mercado e cliente ideal. Aba 🏆: produtos (os 3 mais vendidos, com foto AGORA) e oferta.'],
+  ['Criativos e porta-voz','Aba 🎬: materiais que já existem, cenários e quem fala nos vídeos.'],
+  ['Auditoria comercial','Aba 💼: equipe, ferramentas, resultado e o maior gargalo.'],
+  ['Agendamentos e responsáveis','Abas 📅 e 👥: datas do projeto e quem cuida de cada demanda. Lembre o cliente de levar os 3 produtos mais vendidos na captação.'],
+  ['Nossos combinados','Aba 🤝: preencha junto com o cliente e no fim gere o PDF, mande no grupo e fixe.'],
 ];
+let koAba='comb';
 let koCid=null;
 function koBase(c){
   if(c.projeto){const s=PRJ_BY.ko?prjGet(c,PRJ_BY.ko):null;const d=(s&&s.data)||c.projeto.kickoff;if(d)return d;}
@@ -4139,9 +4232,19 @@ function koEtapaData(c,ids){
 }
 function koSugestao(c){
   const b=koBase(c),ad=n=>prjProxUtil(addDiasISO(b,n));
-  return {campanha:koEtapaData(c,['pa','pav'])||ad(7),venda1:ad(21),lig2:ad(16),lig4:ad(30),reuniao:koEtapaData(c,['a15c','a15'])||ad(15),gestor:c.owner||''};
+  return {campanha:koEtapaData(c,['pa','pav'])||ad(7),venda1:ad(20),lig2:ad(16),lig4:ad(30),reuniao:koEtapaData(c,['a15c','a15'])||ad(15),gestor:c.owner||''};
 }
-function koDados(c){const k=c.kickoff||{},s=koSugestao(c),o=Object.assign({},s);Object.keys(k).forEach(x=>{if(k[x]!==''&&k[x]!=null)o[x]=k[x];});return o;}
+function koDados(c){const k=c.kickoff||{},s=koSugestao(c),o=Object.assign({},s);Object.keys(k).forEach(x=>{if(k[x]!==''&&k[x]!=null)o[x]=k[x];});
+  // combinados puxam do que já foi respondido no documento, se ainda estiverem em branco
+  if(!o.pedido&&o.pro_minimo)o.pedido=o.pro_minimo;
+  if(!o.atende&&(o.eq_nomes||o.horario))o.atende=[o.eq_nomes,o.horario].filter(Boolean).join(' · ');
+  return o;}
+function koContaAba(a,d){let t=0,f=0;
+  const conta=k=>{t++;if(d[k]!=null&&String(d[k]).trim()!=='')f++;};
+  if(a==='comb')KO_COMB.forEach(x=>conta(x.k));
+  else if(a==='exp')KO_EXPECT.forEach(x=>conta(x[0]));
+  else if(a!=='agend'){const ab=KO_ABAS.find(x=>x.id===a);if(ab)ab.grupos.forEach(g=>g.campos.forEach(x=>conta(x.k)));}
+  return [f,t];}
 function koDataLonga(s){if(!s)return '—';const d=parseISO(s);return PRJ_DIAS[d.getDay()].split('-')[0].toLowerCase()+', '+pad(d.getDate())+'/'+pad(d.getMonth()+1);}
 /* a 1ª venda veio? (robô, pedidos informados ou enquete diferente de "nenhuma", desde o kick-off) */
 function koVendeuDesde(c,desde){
@@ -4170,10 +4273,12 @@ function koCampo(k,v){
   if(!c.kickoff)c.kickoff={};
   c.kickoff[k]=v;c.kickoff.salvo=true;c.kickoff.por=currentUser?currentUser.name:'';c.kickoff.em=Date.now();
   touch(c);saveData();
-  if(k==='verba'||k==='gestor')koRender();
+  if(k==='verba'||k==='gestor'||k==='estoque'||/^exp\d$/.test(k)||/_foto$/.test(k))koRender();
+  else{const d=koDados(c);document.querySelectorAll('[data-koaba]').forEach(b=>{const [f,t]=koContaAba(b.dataset.koaba,d);const s=b.querySelector('small');if(s)s.textContent=t?f+'/'+t:'';});}
 }
 function koCampoHTML(f,d,edita){
   const v=d[f.k]==null?'':d[f.k],dis=edita?'':'disabled',on=`onchange="koCampo('${f.k}',this.value)"`;
+  if(f.t==='check')return `<span style="display:flex;align-items:center;gap:8px;font-weight:400"><input type="checkbox" ${v?'checked':''} onchange="koCampo('${f.k}',this.checked?'1':'')" ${dis} style="width:18px;height:18px"> ${v?'<span style="color:#36d399">✓ recebida</span>':'ainda não'}</span>`;
   if(f.t==='date')return `<input class="t" type="date" value="${esc(v)}" ${on} ${dis}>`;
   if(f.t==='sel')return `<select class="t" ${on} ${dis}>${f.op.map(o=>`<option value="${esc(o)}" ${o===v?'selected':''}>${o||'—'}</option>`).join('')}</select>`;
   if(f.t==='area')return `<textarea class="t" style="min-height:58px" placeholder="${esc(f.ph||'')}" ${on} ${dis}>${esc(v)}</textarea>`;
@@ -4187,20 +4292,45 @@ function koRender(){
   const meta=koMetaVencida(c)?'<div class="enq-passo" style="border-color:#f2675c"><span class="enq-num" style="background:#f2675c">!</span><div><b>A 1ª venda não veio no prazo combinado.</b> Pelo nosso compromisso: ligar em até 48h, mostrar os números e mudar público, criativo ou atendimento, com data para revisar.</div></div>'
     :(k.salvo&&koVendeuDesde(c,b)?'<div class="empty-hint" style="margin:0 0 10px;color:#36d399">✓ A 1ª venda já veio depois do kick-off.</div>':'');
   const gestores=(state.users||[]).filter(u=>!u.isViewer);
-  w.innerHTML=`<h2>📝 Kick-off · ${c.code?'#'+esc(c.code)+' ':''}${esc(c.name)} <span class="x" onclick="koFechar()">&times;</span></h2>
-    <div class="empty-hint" style="margin:-6px 0 12px">Kick-off em <b>${koDataLonga(b)}</b>${c.projeto?' (do Projeto)':''} · as datas já vêm sugeridas a partir dele; o que você mudar fica salvo.${k.salvo&&k.por?` · último ajuste: ${esc(k.por)}`:''}</div>
-    ${meta}
-    <details class="rmap-sec" ${k.salvo?'':'open'}><summary style="cursor:pointer;font-weight:800">🎙️ Roteiro da reunião (45 min)</summary>
-      <div style="margin-top:8px">${KO_ROTEIRO.map((r,i)=>`<div class="enq-passo"><span class="enq-num">${i+1}</span><div><b>${r[1]}</b> <span class="empty-hint" style="margin:0">· ${r[0]}</span><br>${r[2]}</div></div>`).join('')}</div>
-    </details>
-    <div class="rmap-sec"><h3>🤝 Nossos combinados <span class="empty-hint" style="font-weight:400">· preencha junto com o cliente (vai para a página 5 do PDF)</span></h3>
+  const abas=[['comb','🤝','Combinados'],['exp','🎯','Expectativa'],...KO_ABAS.map(a=>[a.id,a.em,a.t]),['agend','📅','Agendamentos']];
+  if(!abas.some(a=>a[0]===koAba))koAba='comb';
+  const tabs=`<div class="ko-tabs">${abas.map(([id,em,t])=>{const [f,tot]=koContaAba(id,d);
+    return `<button data-koaba="${id}" class="${koAba===id?'on':''}" onclick="koAba='${id}';koRender()">${em} ${t} <small>${tot?f+'/'+tot:''}</small></button>`;}).join('')}</div>`;
+  const aviso=f=>(f.k==='verba'&&verba>0&&verba<30?'<span style="color:#f2675c;font-size:11.5px">⚠ abaixo de R$ 30/dia: explique o risco ao cliente</span>':'')
+    +(f.k==='estoque'&&d.estoque==='Não'?'<span style="color:#f2675c;font-size:11.5px">⚠ sem estoque a campanha trava: combine reposição</span>':'')
+    +(f.dica?`<span class="empty-hint" style="margin:0;font-size:11px;font-weight:400">${esc(f.dica)}</span>`:'');
+  const campo=f=>`<label class="ko-f${f.t==='area'?' ko-largo':''}"><span>${f.forte?'<b style="color:#f2675c">❗ extrair do cliente</b> · ':''}${esc(f.l)}</span>${koCampoHTML(f,d,edita)}${aviso(f)}</label>`;
+  let corpo='';
+  if(koAba==='comb'){
+    corpo=`<div class="rmap-sec"><h3>🤝 Nossos combinados <span class="empty-hint" style="font-weight:400">· preencha junto com o cliente (vai para a página 5 do PDF)</span></h3>
       <div class="ko-grid">${KO_COMB.map(f=>`<label class="ko-f"><span>${f.em} ${f.l}${sug(f)}</span>${koCampoHTML(f,d,edita)}</label>`).join('')}
         <label class="ko-f"><span>👤 Gestor das ligações</span><select class="t" onchange="koCampo('gestor',this.value)" ${edita?'':'disabled'}><option value="">—</option>${gestores.map(u=>`<option value="${u.id}" ${u.id===d.gestor?'selected':''}>${esc(u.name)}</option>`).join('')}</select></label>
       </div>
-    </div>
-    <div class="rmap-sec"><h3>📋 Briefing do negócio</h3>
-      <div class="ko-grid">${KO_BRIEF.map(f=>`<label class="ko-f${f.t==='area'?' ko-largo':''}"><span>${f.l}</span>${koCampoHTML(f,d,edita)}${f.k==='verba'&&verba>0&&verba<30?'<span style="color:#f2675c;font-size:11.5px">⚠ abaixo de R$ 30/dia: explique o risco ao cliente</span>':''}${f.k==='estoque'&&d.estoque==='Não'?'<span style="color:#f2675c;font-size:11.5px">⚠ sem estoque a campanha trava: combine reposição</span>':''}</label>`).join('')}</div>
-    </div>
+      <div class="empty-hint" style="margin:8px 0 0">Pedido mínimo e "quem atende" já vêm do que foi respondido nas abas 🏆 e 💼, se você deixar em branco aqui.</div></div>`;
+  }else if(koAba==='exp'){
+    corpo=`<div class="rmap-sec"><h3>🎯 Alinhamento de expectativa <span class="empty-hint" style="font-weight:400">· diga com todas as letras e marque ✓</span></h3>
+      ${KO_EXPECT.map(([key,t,txt],i)=>`<div class="enq-passo"${d[key]?' style="border-color:#36d399"':''}><span class="enq-num"${d[key]?' style="background:#36d399"':''}>${d[key]?'✓':i+1}</span><div style="flex:1"><b>${t}</b><br>${esc(txt)}
+        <label style="display:flex;gap:6px;align-items:center;margin-top:6px;cursor:pointer;font-size:12.5px"><input type="checkbox" ${d[key]?'checked':''} ${edita?'':'disabled'} onchange="koCampo('${key}',this.checked?'1':'')"> falei com o cliente</label></div></div>`).join('')}</div>`;
+  }else if(koAba==='agend'){
+    const at=c.projeto?prjAtivas(c):[];
+    const ls=KO_AGEND.map(id=>at.find(m=>m.id===id)).filter(Boolean);
+    corpo=`<div class="rmap-sec"><h3>📅 Agendamentos <span class="empty-hint" style="font-weight:400">· vêm do Projeto do cliente (mude as datas lá)</span></h3>
+      ${ls.length?ls.map(m=>{const s=prjGet(c,m);return `<div class="enq-linha" style="padding:6px 2px"><div class="enq-nome">${esc(prjTitulo(m))}<div class="empty-hint" style="margin:0;font-size:11px">${esc(m.s||'')}</div></div><b>${s.data?koDataLonga(s.data)+(s.hora?' · '+s.hora:''):'sem data'}</b>${s.feito?' <span style="color:#36d399">✓</span>':''}</div>`;}).join('')
+        :'<div class="empty-hint">Este cliente ainda não tem projeto agendado.</div>'}
+      <div class="enq-passo" style="margin-top:10px;border-color:#f2675c"><span class="enq-num" style="background:#f2675c">!</span><div><b>Lembrar e reforçar:</b> o cliente tem que levar na captação os produtos que foram pedidos, os <b>3 mais vendidos</b>${[d.p1_nome,d.p2_nome,d.p3_nome].filter(Boolean).length?' ('+esc([d.p1_nome,d.p2_nome,d.p3_nome].filter(Boolean).join(', '))+')':''}.</div></div>
+      <div style="text-align:right;margin-top:8px"><button class="btn" onclick="koFechar();prjAbrir('${c.id}')">🗓️ Abrir projeto (datas e horários)</button></div></div>`;
+  }else{
+    const ab=KO_ABAS.find(a=>a.id===koAba);
+    corpo=ab.grupos.map(g=>`<div class="rmap-sec"><h3>${esc(g.t)}</h3><div class="ko-grid">${g.campos.map(campo).join('')}</div></div>`).join('');
+  }
+  w.innerHTML=`<h2>📝 Kick-off · ${c.code?'#'+esc(c.code)+' ':''}${esc(c.name)} <span class="x" onclick="koFechar()">&times;</span></h2>
+    <div class="empty-hint" style="margin:-6px 0 12px">Kick-off em <b>${koDataLonga(b)}</b>${c.projeto?' (do Projeto)':''} · tudo salva sozinho a cada campo.${k.salvo&&k.por?` · último ajuste: ${esc(k.por)}`:''}</div>
+    ${meta}
+    <details class="rmap-sec" ${k.salvo?'':'open'}><summary style="cursor:pointer;font-weight:800">🎙️ Roteiro da reunião</summary>
+      <div style="margin-top:8px">${KO_ROTEIRO.map((r,i)=>`<div class="enq-passo"><span class="enq-num">${i+1}</span><div><b>${r[0]}</b><br>${r[1]}</div></div>`).join('')}</div>
+    </details>
+    ${tabs}
+    ${corpo}
     <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
       ${podeAgenda()?`<button class="btn" onclick="koCriarLigacoes()" title="Cria (ou atualiza) as tarefas das ligações das semanas 2 e 4 na agenda do gestor">📞 Ligações na agenda</button>`:''}
       <button class="btn" onclick="koCopiar('${c.id}')" title="Mensagem com os combinados para fixar no grupo do projeto">📋 Copiar combinados p/ o grupo</button>

@@ -4236,7 +4236,7 @@ function koPdfApresentar(){
 }
 function koPdfTrocar(){
   if(!isAdmin()){toast('Só administrador troca o PDF da apresentação');return;}
-  const v=prompt('Cole o link do PDF de apresentação dos 60 dias.\n\nDica: suba o PDF no Google Drive → Compartilhar → "Qualquer pessoa com o link" → Copiar link.\n\n(deixe em branco para voltar ao PDF padrão da FLOOW)',state.koPdfUrl||KO_PDF_PADRAO);
+  const v=prompt('Cole o link do PDF de apresentação do Projeto 90 dias.\n\nDica: suba o PDF no Google Drive → Compartilhar → "Qualquer pessoa com o link" → Copiar link.\n\n(deixe em branco para voltar ao PDF padrão da FLOOW)',state.koPdfUrl||KO_PDF_PADRAO);
   if(v===null)return;
   const u=v.trim();
   if(u&&!/^https?:\/\//i.test(u)){toast('⚠️ O link precisa começar com https://');return;}
@@ -4255,9 +4255,8 @@ const KO_ROTEIRO=[ // mesma ordem do documento "Modelo de Roadmap"
   ['Auditoria estratégica','Aba 🏢: dados da empresa, ambientes digitais, mercado e cliente ideal. Aba 🏆: produtos (os 3 mais vendidos, com foto AGORA) e oferta.'],
   ['Auditoria de criativos','Aba 🎬: materiais que já existem, cenários e quem fala nos vídeos.'],
   ['Auditoria comercial','Aba 💼: equipe, ferramentas, resultado e o maior gargalo.'],
-  ['Alinhamento de expectativa','Aba 🎯: clique em ▶ Abrir o PDF dos 60 dias e apresente o projeto. Depois fale com todas as letras as 3 frases e marque ✓ em cada uma.'],
+  ['Alinhamento de expectativa','Aba 🎯: clique em ▶ Abrir o Projeto 90 dias e apresente o projeto. Depois fale com todas as letras as 3 frases e marque ✓ em cada uma.'],
   ['Agendamentos e combinados','Aba 📅: datas do projeto + nossos combinados (campanha no ar, meta da 1ª venda, ligações). Lembre o cliente de levar os 3 produtos mais vendidos na captação.'],
-  ['Responsáveis por demanda','Aba 👥: quem cuida dos criativos, do tráfego, dos ambientes digitais e do comercial. No fim: gere o PDF, mande no grupo e fixe.'],
 ];
 let koAba='estr';
 let koCid=null;
@@ -4336,7 +4335,7 @@ function koRender(){
   const gestores=(state.users||[]).filter(u=>!u.isViewer);
   // mesma ordem do documento "Modelo de Roadmap": auditorias → expectativa → agendamentos → responsáveis (+ combinados do PDF no fim)
   const ab=id=>{const a=KO_ABAS.find(x=>x.id===id);return [a.id,a.em,a.t];};
-  const abas=[ab('estr'),ab('prod'),ab('cria'),ab('com'),['exp','🎯','Alinhamento de expectativa'],['agend','📅','Agendamentos'],ab('resp')];
+  const abas=[ab('estr'),ab('prod'),ab('cria'),ab('com'),['exp','🎯','Alinhamento de expectativa'],['agend','📅','Agendamentos']]; // "Responsáveis por demanda" saiu da tela (pedido do Eduardo, 12/11) — o que já foi preenchido continua salvo
   if(!abas.some(a=>a[0]===koAba))koAba=koAba==='comb'?'agend':'estr';
   const tabs=`<div class="ko-tabs">${abas.map(([id,em,t])=>{const [f,tot]=koContaAba(id,d);
     return `<button data-koaba="${id}" class="${koAba===id?'on':''}" onclick="koAba='${id}';koRender()">${em} ${t} <small>${tot?f+'/'+tot:''}</small></button>`;}).join('')}</div>`;
@@ -4353,7 +4352,7 @@ function koRender(){
   if(koAba==='exp'){
     corpo=`<div class="rmap-sec" style="border-color:var(--brand,#f5b400)"><h3>📽️ Apresentar o projeto ao cliente</h3>
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-        <button class="btn primary" onclick="koPdfApresentar()">▶ Abrir o PDF dos 60 dias</button>
+        <button class="btn primary" onclick="koPdfApresentar()">▶ Abrir o Projeto 90 dias</button>
         <span class="empty-hint" style="margin:0">PDF de apresentação da FLOOW (abre numa aba nova)</span>
         ${isAdmin()?`<button class="btn ghost opt-link" onclick="koPdfTrocar()">✏️ Trocar o PDF</button>`:''}
       </div></div>

@@ -549,6 +549,8 @@
   .ko-f{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:700;color:var(--txt-dim)}
   .ko-f .t{font-weight:400}
   .ko-largo{grid-column:1/-1}
+  .ko-ag{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 2px;border-bottom:1px solid var(--line,#2a2a2a);flex-wrap:wrap}
+  .ko-ag-r{color:#5b8def;font-size:12px}
   .ko-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 12px;position:sticky;top:-1px;z-index:2;background:var(--surface,#151517);padding:6px 0}
   .ko-tabs button{background:transparent;border:1px solid var(--line,#333);border-radius:999px;padding:6px 12px;font-size:12.5px;cursor:pointer;color:inherit;font-weight:600}
   .ko-tabs button.on{background:var(--brand,#f5b400);border-color:var(--brand,#f5b400);color:#1c1500}
@@ -1386,7 +1388,7 @@ function mergeStates(remote,local){
   const cfgSrc=((local.cfgUpdatedAt||0)>=(remote.cfgUpdatedAt||0))?local:remote;
   return {
     ...remote, ...local,
-    users:cfgSrc.users, types:cfgSrc.types, checklist:cfgSrc.checklist, prjDuracoes:cfgSrc.prjDuracoes, prjRespPadrao:cfgSrc.prjRespPadrao,
+    users:cfgSrc.users, types:cfgSrc.types, checklist:cfgSrc.checklist, prjDuracoes:cfgSrc.prjDuracoes, prjRespPadrao:cfgSrc.prjRespPadrao, koPdfUrl:cfgSrc.koPdfUrl,
     driveRoot:cfgSrc.driveRoot, driveTree:cfgSrc.driveTree, driveShares:cfgSrc.driveShares, driveTemplates:cfgSrc.driveTemplates,
     cfgUpdatedAt:Math.max(local.cfgUpdatedAt||0,remote.cfgUpdatedAt||0),
     events:mergeArrById(remote.events,local.events,tomb.events),
@@ -4124,7 +4126,7 @@ const KO_PROD=n=>({t:`🏆 Produto mais vendido ${n}`,campos:[
   {k:`p${n}_tam`,l:'Tamanhos disponíveis',t:'text',ph:'Ex.: P ao GG'},
   {k:`p${n}_preco`,l:'Preço no ATACADO',t:'text',ph:'Ex.: R$ 39,90'}]});
 const KO_ABAS=[
-  {id:'estr',em:'🏢',t:'Empresa e mercado',grupos:[
+  {id:'estr',em:'🏢',t:'Estratégica · empresa',grupos:[
     {t:'Dados da empresa',campos:[
       {k:'emp_nome',l:'Nome da empresa',t:'text'},{k:'emp_cnpj',l:'CNPJ',t:'text'},{k:'emp_insta',l:'Instagram',t:'text',ph:'@marca'},
       {k:'emp_segmento',l:'Segmento',t:'text'},{k:'emp_resp',l:'Responsável',t:'text'},{k:'emp_resp_nasc',l:'Data de nascimento do responsável',t:'date'},
@@ -4139,21 +4141,21 @@ const KO_ABAS=[
       {k:'mer_ref1',l:'Referência 1 (marca do segmento onde quer chegar)',t:'text'},{k:'mer_ref2',l:'Referência 2',t:'text'},{k:'mer_ref3',l:'Referência 3',t:'text'},
       {k:'mer_excursoes',l:'TODAS as excursões que mais entregam',t:'area'},
       {k:'mer_sazonal',l:'Sazonalidade (Carnaval, São João, Ano Novo…)',t:'area'}]},
-    {t:'ICP (cliente ideal)',campos:[
+    {t:'ICP',campos:[
       {k:'tipo',l:'Vende para',t:'sel',op:['','Atacado','Varejo','Atacado e varejo']},
       {k:'icp_tipo',l:'Que tipo de empresa mais se beneficia? (revendedor, sacoleira, lojista, galpões)',t:'area'},
       {k:'icp_idade',l:'Faixa etária da maior parte dos clientes',t:'text'},{k:'icp_genero',l:'Gênero do público que mais compra',t:'text'},
       {k:'icp_cidades',l:'TODAS as cidades que mais vende hoje',t:'area'},
       {k:'publico',l:'Outras informações do cliente ideal',t:'area'}]},
   ]},
-  {id:'prod',em:'🏆',t:'Produto e oferta',grupos:[
+  {id:'prod',em:'🏆',t:'Estratégica · produto e oferta',grupos:[
     {t:'Produto',campos:[
       {k:'pro_generos',l:'Gêneros que atende (masculino, feminino, ambos)',t:'text'},
       {k:'pro_categorias',l:'Categorias de produtos (blusa, short, calça, vestido…)',t:'area'},
       {k:'pro_lista',l:'Todos os produtos disponíveis (nome do produto)',t:'area'},
       {k:'estoque',l:'Tem estoque para 8 semanas?',t:'sel',op:['','Sim','Parcial','Não']}]},
     KO_PROD(1),KO_PROD(2),KO_PROD(3),
-    {t:'Carro-chefe e pedido mínimo',campos:[
+    {t:'Produto · carro-chefe e pedido mínimo',campos:[
       {k:'pro_carro',l:'Qual é o carro-chefe dos 3?',t:'sel',op:['','Produto 1','Produto 2','Produto 3']},
       {k:'pro_minimo',l:'Quantidade mínima do pedido no atacado online',t:'text',ph:'Ex.: 12 peças'},
       {k:'produtos',l:'Observações sobre os produtos',t:'area'}]},
@@ -4165,7 +4167,7 @@ const KO_ABAS=[
       {k:'of_duvida',l:'Dúvida mais frequente antes de fechar (desbota? estica? encolhe?)',t:'area',forte:true},
       {k:'of_autoridade',l:'Elementos de autoridade (tempo de mercado, nº de clientes, lojas, cidades…)',t:'area'}]},
   ]},
-  {id:'cria',em:'🎬',t:'Criativos',grupos:[
+  {id:'cria',em:'🎬',t:'Auditoria de criativos',grupos:[
     {t:'Materiais disponíveis',campos:[
       {k:'cr_depo',l:'Depoimentos de clientes (print, vídeo, áudio)?',t:'text'},
       {k:'cr_videos',l:'Vídeos criativos para anúncio já disponíveis?',t:'text'},
@@ -4175,7 +4177,7 @@ const KO_ABAS=[
       {k:'pv_disp',l:'Disponibilidade dessa pessoa',t:'text'},
       {k:'pv_genero',l:'Se não tem: preferência de gênero para quem vai falar',t:'text'}]},
   ]},
-  {id:'com',em:'💼',t:'Comercial',grupos:[
+  {id:'com',em:'💼',t:'Auditoria comercial',grupos:[
     {t:'Equipe',campos:[
       {k:'eq_vend',l:'Quantos vendedores a empresa possui?',t:'text'},
       {k:'eq_vend_trafego',l:'Quantos são exclusivos para o atendimento do tráfego?',t:'text'},
@@ -4199,7 +4201,7 @@ const KO_ABAS=[
       {k:'verba',l:'Verba de anúncio por dia (R$)',t:'text',ph:'Ex.: 30'},
       {k:'obs',l:'Observações do kick-off',t:'area'}]},
   ]},
-  {id:'resp',em:'👥',t:'Responsáveis',grupos:['criativos:Criativos','trafego:Tráfego','digital:Ambientes digitais (Floow Bio e Floow Catálogo)','comercial:Comercial (vendedores)'].map(s=>{const [id,t]=s.split(':');
+  {id:'resp',em:'👥',t:'Responsáveis por demanda',grupos:['criativos:Criativos','trafego:Tráfego','digital:Ambientes digitais (Floow Bio e Floow Catálogo)','comercial:Comercial (vendedores)'].map(s=>{const [id,t]=s.split(':');
     return {t:'Responsável · '+t,campos:[1,2].flatMap(n=>[{k:`r_${id}_${n}_nome`,l:`Nome ${n}`,t:'text'},{k:`r_${id}_${n}_zap`,l:`Contato ${n}`,t:'text'}]
       .concat(id==='comercial'?[{k:`r_${id}_${n}_email`,l:`E-mail ${n} (planilha comercial e playbook)`,t:'text'}]:[]))};})},
 ];
@@ -4209,16 +4211,53 @@ const KO_EXPECT=[
   ['exp2','O comercial é parte da entrega','Se as campanhas gerarem muitas conversas e não gerarem venda, já temos estratégias comerciais: vamos revisar todo o atendimento dos vendedores e aplicar o que for preciso.'],
   ['exp3','O plano B já está combinado','Se o projeto não validar até o dia 20, o caminho já está previsto: ajustar o comercial, trocar criativo ou trocar oferta/produto.'],
 ];
-const KO_AGEND=['ko','foto','cat','link','pa','pav','rot','cap','edi','chk','chf','a15c'];
-const KO_ROTEIRO=[
-  ['Alinhamento de expectativa','Aba 🎯: fale com todas as letras as 3 frases e marque ✓ em cada uma.'],
-  ['Auditoria estratégica','Aba 🏢: dados da empresa, mercado e cliente ideal. Aba 🏆: produtos (os 3 mais vendidos, com foto AGORA) e oferta.'],
-  ['Criativos e porta-voz','Aba 🎬: materiais que já existem, cenários e quem fala nos vídeos.'],
-  ['Auditoria comercial','Aba 💼: equipe, ferramentas, resultado e o maior gargalo.'],
-  ['Agendamentos e responsáveis','Abas 📅 e 👥: datas do projeto e quem cuida de cada demanda. Lembre o cliente de levar os 3 produtos mais vendidos na captação.'],
-  ['Nossos combinados','Aba 🤝: preencha junto com o cliente e no fim gere o PDF, mande no grupo e fixe.'],
+/* 📅 AGENDAMENTOS — igual ao documento, na mesma ordem. As datas SÃO as do Projeto (mudar aqui = mudar no projeto/agenda).
+   [etapas possíveis no projeto (versões diferentes do modelo), título do documento, regra do documento, lembrete depois?] */
+const KO_AGEND=[
+  [['ko'],'Data do kick-off',''],
+  [['foto'],'Previsão para produção da foto do WhatsApp','1 dia depois do kick-off'],
+  [['cat'],'Previsão para entrega do catálogo','2 dias depois do kick-off'],
+  [['link'],'Previsão para entrega do link estratégico','1 dia depois do catálogo'],
+  [['pa','pav'],'Previsão para ativação das campanhas de tráfego','no mesmo dia que entrega os criativos'],
+  [['cap'],'Captação dos novos criativos','marca com o cliente',true],
+  [['edi'],'Previsão para entrega dos criativos prontos','2 dias depois da captação'],
+  [['rot'],'Previsão para entrega dos roteiros','1 ou 2 dias antes da captação'],
+  [['chk','chf'],'Checagem final','depois que subir as campanhas'],
+  [['a15c','a15'],'Alinhamento comercial de 15 dias',''],
 ];
-let koAba='comb';
+/* 📽️ PDF de apresentação do projeto (o da FLOOW, "60 dias") — um link só para todos os clientes, trocável pelo admin */
+const KO_PDF_PADRAO='https://drive.google.com/file/d/1kKOdxV4PgyUEBYCVvIIR0Uvd3hr0ObdO/view?usp=sharing'; // PDF "60 dias" da FLOOW (nov/2026)
+function koPdfApresentar(){
+  const u=state.koPdfUrl||KO_PDF_PADRAO;
+  if(u){window.open(u,'_blank','noopener');return;}
+  toast('Ainda não tem PDF da apresentação: abrindo o PDF gerado pelo FLOOW');koPDF(koCid);
+}
+function koPdfTrocar(){
+  if(!isAdmin()){toast('Só administrador troca o PDF da apresentação');return;}
+  const v=prompt('Cole o link do PDF de apresentação dos 60 dias.\n\nDica: suba o PDF no Google Drive → Compartilhar → "Qualquer pessoa com o link" → Copiar link.\n\n(deixe em branco para voltar ao PDF padrão da FLOOW)',state.koPdfUrl||KO_PDF_PADRAO);
+  if(v===null)return;
+  const u=v.trim();
+  if(u&&!/^https?:\/\//i.test(u)){toast('⚠️ O link precisa começar com https://');return;}
+  state.koPdfUrl=u;state.cfgUpdatedAt=Date.now();saveData();koRender();
+  toast(u?'📽️ PDF da apresentação salvo para todos':'Voltou ao PDF padrão da FLOOW');
+}
+function koAgEtapa(c,ids){if(!c.projeto)return null;const at=prjAtivas(c);for(const id of ids){const m=at.find(x=>x.id===id);if(m)return m;}return null;}
+function koAgData(id,v){
+  const c=clientById(koCid);if(!c||!v)return;if(!podeAlterar()){semPermissao();return;}
+  if(!c.projeto){c.projeto={ciclo:1,kickoff:v,kickHora:'',finalizado:false,etapas:{},janela:'prox'};try{prjKickEv(c);}catch(e){}}
+  const ant=prjCid;prjCid=koCid; // usa a mesma rotina da tela do Projeto (move a tarefa na agenda e o que anda junto)
+  try{prjCampo(id,'data',v);}finally{prjCid=ant;}
+  koRender();
+}
+const KO_ROTEIRO=[ // mesma ordem do documento "Modelo de Roadmap"
+  ['Auditoria estratégica','Aba 🏢: dados da empresa, ambientes digitais, mercado e cliente ideal. Aba 🏆: produtos (os 3 mais vendidos, com foto AGORA) e oferta.'],
+  ['Auditoria de criativos','Aba 🎬: materiais que já existem, cenários e quem fala nos vídeos.'],
+  ['Auditoria comercial','Aba 💼: equipe, ferramentas, resultado e o maior gargalo.'],
+  ['Alinhamento de expectativa','Aba 🎯: clique em ▶ Abrir o PDF dos 60 dias e apresente o projeto. Depois fale com todas as letras as 3 frases e marque ✓ em cada uma.'],
+  ['Agendamentos e combinados','Aba 📅: datas do projeto + nossos combinados (campanha no ar, meta da 1ª venda, ligações). Lembre o cliente de levar os 3 produtos mais vendidos na captação.'],
+  ['Responsáveis por demanda','Aba 👥: quem cuida dos criativos, do tráfego, dos ambientes digitais e do comercial. No fim: gere o PDF, mande no grupo e fixe.'],
+];
+let koAba='estr';
 let koCid=null;
 function koBase(c){
   if(c.projeto){const s=PRJ_BY.ko?prjGet(c,PRJ_BY.ko):null;const d=(s&&s.data)||c.projeto.kickoff;if(d)return d;}
@@ -4242,6 +4281,7 @@ function koDados(c){const k=c.kickoff||{},s=koSugestao(c),o=Object.assign({},s);
 function koContaAba(a,d){let t=0,f=0;
   const conta=k=>{t++;if(d[k]!=null&&String(d[k]).trim()!=='')f++;};
   if(a==='comb')KO_COMB.forEach(x=>conta(x.k));
+  else if(a==='agend'){const c=clientById(koCid);if(c)KO_AGEND.forEach(([ids])=>{const m=koAgEtapa(c,ids);if(m){t++;if(prjGet(c,m).data)f++;}});}
   else if(a==='exp')KO_EXPECT.forEach(x=>conta(x[0]));
   else if(a!=='agend'){const ab=KO_ABAS.find(x=>x.id===a);if(ab)ab.grupos.forEach(g=>g.campos.forEach(x=>conta(x.k)));}
   return [f,t];}
@@ -4292,8 +4332,10 @@ function koRender(){
   const meta=koMetaVencida(c)?'<div class="enq-passo" style="border-color:#f2675c"><span class="enq-num" style="background:#f2675c">!</span><div><b>A 1ª venda não veio no prazo combinado.</b> Pelo nosso compromisso: ligar em até 48h, mostrar os números e mudar público, criativo ou atendimento, com data para revisar.</div></div>'
     :(k.salvo&&koVendeuDesde(c,b)?'<div class="empty-hint" style="margin:0 0 10px;color:#36d399">✓ A 1ª venda já veio depois do kick-off.</div>':'');
   const gestores=(state.users||[]).filter(u=>!u.isViewer);
-  const abas=[['comb','🤝','Combinados'],['exp','🎯','Expectativa'],...KO_ABAS.map(a=>[a.id,a.em,a.t]),['agend','📅','Agendamentos']];
-  if(!abas.some(a=>a[0]===koAba))koAba='comb';
+  // mesma ordem do documento "Modelo de Roadmap": auditorias → expectativa → agendamentos → responsáveis (+ combinados do PDF no fim)
+  const ab=id=>{const a=KO_ABAS.find(x=>x.id===id);return [a.id,a.em,a.t];};
+  const abas=[ab('estr'),ab('prod'),ab('cria'),ab('com'),['exp','🎯','Alinhamento de expectativa'],['agend','📅','Agendamentos'],ab('resp')];
+  if(!abas.some(a=>a[0]===koAba))koAba=koAba==='comb'?'agend':'estr';
   const tabs=`<div class="ko-tabs">${abas.map(([id,em,t])=>{const [f,tot]=koContaAba(id,d);
     return `<button data-koaba="${id}" class="${koAba===id?'on':''}" onclick="koAba='${id}';koRender()">${em} ${t} <small>${tot?f+'/'+tot:''}</small></button>`;}).join('')}</div>`;
   const aviso=f=>(f.k==='verba'&&verba>0&&verba<30?'<span style="color:#f2675c;font-size:11.5px">⚠ abaixo de R$ 30/dia: explique o risco ao cliente</span>':'')
@@ -4301,24 +4343,33 @@ function koRender(){
     +(f.dica?`<span class="empty-hint" style="margin:0;font-size:11px;font-weight:400">${esc(f.dica)}</span>`:'');
   const campo=f=>`<label class="ko-f${f.t==='area'?' ko-largo':''}"><span>${f.forte?'<b style="color:#f2675c">❗ extrair do cliente</b> · ':''}${esc(f.l)}</span>${koCampoHTML(f,d,edita)}${aviso(f)}</label>`;
   let corpo='';
-  if(koAba==='comb'){
-    corpo=`<div class="rmap-sec"><h3>🤝 Nossos combinados <span class="empty-hint" style="font-weight:400">· preencha junto com o cliente (vai para a página 5 do PDF)</span></h3>
+  const combH=()=>`<div class="rmap-sec"><h3>🤝 Nossos combinados <span class="empty-hint" style="font-weight:400">· confira com o cliente (vai para a página 5 do PDF)</span></h3>
       <div class="ko-grid">${KO_COMB.map(f=>`<label class="ko-f"><span>${f.em} ${f.l}${sug(f)}</span>${koCampoHTML(f,d,edita)}</label>`).join('')}
         <label class="ko-f"><span>👤 Gestor das ligações</span><select class="t" onchange="koCampo('gestor',this.value)" ${edita?'':'disabled'}><option value="">—</option>${gestores.map(u=>`<option value="${u.id}" ${u.id===d.gestor?'selected':''}>${esc(u.name)}</option>`).join('')}</select></label>
       </div>
       <div class="empty-hint" style="margin:8px 0 0">Pedido mínimo e "quem atende" já vêm do que foi respondido nas abas 🏆 e 💼, se você deixar em branco aqui.</div></div>`;
-  }else if(koAba==='exp'){
-    corpo=`<div class="rmap-sec"><h3>🎯 Alinhamento de expectativa <span class="empty-hint" style="font-weight:400">· diga com todas as letras e marque ✓</span></h3>
+  if(koAba==='exp'){
+    corpo=`<div class="rmap-sec" style="border-color:var(--brand,#f5b400)"><h3>📽️ Apresentar o projeto ao cliente</h3>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <button class="btn primary" onclick="koPdfApresentar()">▶ Abrir o PDF dos 60 dias</button>
+        <span class="empty-hint" style="margin:0">PDF de apresentação da FLOOW (abre numa aba nova)</span>
+        ${isAdmin()?`<button class="btn ghost opt-link" onclick="koPdfTrocar()">✏️ Trocar o PDF</button>`:''}
+      </div></div>
+    <div class="rmap-sec"><h3>🎯 Alinhamento de expectativa <span class="empty-hint" style="font-weight:400">· diga com todas as letras e marque ✓</span></h3>
       ${KO_EXPECT.map(([key,t,txt],i)=>`<div class="enq-passo"${d[key]?' style="border-color:#36d399"':''}><span class="enq-num"${d[key]?' style="background:#36d399"':''}>${d[key]?'✓':i+1}</span><div style="flex:1"><b>${t}</b><br>${esc(txt)}
         <label style="display:flex;gap:6px;align-items:center;margin-top:6px;cursor:pointer;font-size:12.5px"><input type="checkbox" ${d[key]?'checked':''} ${edita?'':'disabled'} onchange="koCampo('${key}',this.checked?'1':'')"> falei com o cliente</label></div></div>`).join('')}</div>`;
   }else if(koAba==='agend'){
-    const at=c.projeto?prjAtivas(c):[];
-    const ls=KO_AGEND.map(id=>at.find(m=>m.id===id)).filter(Boolean);
-    corpo=`<div class="rmap-sec"><h3>📅 Agendamentos <span class="empty-hint" style="font-weight:400">· vêm do Projeto do cliente (mude as datas lá)</span></h3>
-      ${ls.length?ls.map(m=>{const s=prjGet(c,m);return `<div class="enq-linha" style="padding:6px 2px"><div class="enq-nome">${esc(prjTitulo(m))}<div class="empty-hint" style="margin:0;font-size:11px">${esc(m.s||'')}</div></div><b>${s.data?koDataLonga(s.data)+(s.hora?' · '+s.hora:''):'sem data'}</b>${s.feito?' <span style="color:#36d399">✓</span>':''}</div>`;}).join('')
-        :'<div class="empty-hint">Este cliente ainda não tem projeto agendado.</div>'}
-      <div class="enq-passo" style="margin-top:10px;border-color:#f2675c"><span class="enq-num" style="background:#f2675c">!</span><div><b>Lembrar e reforçar:</b> o cliente tem que levar na captação os produtos que foram pedidos, os <b>3 mais vendidos</b>${[d.p1_nome,d.p2_nome,d.p3_nome].filter(Boolean).length?' ('+esc([d.p1_nome,d.p2_nome,d.p3_nome].filter(Boolean).join(', '))+')':''}.</div></div>
-      <div style="text-align:right;margin-top:8px"><button class="btn" onclick="koFechar();prjAbrir('${c.id}')">🗓️ Abrir projeto (datas e horários)</button></div></div>`;
+    const prods=[d.p1_nome,d.p2_nome,d.p3_nome].filter(Boolean);
+    const lembrete=`<div class="enq-passo" style="margin:4px 0 8px;border-color:#f2675c"><span class="enq-num" style="background:#f2675c">!</span><div><b>LEMBRAR E REFORÇAR QUE O CLIENTE TEM QUE LEVAR OS PRODUTOS QUE FORAM PEDIDOS:</b> os 3 produtos mais vendidos${prods.length?' ('+esc(prods.join(', '))+')':''}.</div></div>`;
+    const linha=([ids,tit,regra,lemb])=>{const m=koAgEtapa(c,ids);
+      const s=m?prjGet(c,m):null,id=m?m.id:ids[0];
+      const inp=c.projeto&&!m?'<span class="empty-hint" style="margin:0">não está no projeto deste cliente</span>'
+        :`<input class="t" type="date" style="max-width:190px" value="${esc((s&&s.data)||'')}" ${edita?'':'disabled'} onchange="koAgData('${id}',this.value)">${s&&s.feito?' <span style="color:#36d399;font-weight:700">✓ feito</span>':''}`;
+      return `<div class="ko-ag"><div><b>${esc(tit)}</b>${regra?` <span class="ko-ag-r">[${esc(regra)}]</span>`:''}${s&&s.data?`<div class="empty-hint" style="margin:2px 0 0;font-size:11.5px">${koDataLonga(s.data)}${s.hora?' · '+s.hora:''}</div>`:''}</div><div style="display:flex;align-items:center;gap:6px">${inp}</div></div>${lemb?lembrete:''}`;};
+    corpo=`<div class="rmap-sec"><h3>📅 Agendamentos <span class="empty-hint" style="font-weight:400">· são as datas do Projeto: mudar aqui muda no projeto e na agenda (o que depende anda junto)</span></h3>
+      ${!c.projeto?'<div class="empty-hint" style="margin:0 0 8px">Este cliente ainda não tem projeto: ao colocar a data do kick-off, o projeto é criado com as outras datas sugeridas.</div>':''}
+      ${(c.projeto?KO_AGEND:KO_AGEND.slice(0,1)).map(linha).join('')}
+      ${c.projeto?`<div style="text-align:right;margin-top:10px"><button class="btn" onclick="koFechar();prjAbrir('${c.id}')">🗓️ Abrir projeto (horários, responsáveis e agenda)</button></div>`:''}</div>`;
   }else{
     const ab=KO_ABAS.find(a=>a.id===koAba);
     corpo=ab.grupos.map(g=>`<div class="rmap-sec"><h3>${esc(g.t)}</h3><div class="ko-grid">${g.campos.map(campo).join('')}</div></div>`).join('');

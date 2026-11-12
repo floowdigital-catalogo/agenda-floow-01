@@ -5191,8 +5191,8 @@ function fecharEnquete(){const s=$('#enqScrim');if(s)s.remove();clearInterval(en
 function setEnqSoPend(v){enqSoPend=v;renderEnquete();}
 /* ⚙️ configuração do robô (só admin, com a senha da FLOOW do Rastreio) */
 let enqAdm={estado:null,numero:'',grupos:0,carregando:false,erro:'',qr:null,vinc:null,enviando:false},enqQrTimer=null;
-// a enquete vai só para cliente ATIVO (pausado e arquivado ficam de fora)
-const enqClientes=()=>state.clients.filter(c=>(c.status||'ativo')==='ativo'&&!clientInterno(c)).sort(byCode);
+// a enquete vai para todo cliente da casa (ativo e pausado) — só o ARQUIVADO fica de fora
+const enqClientes=()=>state.clients.filter(c=>c.status!=='arquivado'&&!clientInterno(c)).sort(byCode);
 let enqAtivosEm=0;
 async function enqSincronizarAtivos(){ // avisa o robô quem está ativo (admin com a senha; no máx. 1x por hora)
   if(!isAdmin()||!rastSenha()||Date.now()-enqAtivosEm<3600e3)return;

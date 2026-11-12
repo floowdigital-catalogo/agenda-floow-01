@@ -1556,6 +1556,7 @@ function render(){
   if(!currentUser){const ta=$('#topArea');if(ta)ta.innerHTML='';renderLogin();return;}
   prjOrganizarDemandas(); // só na primeira vez de um admin depois da atualização
   if(canManage()&&!painelLoaded&&!painelLoading)loadPainel(); // carrega a situação (aba Resultados) p/ Painel/Otimizações
+  if(canManage()||isTrafego()){try{loadEnqRobo();}catch(e){}} // respostas da enquete automática (a cada 10 min no máx.)
   if((canManage()||isTrafego())&&!saldosLoaded&&!saldosLoading)loadSaldos(); // carrega os saldos das contas (alerta de saldo baixo)
   renderUserChip();
   rotinasGarantir(); // 🔁 tarefas fixas: gera as dos próximos 14 dias (1x por hora, admin/CS)
@@ -5148,8 +5149,23 @@ function setPedidosManual(cid,v){
 const ENQ_OPC=[{id:'muitas',em:'🔥',label:'Muitas'},{id:'normal',em:'👍',label:'Normal'},{id:'poucas',em:'😐',label:'Poucas'},{id:'nenhuma',em:'❌',label:'Nenhuma'}];
 const NIVEIS=['ok','medio','alto','critico'];
 function addDiasISO(s,n){const d=parseISO(s);d.setDate(d.getDate()+n);return iso(d);}
-function enqueteSemana(c,k){const e=c&&c.enquete;return e?(e[k]||null):null;}
-function enqueteDesde(){let m=null;state.clients.forEach(c=>{if(c.enquete)Object.keys(c.enquete).forEach(k=>{if(!m||k<m)m=k;});});return m;}
+/* 🤖 enquete automática: o robô (número do CS no servidor Evolution) manda toda sexta e o voto volta sozinho.
+   enqRobo = {respostas:{semana:{code:'muitas'…}}, enviados:{semana:[codes]}} — vem da rastreio-api (enq_respostas).
+   A marcação manual do CS (c.enquete) sempre vale por cima da do robô. */
+let enqRobo={respostas:{},enviados:{}},enqRoboEm=0,enqRoboCarregando=false;
+async function loadEnqRobo(forcar){
+  if(enqRoboCarregando||(!forcar&&Date.now()-enqRoboEm<10*60e3))return;
+  enqRoboCarregando=true;
+  try{const r=await fetch(RAST_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({acao:'enq_respostas',semanas:8})});
+    const j=await r.json();if(j&&j.ok){enqRobo={respostas:j.respostas||{},enviados:j.enviados||{}};enqRoboEm=Date.now();
+      if($('#enqScrim'))renderEnquete();if(tab==='otim')renderOptInner();else if(tab==='resultados')renderResultadosInner();else if(tab==='relacao')renderRelacaoInner();}}
+  catch(e){}finally{enqRoboCarregando=false;}
+}
+function enqueteRobo(c,k){const r=enqRobo.respostas[k];return r?(r[rastCod(c&&c.code)]||null):null;}
+function enqueteEnviada(c,k){const l=enqRobo.enviados[k];return !!(l&&l.includes(rastCod(c&&c.code)));}
+function enqueteSemana(c,k){const e=c&&c.enquete;return (e&&e[k])||enqueteRobo(c,k);}
+function enqueteDesde(){let m=null;state.clients.forEach(c=>{if(c.enquete)Object.keys(c.enquete).forEach(k=>{if(!m||k<m)m=k;});});
+  Object.keys(enqRobo.enviados||{}).forEach(k=>{if(!m||k<m)m=k;});return m;}
 function setEnquete(cid,v){
   const c=clientById(cid);if(!c)return;const k=weekKeyNow();
   if(!c.enquete)c.enquete={};
@@ -5168,31 +5184,120 @@ let enqSoPend=false;
 function abrirEnquete(){
   let s=$('#enqScrim');
   if(!s){s=document.createElement('div');s.className='scrim';s.id='enqScrim';s.addEventListener('click',e=>{if(e.target===s)fecharEnquete();});document.body.appendChild(s);}
-  s.classList.add('on');renderEnquete();
+  s.classList.add('on');renderEnquete();loadEnqRobo(true);
+  if(isAdmin()&&rastSenha())enqAdmCarregar();
 }
-function fecharEnquete(){const s=$('#enqScrim');if(s)s.remove();if(tab==='otim')renderOptInner();}
+function fecharEnquete(){const s=$('#enqScrim');if(s)s.remove();clearInterval(enqQrTimer);enqAdm.qr=null;enqAdm.vinc=null;if(tab==='otim')renderOptInner();}
 function setEnqSoPend(v){enqSoPend=v;renderEnquete();}
+/* ⚙️ configuração do robô (só admin, com a senha da FLOOW do Rastreio) */
+let enqAdm={estado:null,numero:'',grupos:0,carregando:false,erro:'',qr:null,vinc:null,enviando:false},enqQrTimer=null;
+const enqClientes=()=>state.clients.filter(c=>c.status!=='arquivado'&&!clientInterno(c)).sort(byCode);
+async function enqAdmCarregar(){
+  if(!rastSenha())return;enqAdm.carregando=true;renderEnquete();
+  try{const j=await rastCall({acao:'enq_estado'});Object.assign(enqAdm,{estado:j.estado,numero:j.numero||'',grupos:j.grupos||0,erro:''});}
+  catch(e){enqAdm.erro=e.message;}
+  enqAdm.carregando=false;renderEnquete();
+}
+function enqSalvarSenha(){const v=($('#enqSenhaIn')||{}).value||'';if(!v.trim())return;try{localStorage.setItem('floow-rastreio-senha',v.trim());}catch(e){}enqAdmCarregar();}
+async function enqConectar(){
+  try{toast('Gerando o QR Code…');const j=await rastCall({acao:'enq_conectar'});
+    if(j.estado==='open'){enqAdm.qr=null;enqAdmCarregar();return;}
+    enqAdm.qr=j.qr||null;renderEnquete();
+    clearInterval(enqQrTimer);let n=0;
+    enqQrTimer=setInterval(async()=>{n++;if(!$('#enqScrim')||n>45){clearInterval(enqQrTimer);return;}
+      try{const e=await rastCall({acao:'enq_estado'});if(e.estado==='open'){clearInterval(enqQrTimer);enqAdm.qr=null;toast('✅ Número do CS conectado');enqAdmCarregar();}}catch(x){}},4000);
+  }catch(e){toast('⚠️ '+e.message);}
+}
+async function enqDesconectar(){if(!confirm('Desligar o número do CS do robô da enquete? (o WhatsApp dele continua normal no celular)'))return;await rastCall({acao:'enq_desconectar'}).catch(()=>{});enqAdmCarregar();}
+const enqNorm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+function enqSugerir(c,grupos){ // acha o grupo pelo nome do cliente (e pelo código, se estiver no nome do grupo)
+  const cod=rastCod(c.code),nome=enqNorm(c.name),ws=nome.split(' ').filter(w=>w.length>=4);
+  let best=null,bs=0;
+  grupos.forEach(g=>{const gn=enqNorm(g.nome),gw=gn.split(' ');let sc=0;
+    if(cod&&gw.some(w=>w.replace(/^0+/,'')===cod))sc+=2;
+    if(nome&&gn.includes(nome))sc+=3;else if(ws.length)sc+=ws.filter(w=>gw.includes(w)).length/ws.length*2;
+    if(sc>bs){bs=sc;best=g;}});
+  return bs>=2?best:null;
+}
+async function enqAbrirVinculos(){
+  try{toast('Lendo os grupos do WhatsApp…');const j=await rastCall({acao:'enq_grupos'});
+    const mapa={};(j.mapa||[]).forEach(m=>mapa[m.code]=m.grupo_jid);const sel={};
+    enqClientes().forEach(c=>{const k=rastCod(c.code);if(!k)return;if(mapa[k])sel[k]=mapa[k];else{const g=enqSugerir(c,j.grupos||[]);if(g)sel[k]=g.jid;}});
+    enqAdm.vinc={grupos:j.grupos||[],orig:mapa,sel};renderEnquete();
+  }catch(e){toast('⚠️ '+e.message);}
+}
+function enqVincSet(code,jid){if(!enqAdm.vinc)return;if(jid)enqAdm.vinc.sel[code]=jid;else delete enqAdm.vinc.sel[code];}
+async function enqVincSalvar(){
+  const v=enqAdm.vinc;if(!v)return;const gm={};v.grupos.forEach(g=>gm[g.jid]=g.nome);const mapa=[],remover=[];
+  enqClientes().forEach(c=>{const k=rastCod(c.code);if(!k)return;const j=v.sel[k];
+    if(j)mapa.push({code:k,jid:j,grupo_nome:gm[j]||'',cliente_nome:c.name});else if(v.orig[k])remover.push(k);});
+  try{await rastCall({acao:'enq_mapa_salvar',mapa,remover});toast('✅ '+mapa.length+' grupos vinculados');enqAdm.vinc=null;enqAdmCarregar();}
+  catch(e){toast('⚠️ '+e.message);}
+}
+async function enqEnviarAgora(code){
+  if(!confirm(code?'Mandar a enquete agora só para este cliente (teste)?':'Mandar a enquete agora para todos os grupos que ainda não receberam nesta semana? Leva alguns minutos — deixe esta tela aberta.'))return;
+  enqAdm.enviando=true;renderEnquete();let tot=0,err=0;
+  try{for(let i=0;i<10;i++){const j=await rastCall(Object.assign({acao:'enq_enviar'},code?{codes:[code],forcar:true}:{}));
+      tot+=j.enviados||0;err+=j.erros||0;if(j.faltam)toast(`📤 ${tot} enviadas · faltam ${j.faltam}`);if(!j.faltam||code)break;}
+    toast(`✅ ${tot} enquete${tot===1?'':'s'} enviada${tot===1?'':'s'}${err?' · ⚠️ '+err+' com erro':''}`);}
+  catch(e){toast('⚠️ '+e.message);}
+  enqAdm.enviando=false;loadEnqRobo(true);enqAdmCarregar();
+}
+function enqConfigHTML(){
+  if(!isAdmin())return '';
+  if(!rastSenha())return `<div class="enq-passo"><span class="enq-num">⚙️</span><div><b>Configurar o robô</b> — digite a senha da FLOOW (a mesma do 📲 Rastreio):
+    <div style="display:flex;gap:6px;margin-top:6px"><input class="t" type="password" id="enqSenhaIn" placeholder="senha da FLOOW" style="max-width:220px"><button class="btn primary" onclick="enqSalvarSenha()">Entrar</button></div></div></div>`;
+  const a=enqAdm,on=a.estado==='open',total=enqClientes().length;
+  let h=`<div class="enq-passo" style="display:block"><b>⚙️ Robô da enquete</b> ${a.carregando?'<span class="empty-hint" style="margin:0">carregando…</span>':''}
+    ${a.erro?`<div style="color:#f2675c;margin-top:4px">⚠️ ${esc(a.erro)}</div>`:''}
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px">
+      <span>📱 Número do CS: ${on?`<b style="color:#36d399">🟢 conectado</b>${a.numero?' (+'+esc(a.numero)+')':''}`:'<b style="color:#f2675c">🔴 desconectado</b>'}</span>
+      ${on?'<button class="btn ghost opt-link" onclick="enqDesconectar()">Desconectar</button>':'<button class="btn primary opt-link" onclick="enqConectar()">📱 Conectar (QR Code)</button>'}
+    </div>
+    ${a.qr?`<div style="margin-top:10px;display:flex;gap:14px;align-items:center;flex-wrap:wrap"><img src="${a.qr}" alt="QR" style="width:220px;height:220px;background:#fff;border-radius:10px;padding:6px">
+      <div style="font-size:13px;line-height:1.6">No celular do CS:<br>1. WhatsApp → <b>⋮</b> (ou Configurações)<br>2. <b>Dispositivos conectados</b> → <b>Conectar dispositivo</b><br>3. Aponte para este QR<br><span class="empty-hint" style="margin:0">O celular continua funcionando normal.</span></div></div>`:''}
+    ${on?`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px">
+      <span>🔗 Grupos vinculados: <b>${a.grupos}</b> de ${total} clientes</span>
+      <button class="btn ghost opt-link" onclick="enqAbrirVinculos()">🔗 Vincular grupos</button>
+      <button class="btn ghost opt-link" ${a.enviando||!a.grupos?'disabled':''} onclick="const c=prompt('Testar com qual cliente? Digite o código (ex.: 116). A enquete vai de verdade para o grupo dele.');if(c&&c.replace(/\\D/g,''))enqEnviarAgora(c.replace(/\\D/g,''))">🧪 Testar com 1 cliente</button>
+      <button class="btn ghost opt-link" ${a.enviando||!a.grupos?'disabled':''} onclick="enqEnviarAgora()">${a.enviando?'⏳ Enviando…':'📤 Mandar agora p/ quem falta'}</button>
+    </div>`:''}
+  </div>`;
+  if(a.vinc){const v=a.vinc,opts=v.grupos.map(g=>`<option value="${esc(g.jid)}">${esc(g.nome)}</option>`).join('');
+    const n=Object.keys(v.sel).length;
+    h+=`<div class="panel" style="margin:8px 0;padding:10px 12px">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><b>🔗 Qual grupo é de cada cliente</b>
+        <span class="empty-hint" style="margin:0">${n} de ${enqClientes().length} com grupo · já sugeri pelo nome — confira e salve</span><div class="spacer"></div>
+        <button class="btn primary" onclick="enqVincSalvar()">Salvar</button><button class="btn ghost" onclick="enqAdm.vinc=null;renderEnquete()">Cancelar</button></div>
+      <div style="max-height:46vh;overflow:auto">${enqClientes().map(c=>{const k=rastCod(c.code);if(!k)return '';const cur=v.sel[k]||'';
+        return `<div class="enq-linha" style="padding:5px 2px"><div class="enq-nome"><span class="ccode">#${esc(c.code)}</span> ${esc(c.name)}</div>
+          <select class="filter" style="max-width:340px;width:100%" onchange="enqVincSet('${k}',this.value)"><option value="">— sem grupo —</option>${opts.replace(`value="${esc(cur)}"`,`value="${esc(cur)}" selected`)}</select></div>`;}).join('')}</div>
+    </div>`;}
+  return h;
+}
 function renderEnquete(){
   const s=$('#enqScrim');if(!s)return;
   const k=weekKeyNow(),kp=addDiasISO(k,-7);
-  const cs=state.clients.filter(c=>c.status!=='arquivado'&&!clientInterno(c)).sort(byCode);
+  const cs=enqClientes();
   const feitos=cs.filter(c=>enqueteSemana(c,k)).length,pct=cs.length?Math.round(feitos/cs.length*100):0;
+  const enviadas=cs.filter(c=>enqueteEnviada(c,k)).length;
   const lista=enqSoPend?cs.filter(c=>!enqueteSemana(c,k)):cs;
   const opc=o=>`${o.em} ${o.label}`;
   const linhas=lista.map(c=>{const cur=enqueteSemana(c,k),ant=enqueteSemana(c,kp),oa=ENQ_OPC.find(o=>o.id===ant);
+    const man=!!(c.enquete&&c.enquete[k]),rob=enqueteRobo(c,k),env=enqueteEnviada(c,k);
+    const st=man?'<span style="color:var(--brand)">✏️ marcado à mão</span>':(rob?'<span style="color:#36d399">🤖 respondeu na enquete</span>':(env?'📤 enviada · aguardando':'<span style="color:var(--txt-faint)">não enviada</span>'));
     return `<div class="enq-linha${cur?' feito':''}">
       <div class="enq-nome">${c.code?`<span class="ccode">#${esc(c.code)}</span> `:''}${esc(c.name)}
-        <div class="empty-hint" style="margin:0;font-size:11px">${oa?'semana passada: '+opc(oa):'semana passada: sem resposta'}</div></div>
-      <div class="enq-opcoes">${ENQ_OPC.map(o=>`<button class="enq-op${cur===o.id?' on':''}" onclick="setEnquete('${c.id}','${o.id}')">${opc(o)}</button>`).join('')}</div>
-    </div>`;}).join('')||'<div class="empty-hint" style="padding:16px">Todos marcados 🎉</div>';
-  s.innerHTML=`<div class="modal wide" style="max-width:780px;max-height:88vh;overflow:auto">
+        <div class="empty-hint" style="margin:0;font-size:11px">${st} · semana passada: ${oa?opc(oa):'—'}</div></div>
+      <div class="enq-opcoes">${ENQ_OPC.map(o=>`<button class="enq-op${cur===o.id?' on':''}" onclick="setEnquete('${c.id}','${o.id}')" title="${rob&&!man?'Corrigir a resposta (vale por cima da enquete)':'Marcar à mão'}">${opc(o)}</button>`).join('')}</div>
+    </div>`;}).join('')||'<div class="empty-hint" style="padding:16px">Todos responderam 🎉</div>';
+  s.innerHTML=`<div class="modal wide" style="max-width:800px;max-height:88vh;overflow:auto">
     <h2>📊 Enquete de vendas da semana <span class="x" onclick="fecharEnquete()">&times;</span></h2>
-    <div class="enq-passo"><span class="enq-num">1</span><div><b>Mande a enquete em cada grupo</b> (sexta de manhã). No WhatsApp: 📎 → <b>Enquete</b> → cole a pergunta e crie as 4 opções:<br>
-      <b>${ENQ_PERGUNTA}</b> → 🔥 Muitas · 👍 Normal · 😐 Poucas · ❌ Nenhuma
-      <div style="margin-top:6px"><button class="btn ghost" onclick="copiarEnquete()">📋 Copiar a pergunta</button></div></div></div>
-    <div class="enq-passo"><span class="enq-num">2</span><div><b>Marque aqui o que cada cliente respondeu</b> (sexta à tarde). Não respondeu? Deixe em branco — não vira vermelho. Só depois de 2 semanas sem resposta o app avisa.</div></div>
+    <div class="enq-passo"><span class="enq-num">🤖</span><div><b>Automático:</b> toda <b>sexta às 9h</b> o robô manda a enquete em cada grupo pelo número do CS, com o <b>nome do cliente</b> na pergunta. Quando o cliente vota, a resposta aparece aqui sozinha.
+      <div class="empty-hint" style="margin:4px 0 0">Respondeu por áudio ou texto? Clique na opção certa abaixo — a sua marcação vale por cima. Quem não responde não vira vermelho (só depois de 2 semanas).</div></div></div>
+    ${enqConfigHTML()}
     <div style="display:flex;align-items:center;gap:10px;margin:12px 0 8px;flex-wrap:wrap">
-      <div style="flex:1;min-width:180px"><div style="font-size:13px;margin-bottom:4px"><b>${feitos}</b> de ${cs.length} marcados</div>
+      <div style="flex:1;min-width:180px"><div style="font-size:13px;margin-bottom:4px"><b>${feitos}</b> de ${cs.length} responderam${enviadas?` <span class="empty-hint" style="margin:0">· ${enviadas} enquetes enviadas</span>`:''}</div>
         <div class="enq-barra"><span style="width:${pct}%"></span></div></div>
       <label class="empty-hint" style="margin:0;display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" ${enqSoPend?'checked':''} onchange="setEnqSoPend(this.checked)"> mostrar só quem falta</label>
     </div>

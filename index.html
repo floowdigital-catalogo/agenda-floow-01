@@ -541,6 +541,16 @@
   td.opt-wk-click{cursor:pointer;user-select:none;border-radius:6px;transition:background .12s}
   td.opt-wk-click:hover{background:var(--surface-2)}
   .wk-man{font-size:8px;vertical-align:super;opacity:.75;font-style:normal;margin-left:1px}
+  .enq-b{background:transparent;border:1px solid var(--line,#333);border-radius:7px;padding:2px 5px;font-size:13px;cursor:pointer;opacity:.45;line-height:1.2}
+  .enq-b:hover{opacity:.85}
+  .enq-b.on{opacity:1;border-color:var(--brand,#f5b400);background:rgba(245,180,0,.15)}
+  .sg-chip{background:transparent;border:1px solid var(--line,#333);border-radius:8px;padding:3px 6px;font-size:14px;cursor:pointer;opacity:.35;filter:grayscale(1);line-height:1.2}
+  .sg-chip:hover{opacity:.8;filter:none}
+  .sg-chip.on{opacity:1;filter:none}
+  .sg-chip.on[data-n="critico"]{border-color:#f2675c;background:rgba(242,103,92,.18)}
+  .sg-chip.on[data-n="alto"]{border-color:#f59e0b;background:rgba(245,158,11,.16)}
+  .sg-chip.on[data-n="medio"]{border-color:#f5b400;background:rgba(245,180,0,.12)}
+  tr.lig-form td{background:rgba(245,180,0,.06)}
   td.wk-herdado{opacity:.55}
   .opt-venc{color:var(--danger);font-weight:600;white-space:nowrap}
   .opt-link{padding:4px 9px!important;font-size:12px!important;white-space:nowrap}
@@ -1595,7 +1605,7 @@ function render(){
 }
 /* cabeçalho grande de cada página (design v2) */
 const PAGINAS={dash:['Painel','Visão geral da equipe e dos clientes'],cal:['Calendário','Entregas e compromissos da equipe'],tasks:['Tarefas','Demandas de cada pessoa'],
-  deliver:['Entregas','Checklist de onboarding de cada cliente'],otim:['Otimizações','Situação das campanhas semana a semana'],relacao:['Relacionamento','Clientes por risco de saída'],
+  deliver:['Entregas','Checklist de onboarding de cada cliente'],otim:['Otimizações','Situação das campanhas semana a semana'],relacao:['Relacionamento','Semáforo de retenção: quem está saindo e o que fazer'],
   resultados:['Resultados','Investimento, conversas e vendas de todos os clientes'],rastreio:['Rastreio','De qual anúncio veio cada conversa e venda'],robo:['Robô','Rode as tarefas do robô sem abrir o Apps Script'],
   clients:['Clientes','Cadastro e ficha de cada cliente'],pastas:['Pastas dos clientes','Atalhos do Drive de cada cliente: abrir ou copiar o link'],melhorias:['Melhorias','O que dá para melhorar no processo e no app'],horas:['Horas','Horas trabalhadas por colaborador'],config:['Configurações','Equipe, demandas, checklist e integrações']};
 function paginaCab(t){const p=PAGINAS[t];return p?`<div class="page-h"><div><h1>${p[0]}</h1><p>${p[1]}</p></div></div>`:'';}
@@ -2034,12 +2044,8 @@ function cycleSemana(cid,fromISO){
   if(nxt==='auto')delete c.semanaStatus[fromISO]; else c.semanaStatus[fromISO]=nxt;
   touch(c);saveData();renderOptInner();
 }
-function clientSituacaoRange(c,fromISO,toISO){ // situação automática do cliente numa semana específica
-  const raw=c.code?painelMap()[String(c.code)]:null;if(!raw)return 'sem';
-  const ok=d=>d&&d>=fromISO&&d<=toISO;let inv=0,conv=0,vendas=0,fat=0;
-  (Array.isArray(raw.semanas)?raw.semanas:[]).forEach(w=>{if(ok(w.d)){inv+=Number(w.inv)||0;conv+=Number(w.conv)||0;}});
-  (Array.isArray(raw.vendas)?raw.vendas:[]).forEach(s=>{if(ok(s.d)){vendas++;fat+=Number(s.v)||0;}});
-  return resultAuto({investido:inv,conversas:conv,vendas:vendas,faturamento:fat},resultCfg());
+function clientSituacaoRange(c,fromISO,toISO){ // situação automática numa semana específica = saúde pelos 3 sinais
+  return saude3(c,fromISO,fromISO===weekKeyNow()).st;
 }
 function renderOpt(app){app.insertAdjacentHTML('beforeend','<div id="optWrap"></div>');if(!painelLoaded&&!painelLoading)loadPainel();if(!liveLoaded&&!liveLoading)loadLive();renderOptInner();}
 function renderOptInner(){
@@ -2076,9 +2082,10 @@ function renderOptInner(){
       const man=semanaManual(c,w.from);
       // só a semana ATUAL herda a nota da semana passada enquanto você não avalia
       const her=(!man&&atual)?semanaManualVigente(c):null;
-      const m=resultMeta(man||(her?her.st:clientSituacaoRange(c,w.from,w.to)));
+      const sa=(man||her)?null:saude3(c,w.from,atual);
+      const m=resultMeta(man||(her?her.st:sa.st));
       const marca=man?'<i class="wk-man">✏️</i>':(her?'<i class="wk-man" style="color:#f5b400">↩</i>':'');
-      const tit=man?'(você definiu)':(her?`(nota de ${her.de.split('-').reverse().slice(0,2).join('/')} — ainda não avaliada)`:'(automático)');
+      const tit=man?'(você definiu)':(her?`(nota de ${her.de.split('-').reverse().slice(0,2).join('/')} — ainda não avaliada)`:`(automático${sa.motivos.length?': '+esc(sa.motivos.join(' · ')):(sa.st==='sem'?': sem dados nesta semana':': sem alertas')})`);
       return `<td class="opt-wk opt-wk-click${her?' wk-herdado':''}" onclick="cycleSemana('${c.id}','${w.from}')" title="${w.label}: ${m.label} ${tit} — clique para mudar">${m.em}${marca}</td>`;
     }).join('');
     const url=clientComercialUrl(c);
@@ -2112,6 +2119,9 @@ function renderOptInner(){
       <td><input class="t" style="width:140px" type="date" value="${c.optDate||''}" onchange="setOptDate('${c.id}',this.value)"></td>
       <td>${prox}</td>
       ${wcells}
+      <td>${(function(){const cur=enqueteSemana(c,weekKeyNow());const s=saude3(c,weekKeyNow(),true);
+        return `<div style="display:flex;gap:2px">${ENQ_OPC.map(o=>`<button class="enq-b${cur===o.id?' on':''}" onclick="setEnquete('${c.id}','${o.id}')" title="Resposta da enquete desta semana: ${o.label} (clique de novo para desmarcar)">${o.em}</button>`).join('')}</div>
+        <div style="font-size:11px;margin-top:3px">${saudeBolinhas(s)}</div>`;})()}</td>
       <td>${campCell}</td>
       <td><div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap">${link}<button class="btn ghost opt-link" onclick="copyCampanhas('${c.id}')" title="Copiar aviso de 'campanhas ativas' pro grupo do cliente">🚀 Avisar</button></div></td>
       <td>${optLemCell(c)}</td>
@@ -2131,17 +2141,18 @@ function renderOptInner(){
       <button class="btn ${optSemana?'primary':'ghost'}" onclick="setOptSemana()" title="Soma a semana inteira (domingo até hoje) — os mesmos números que o robô já trouxe do Meta">Esta semana</button>
       <span class="empty-hint" style="margin:0">${optSemana?'mostrando a semana · '+liveSemanaLabel():(optDia===iso(new Date())?'mostrando hoje':'mostrando '+optDia.split('-').reverse().join('/'))} · custo/conv 🟢 até ${fmtBRL(optCfg.custoBom)} · 🟡 até ${fmtBRL(optCfg.custoCaro)} · 🔴 acima</span>
       <div class="spacer"></div>
+      <button class="btn ghost" onclick="copiarEnquete()" title="Copia o texto da enquete de vendas da semana para mandar nos grupos (toda sexta)">📋 Enquete</button>
       <button class="btn ghost" onclick="refreshPainel()" ${roboRodando?'disabled':''}>🔄 Atualizar</button>
       <button class="btn primary" onclick="rodarRoboAgora()" ${roboRodando?'disabled':''} title="Manda o robô buscar no Meta agora (leva ~3 min)">${roboRodando?'⏳ Rodando o robô…':'🤖 Atualizar robô'}</button>
     </div>
-    <div class="empty-hint" style="margin:-4px 0 12px">As 4 semanas mostram a <b>tendência</b> (🟢 Excelente · 🔵 Bom · 🟡 Observação · 🔴 Ruim · ⚪ Sem vendas) — calculada sozinha pelos resultados. <b>Clique na bolinha</b> para definir você mesmo (ela passa por 🟢 🔵 🟡 🔴 ⚪ e volta pro automático); o ✏️ marca as que você definiu. A <b>última coluna (semana atual ★)</b> é a que vale como situação do cliente no Painel e na aba Resultados — e enquanto você não avalia a semana nova, ela fica <b style="color:#f5b400">apagadinha com ↩</b> mostrando a nota da semana passada (1º clique confirma, os próximos mudam). A próxima otimização é 7 dias após a última.</div>
+    <div class="empty-hint" style="margin:-4px 0 12px">As 4 semanas mostram a <b>saúde</b> (🟢 Excelente · 🔵 Bom · 🟡 Observação · 🔴 Ruim · ➖ sem dados) — calculada sozinha por <b>3 sinais</b>: 📣 conversas do Meta comparadas com a média do próprio cliente · 💰 enquete de vendas da sexta (ou pedidos, quando houver) · 🤝 dias sem contato. 1 alerta crítico ou 2 altos = 🔴; algum alerta = 🟡. <b>Sem resposta não é vermelho</b> — mas 2 semanas sem responder a enquete viram alerta. Passe o mouse na bolinha para ver o motivo. <b>Clique na bolinha</b> para definir você mesmo (ela passa por 🟢 🔵 🟡 🔴 ⚪ e volta pro automático); o ✏️ marca as que você definiu. A <b>última coluna (semana atual ★)</b> é a que vale como situação do cliente no Painel e na aba Resultados — e enquanto você não avalia a semana nova, ela fica <b style="color:#f5b400">apagadinha com ↩</b> mostrando a nota da semana passada (1º clique confirma, os próximos mudam). A próxima otimização é 7 dias após a última.</div>
     <div class="panel" style="overflow-x:auto">
       <table class="res-table">
         <thead><tr><th>Cliente</th>${(function(){
           const th=(k,lbl)=>`<th class="th-sort${optSort===k?' on':''}" onclick="setOptSort('${k}')" title="Clique para ordenar (de novo inverte, na 3ª volta ao normal)">${lbl}${optSort===k?(optDir===-1?' ▼':' ▲'):''}</th>`;
           return th('saldo','💰 Saldo')+th('conv','💬 Conversas'+(optSemana?' · semana':''))+th('custo','Custo/conv')+th('otim','Última otim.');
-        })()}<th>Próxima otim.</th>${weeks.map((w,wi)=>`<th class="opt-wk"${wi===weeks.length-1?' title="Semana atual — é esta que vale como situação do cliente no Painel e em Resultados" style="color:var(--brand)"':''}>${w.label}${wi===weeks.length-1?' ★':''}</th>`).join('')}<th title="Lido do Meta pelo robô a cada 15 min${liveIdadeMin()!=null?' · última leitura há '+liveIdadeMin()+' min':''}">▶️ Campanhas${liveIdadeMin()!=null?`<div class="empty-hint" style="margin:0;font-size:10px;font-weight:400">há ${liveIdadeMin()} min</div>`:''}</th><th>Comercial</th><th title="Lembrete seu sobre este cliente: toca na hora marcada (igual aos da Minha área)">🔔 Lembrete</th></tr></thead>
-        <tbody>${rows||`<tr><td colspan="${9+weeks.length}" class="empty-hint">${optSearch?'Nenhum cliente encontrado para "'+esc(optSearch)+'".':'Nenhum cliente.'}</td></tr>`}</tbody>
+        })()}<th>Próxima otim.</th>${weeks.map((w,wi)=>`<th class="opt-wk"${wi===weeks.length-1?' title="Semana atual — é esta que vale como situação do cliente no Painel e em Resultados" style="color:var(--brand)"':''}>${w.label}${wi===weeks.length-1?' ★':''}</th>`).join('')}<th title="Toda sexta mande a enquete no grupo (botão 📋 Enquete lá em cima) e marque aqui a resposta. Embaixo: os 3 sinais da saúde — 📣 anúncio · 💰 venda · 🤝 relação (passe o mouse para ver o motivo)">💰 Enquete</th><th title="Lido do Meta pelo robô a cada 15 min${liveIdadeMin()!=null?' · última leitura há '+liveIdadeMin()+' min':''}">▶️ Campanhas${liveIdadeMin()!=null?`<div class="empty-hint" style="margin:0;font-size:10px;font-weight:400">há ${liveIdadeMin()} min</div>`:''}</th><th>Comercial</th><th title="Lembrete seu sobre este cliente: toca na hora marcada (igual aos da Minha área)">🔔 Lembrete</th></tr></thead>
+        <tbody>${rows||`<tr><td colspan="${10+weeks.length}" class="empty-hint">${optSearch?'Nenhum cliente encontrado para "'+esc(optSearch)+'".':'Nenhum cliente.'}</td></tr>`}</tbody>
       </table>
     </div>`;
 }
@@ -2257,21 +2268,52 @@ function daysSince(c){
   const ms=new Date(t.getFullYear(),t.getMonth(),t.getDate())-new Date(d.getFullYear(),d.getMonth(),d.getDate());
   return Math.max(0,Math.round(ms/86400000));
 }
+/* termômetro do cliente = o SEMÁFORO dos 3 sinais (saude3). Mantido com este formato porque a guia Suporte usa. */
 function health(c){
-  let r=0;const motivos=[];
-  const sit=clientSituacao(c);
-  if(sit==='ruim'){r+=2;motivos.push('📊 resultado ruim');}
-  else if(sit==='observacao'){r+=1;motivos.push('📊 em observação');}
-  const cta=contaDoCliente(c.code);const saldo=(cta&&cta.saldo!=null)?Number(cta.saldo):null;
-  if(saldo!=null&&saldo<saldoMin()){r+=(saldo<=0?2:1);motivos.push(saldo<=0?'💰 sem saldo':'💰 saldo baixo');}
-  const vs=vendasSumiram(c.code);
-  if(vs){r+=2;motivos.push('📉 '+vs);}
-  const d=daysSince(c);
-  if(d==null){r+=1;motivos.push('🗣️ sem contato registrado');}
-  else if(d>14){r+=2;motivos.push('🗣️ '+d+' dias sem contato');}
-  else if(d>7){r+=1;motivos.push('🗣️ '+d+' dias sem contato');}
-  return {r,level:(r>=3?'risco':(r>=1?'atencao':'ok')),motivos,dias:d};
+  const s=saude3(c,weekKeyNow(),true);
+  const level=s.cor==='vermelho'?'risco':(s.cor==='amarelo'?'atencao':'ok');
+  const peso={critico:3,alto:2,medio:1,ok:0};
+  const r=[s.a.nivel,s.v.nivel,s.r.nivel].reduce((t,n)=>t+(n?peso[n]:0),0);
+  return {r,level,motivos:s.motivos,dias:daysSince(c),s};
 }
+/* 🚦 sinais que só quem lê o GRUPO enxerga (marcados pelo CS). Valem 21 dias e somem sozinhos. */
+const SINAIS_GRUPO=[
+  {id:'cancelar',em:'🚪',label:'falou em cancelar',nivel:'critico'},
+  {id:'dinheiro',em:'💸',label:'perguntou de dinheiro',nivel:'critico'},
+  {id:'lead',em:'🙅',label:'reclamou do lead',nivel:'alto'},
+  {id:'estoque',em:'📦',label:'falta de estoque',nivel:'medio'},
+  {id:'reuniao',em:'📵',label:'desmarcou reunião / resposta automática',nivel:'medio'}
+];
+const SINAL_VALIDADE=21;
+function sinaisAtivos(c){
+  const m=(c&&c.sinaisGrupo)||{};const hoje=new Date();
+  return SINAIS_GRUPO.filter(s=>{const d=m[s.id];if(!d)return false;return Math.round((hoje-parseISO(d))/864e5)<SINAL_VALIDADE;});
+}
+function toggleSinal(cid,sid){
+  const c=clientById(cid);if(!c||!podeAlterar())return;
+  if(!c.sinaisGrupo)c.sinaisGrupo={};
+  const ativo=sinaisAtivos(c).some(s=>s.id===sid);
+  if(ativo)delete c.sinaisGrupo[sid]; else c.sinaisGrupo[sid]=iso(new Date());
+  touch(c);saveData();
+  if(tab==='relacao')renderRelacaoInner(); else render();
+}
+/* 📞 ligações: resultado + mudança combinada + data para revisar */
+const LIG_RES={fica:'✅ fica',pausa:'⏸ pausa',sai:'🚪 sai',naoatendeu:'📵 não atendeu'};
+let relLigarId=null, relFiltro='todos', relBusca='';
+function ultimaLigacao(c){const l=(c&&c.ligacoes)||[];return l.length?l[l.length-1]:null;}
+function abrirLigar(cid){relLigarId=(relLigarId===cid?null:cid);renderRelacaoInner();}
+function salvarLigacao(cid){
+  const c=clientById(cid);if(!c||!podeAlterar())return;
+  const res=$('#ligRes').value,mud=($('#ligMud').value||'').trim(),rev=$('#ligRev').value||'';
+  if(res!=='naoatendeu'&&!mud){toast('Escreva a mudança combinada (público, criativo, oferta ou atendimento)');return;}
+  if(!c.ligacoes)c.ligacoes=[];
+  c.ligacoes.push({em:iso(new Date()),quem:currentUser?currentUser.name:'',resultado:res,mudanca:mud,revisar:rev});
+  if(res!=='naoatendeu')c.lastContact=iso(new Date());
+  touch(c);saveData();relLigarId=null;renderRelacaoInner();
+  toast(res==='naoatendeu'?'📵 Registrado — tente de novo amanhã cedo':'📞 Ligação registrada');
+}
+function setRelFiltro(f){relFiltro=f;renderRelacaoInner();}
+function setRelBusca(v){relBusca=v;renderRelacaoInner();focoBusca('#relBusca');}
 function markContact(cid){
   const c=clientById(cid);if(!c||!podeAlterar())return;
   c.lastContact=iso(new Date());touch(c);saveData();toast('✅ Contato registrado hoje');
@@ -2678,31 +2720,66 @@ function renderRelacao(app){
   if(!saldosLoaded&&!saldosLoading)loadSaldos();
   renderRelacaoInner();
 }
+/* 🚦 SEMÁFORO DE RETENÇÃO (Plano de Retenção, nov/2026) — vermelho no topo, motivo escrito,
+   sinais do grupo com 1 clique e registro da ligação (resultado + mudança + data de revisão) */
 function renderRelacaoInner(){
   const wrap=$('#relacaoWrap');if(!wrap)return;
-  const rows=state.clients.filter(c=>c.status!=='arquivado').map(c=>({c,h:health(c)}));
-  rows.sort((a,b)=>b.h.r-a.h.r||((b.h.dias==null?9999:b.h.dias)-(a.h.dias==null?9999:a.h.dias))||(a.c.name||'').localeCompare(b.c.name||'','pt'));
-  const cnt={risco:0,atencao:0,ok:0};rows.forEach(r=>cnt[r.h.level]++);
-  const body=rows.map(r=>{const h=r.h,m=HEALTH_META[h.level];
-    const dias=h.dias==null?'—':(h.dias===0?'hoje':h.dias+'d');
-    const dc=h.dias==null?'var(--txt-faint)':(h.dias>14?'#f2675c':(h.dias>7?'#f5b400':'#36d399'));
-    return `<tr>
-      <td class="res-cli">${r.c.code?`<span class="ccode">#${esc(r.c.code)}</span> `:''}${esc(r.c.name)}</td>
-      <td><span class="hbadge" style="--h:${m.color}">${m.em} ${m.label}</span></td>
-      <td style="color:${dc};font-weight:600">${dias}</td>
-      <td>${h.motivos.length?h.motivos.map(x=>`<span class="rel-tag">${x}</span>`).join(' '):'<span style="color:#36d399">tudo em dia ✓</span>'}</td>
-      <td><button class="btn primary opt-link" onclick="markContact('${r.c.id}')">✅ Falei hoje</button></td>
-      <td>${(metricsFor(r.c.code)&&Number(metricsFor(r.c.code).faturamento)>0)?`<button class="btn ghost opt-link" onclick="celebrar('${r.c.id}')" title="Gerar mensagem de comemoração">🎉</button> `:''}<button class="btn ghost opt-link" onclick="openClient('${r.c.id}')">Abrir</button></td>
-    </tr>`;}).join('');
+  const hojeI=iso(new Date());
+  const ordem={vermelho:0,amarelo:1,verde:2};
+  const all=state.clients.filter(c=>c.status!=='arquivado'&&!clientInterno(c)).map(c=>{const h=health(c);const ul=ultimaLigacao(c);
+    const revisar=!!(ul&&ul.revisar&&ul.revisar<=hojeI&&ul.resultado!=='sai');
+    const ligRec=!!(ul&&Math.round((new Date()-parseISO(ul.em))/864e5)<=7);
+    return {c,h,s:h.s,ul,revisar,ligRec};});
+  const cnt={vermelho:0,amarelo:0,verde:0,sem:0};all.forEach(r=>cnt[r.s.cor||'sem']++);
+  const verm=all.filter(r=>r.s.cor==='vermelho'),vermLig=verm.filter(r=>r.ligRec).length,revisoes=all.filter(r=>r.revisar).length;
+  let rows=all.filter(r=>matchCliente(r.c,relBusca));
+  if(relFiltro==='vermelho'||relFiltro==='amarelo'||relFiltro==='verde')rows=rows.filter(r=>r.s.cor===relFiltro);
+  else if(relFiltro==='revisar')rows=rows.filter(r=>r.revisar);
+  else if(relFiltro==='semligar')rows=rows.filter(r=>r.s.cor==='vermelho'&&!r.ligRec);
+  rows.sort((a,b)=>(b.revisar-a.revisar)||((ordem[a.s.cor]??3)-(ordem[b.s.cor]??3))||(b.h.r-a.h.r)||byCode(a.c,b.c));
+  const corBadge=s=>{const m={vermelho:['🔴','Vermelho','#f2675c'],amarelo:['🟡','Amarelo','#f5b400'],verde:['🟢','Verde','#36d399']}[s.cor]||['➖','Sem dados','#6B7280'];
+    return `<span class="hbadge" style="--h:${m[2]}">${m[0]} ${m[1]}</span>`;};
+  const fd=s=>s?String(s).split('-').reverse().slice(0,2).join('/'):'';
+  const body=rows.map(r=>{const c=r.c,s=r.s,ativos=sinaisAtivos(c),ul=r.ul;
+    const chips=SINAIS_GRUPO.map(g=>{const on=ativos.some(x=>x.id===g.id);
+      return `<button class="sg-chip${on?' on':''}" data-n="${g.nivel}" onclick="toggleSinal('${c.id}','${g.id}')" title="${g.label} (${({critico:'crítico',alto:'alto',medio:'médio'})[g.nivel]}) — ${on?'clique para tirar':'marque quando aparecer no grupo; vale '+SINAL_VALIDADE+' dias'}">${g.em}</button>`;}).join('');
+    const acao=ul?`<div>📞 ${fd(ul.em)} · ${LIG_RES[ul.resultado]||ul.resultado}</div>${ul.mudanca?`<div class="empty-hint" style="margin:0;font-size:11px">${esc(ul.mudanca)}</div>`:''}${ul.revisar?`<div style="font-size:11px;${r.revisar?'color:#f2675c;font-weight:700':'color:var(--txt-faint)'}">${r.revisar?'⏰ revisar hoje':'revisar '+fd(ul.revisar)}</div>`:''}`
+      :(c.lastContact?`<div class="empty-hint" style="margin:0">🗣️ contato ${fd(c.lastContact)}</div>`:'<span style="color:var(--txt-faint)">—</span>');
+    const form=relLigarId===c.id?`<tr class="lig-form"><td colspan="6"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <b>📞 Ligação com ${esc(c.name)}</b>
+        <select class="filter" id="ligRes">${Object.keys(LIG_RES).map(k=>`<option value="${k}">${LIG_RES[k]}</option>`).join('')}</select>
+        <input class="t" id="ligMud" style="flex:1;min-width:220px" placeholder="Mudança combinada: público, criativo, oferta ou atendimento…">
+        <label class="empty-hint" style="margin:0">revisar em <input class="t" type="date" id="ligRev" value="${iso(new Date(Date.now()+7*864e5))}"></label>
+        <button class="btn primary" onclick="salvarLigacao('${c.id}')">Salvar</button><button class="btn ghost" onclick="abrirLigar('${c.id}')">Cancelar</button>
+      </div></td></tr>`:'';
+    return `<tr${r.revisar?' style="background:rgba(242,103,92,.06)"':''}>
+      <td class="res-cli">${c.code?`<span class="ccode">#${esc(c.code)}</span> `:''}${esc(c.name)}</td>
+      <td>${corBadge(s)}<div style="font-size:11px;margin-top:4px">${saudeBolinhas(s)}</div></td>
+      <td style="max-width:300px">${s.motivos.length?s.motivos.map(x=>`<span class="rel-tag">${esc(x)}</span>`).join(' '):(s.cor==='verde'?'<span style="color:#36d399">sem alertas ✓</span>':'<span class="empty-hint" style="margin:0">sem dados — marque a enquete na Otimizações</span>')}</td>
+      <td><div style="display:flex;gap:3px">${chips}</div></td>
+      <td style="min-width:150px">${acao}</td>
+      <td><div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end">
+        <button class="btn ${s.cor==='vermelho'||r.revisar?'primary':'ghost'} opt-link" onclick="abrirLigar('${c.id}')">📞 Liguei</button>
+        <button class="btn ghost opt-link" onclick="markContact('${c.id}')" title="Registrar que você falou com o cliente hoje (conta no sinal 🤝)">✅ Falei hoje</button>
+        <button class="btn ghost opt-link" onclick="openClient('${c.id}')">Abrir</button></div></td>
+    </tr>${form}`;}).join('');
+  const fb=(k,l)=>`<button class="${relFiltro===k?'on':''}" onclick="setRelFiltro('${k}')">${l}</button>`;
   wrap.innerHTML=`
-    <div class="panel">
-      <h3>🤝 Radar de Relacionamento <span class="h3-side">🔴 ${cnt.risco} em risco · 🟡 ${cnt.atencao} atenção · 🟢 ${cnt.ok} ok</span></h3>
-      <div class="empty-hint">Clique em <b>"Falei hoje"</b> sempre que falar com o cliente. Quem está mais esquecido (ou em risco) sobe pro topo — ninguém some do radar.</div>
+    <div class="metrics" style="margin-bottom:14px">
+      <div class="metric ${cnt.vermelho?'alert':''}"><div class="mv">${cnt.vermelho}</div><div class="ml">🔴 Vermelhos — ligar em até 48h</div></div>
+      <div class="metric"><div class="mv">${verm.length?Math.round(vermLig/verm.length*100)+'%':'—'}</div><div class="ml">📞 Vermelhos com ligação (7 dias)</div></div>
+      <div class="metric"><div class="mv">${cnt.amarelo}</div><div class="ml">🟡 Amarelos — agir na semana</div></div>
+      <div class="metric ${revisoes?'alert':''}"><div class="mv">${revisoes}</div><div class="ml">⏰ Revisões vencidas</div></div>
     </div>
+    <div class="cfg-row" style="gap:8px;align-items:center;margin:-4px 0 12px;flex-wrap:wrap">
+      <input class="search" id="relBusca" style="max-width:240px" placeholder="🔍 Buscar cliente…" value="${esc(relBusca)}" oninput="setRelBusca(this.value)">
+      <div class="seg">${fb('todos','Todos')}${fb('vermelho','🔴 '+cnt.vermelho)}${fb('semligar','🔴 sem ligação')}${fb('amarelo','🟡 '+cnt.amarelo)}${fb('verde','🟢 '+cnt.verde)}${fb('revisar','⏰ revisar '+revisoes)}</div>
+    </div>
+    <div class="empty-hint" style="margin:-4px 0 12px">O semáforo junta os <b>3 sinais</b> (📣 anúncio do Meta · 💰 enquete de vendas · 🤝 relação). Na coluna <b>Sinais do grupo</b>, marque com 1 clique o que aparecer no WhatsApp (🚪 cancelar e 💸 dinheiro = crítico · 🙅 lead = alto · 📦 estoque e 📵 reunião = médio) — vale ${SINAL_VALIDADE} dias. <b>1 crítico ou 2 altos = 🔴 → ligação do gestor em até 48h</b>, com a mudança combinada e a data para revisar. Ligação/mensagem no grupo sem mudança não conta como ação.</div>
     <div class="panel" style="overflow-x:auto">
       <table class="res-table">
-        <thead><tr><th>Cliente</th><th>Termômetro</th><th>Sem contato</th><th>Sinais</th><th>Registrar</th><th></th></tr></thead>
-        <tbody>${body||'<tr><td colspan="6" class="empty-hint">Nenhum cliente.</td></tr>'}</tbody>
+        <thead><tr><th>Cliente</th><th>Semáforo</th><th>Por quê</th><th>Sinais do grupo</th><th>Última ação</th><th></th></tr></thead>
+        <tbody>${body||'<tr><td colspan="6" class="empty-hint">Nenhum cliente neste filtro.</td></tr>'}</tbody>
       </table>
     </div>`;
 }
@@ -5045,13 +5122,124 @@ function setPedidosManual(cid,v){
   if(v===''||v==null)delete c.pedidosManual[k]; else c.pedidosManual[k]=Number(v)||0;
   touch(c);saveData();renderResultadosInner();
 }
-/* a situação automática do cliente: usa os pedidos que VOCÊ informou; se não informou, os do robô */
-function situacaoAuto(c){
-  const cfg=resultCfg();
-  const pm=pedidosManual(c);
-  if(pm!=null)return situacaoPorPedidos(pm,cfg);
-  return resultAuto(metricsSemana(c.code),cfg);
+/* ===================== 🚦 SAÚDE POR 3 SINAIS (nov/2026) =====================
+   A situação automática deixou de depender só dos pedidos (quase ninguém preenche a planilha
+   e "sem dado" virava 🔴 pra todo mundo). Agora são 3 sinais:
+   📣 Anúncio  — automático (robô do Meta): conversas vs a média do PRÓPRIO cliente, campanha pausada, saldo
+   💰 Venda    — pedidos informados > enquete da sexta no grupo (🔥👍😐❌) > pedidos do robô. Sem resposta = sem dado
+   🤝 Relação  — dias sem contato (botão "Falei hoje")
+   Regra do Plano de Retenção: 1 crítico ou 2 altos = 🔴 · algum alerta = 🟡 · sem alerta = 🟢/🔵 · nada = ➖ */
+const ENQ_OPC=[{id:'muitas',em:'🔥',label:'Muitas'},{id:'normal',em:'👍',label:'Normal'},{id:'poucas',em:'😐',label:'Poucas'},{id:'nenhuma',em:'❌',label:'Nenhuma'}];
+const NIVEIS=['ok','medio','alto','critico'];
+function addDiasISO(s,n){const d=parseISO(s);d.setDate(d.getDate()+n);return iso(d);}
+function enqueteSemana(c,k){const e=c&&c.enquete;return e?(e[k]||null):null;}
+function enqueteDesde(){let m=null;state.clients.forEach(c=>{if(c.enquete)Object.keys(c.enquete).forEach(k=>{if(!m||k<m)m=k;});});return m;}
+function setEnquete(cid,v){
+  const c=clientById(cid);if(!c)return;const k=weekKeyNow();
+  if(!c.enquete)c.enquete={};
+  if(c.enquete[k]===v)delete c.enquete[k]; else c.enquete[k]=v; // clicar de novo desmarca
+  touch(c);saveData();renderOptInner();
 }
+function copiarEnquete(){
+  const t='📊 *Como foram as vendas desta semana?*\n\n🔥 Muitas\n👍 Normal\n😐 Poucas\n❌ Nenhuma\n\n_(é só tocar numa opção — leva 2 segundos e ajuda a gente a ajustar suas campanhas)_';
+  try{navigator.clipboard.writeText(t);toast('📋 Enquete copiada — no WhatsApp, crie uma ENQUETE com essas 4 opções');}catch(e){prompt('Copie a enquete:',t);}
+}
+/* conversas de uma semana (domingo→sábado). Semana ao vivo: frac = parte da semana já corrida */
+function convDaSemana(c,from){
+  const lw=liveWeek();
+  if(lw&&lw.from===from){
+    const ls=liveSemana(c.code);if(!ls)return null;
+    const ate=(liveCache&&liveCache.ate)||iso(new Date());
+    const dias=Math.min(7,Math.max(1,Math.round((parseISO(ate)-parseISO(from))/864e5)+1));
+    return {conv:Number(ls.conv)||0,frac:dias/7};
+  }
+  const raw=c.code?painelMap()[String(c.code)]:null;
+  if(!raw||!Array.isArray(raw.semanas))return null;
+  const to=addDiasISO(from,6);let conv=0,inv=0,tem=false;
+  raw.semanas.forEach(w=>{if(w.d>=from&&w.d<=to){conv+=Number(w.conv)||0;inv+=Number(w.inv)||0;tem=true;}});
+  // semana que veio zerada (0 investido e 0 conversas) = leitura que falhou ou conta parada: não serve de comparação
+  return (tem&&(conv>0||inv>0))?{conv,frac:1}:null;
+}
+function _nivelMax(a,b){if(a==null)return b;if(b==null)return a;return NIVEIS.indexOf(b)>NIVEIS.indexOf(a)?b:a;}
+function sinalAnuncio(c,from,atual){
+  let nivel=null;const txt=[];
+  const cur=convDaSemana(c,from);
+  const base=[];for(let i=1;i<=4;i++){const x=convDaSemana(c,addDiasISO(from,-7*i));if(x&&x.frac===1)base.push(x.conv);}
+  if(cur&&base.length>=2){
+    const media=base.reduce((a,b)=>a+b,0)/base.length;
+    if(media>=10&&cur.frac>=3/7){ // semana nova só é julgada a partir de terça (domingo/segunda enganam)
+      const r=(cur.conv/cur.frac)/media;
+      if(r<0.5){nivel=_nivelMax(nivel,'critico');txt.push(`conversas ${Math.round((1-r)*100)}% abaixo da média`);}
+      else if(r<0.8){nivel=_nivelMax(nivel,'medio');txt.push(`conversas ${Math.round((1-r)*100)}% abaixo da média`);}
+      else nivel=_nivelMax(nivel,'ok');
+    }
+  }
+  if(atual){
+    const lv=liveDoCliente(c.code),dow=new Date().getDay();
+    if(lv&&lv.camp==='off'&&dow>=1&&dow<=5){nivel=_nivelMax(nivel,'alto');txt.push('campanhas pausadas no Meta');}
+    else if(lv&&lv.camp==='on')nivel=_nivelMax(nivel,'ok');
+    const cta=contaDoCliente(c.code);
+    if(cta&&!cta.cartao&&cta.saldo!=null&&Number(cta.saldo)<saldoMin()){nivel=_nivelMax(nivel,'alto');txt.push('saldo baixo');}
+  }
+  return {nivel,txt};
+}
+/* venda de UMA semana: pedidos informados > enquete > pedidos do robô. q = otimo|ok|pouco|zero */
+function vendaInfo(c,k){
+  const pm=c.pedidosManual?c.pedidosManual[k]:undefined;
+  if(pm!==undefined&&pm!==null&&pm!==''){const s=situacaoPorPedidos(pm,resultCfg());
+    return {q:s==='excelente'?'otimo':s==='bom'?'ok':s==='observacao'?'pouco':'zero',txt:`${pm} pedido(s) informados`};}
+  const e=enqueteSemana(c,k);
+  if(e){const o=ENQ_OPC.find(x=>x.id===e);return {q:{muitas:'otimo',normal:'ok',poucas:'pouco',nenhuma:'zero'}[e],txt:`enquete: ${o?o.em+' '+o.label:e}`};}
+  const raw=c.code?painelMap()[String(c.code)]:null;
+  if(raw&&Array.isArray(raw.vendas)){const to=addDiasISO(k,6);const n=raw.vendas.filter(v=>v.d>=k&&v.d<=to).length;
+    if(n>0){const s=situacaoPorPedidos(n,resultCfg());return {q:s==='excelente'?'otimo':s==='bom'?'ok':'pouco',txt:`${n} pedido(s) na planilha`};}}
+  return null;
+}
+function sinalVenda(c,from,atual){
+  let k=from,v=vendaInfo(c,from);
+  if(!v&&atual){const p=addDiasISO(from,-7);const pv=vendaInfo(c,p);if(pv){v=pv;k=p;}} // seg→qui: vale a enquete da sexta passada
+  if(!v){
+    const desde=enqueteDesde();const a=atual?addDiasISO(from,-7):from,b=addDiasISO(a,-7);
+    if(desde&&b>=desde&&!vendaInfo(c,a)&&!vendaInfo(c,b))return {nivel:'alto',txt:['2 semanas sem responder a enquete'],otimo:false};
+    return {nivel:null,txt:[],otimo:false};
+  }
+  const prev=vendaInfo(c,addDiasISO(k,-7)),fraco=x=>x&&(x.q==='pouco'||x.q==='zero');
+  const nivel=(v.q==='otimo'||v.q==='ok')?'ok':(fraco(prev)?'alto':'medio');
+  return {nivel,txt:[v.txt+(nivel==='alto'?' (2ª semana fraca)':'')],otimo:v.q==='otimo'};
+}
+function sinalRelacao(c){
+  // contato: só vale quando o time usa o "✅ Falei hoje"; marcação com 45+ dias = botão esquecido → sem dado (não pinta de amarelo)
+  let nivel=null;const txt=[];
+  const d=daysSince(c);
+  if(d!=null&&d<45){
+    if(d>=21){nivel='alto';txt.push(`${d} dias sem contato`);}
+    else if(d>=7){nivel='medio';txt.push(`${d} dias sem contato`);}
+    else nivel='ok';
+  }
+  // sinais que o CS marcou lendo o grupo (🚪 cancelar, 💸 dinheiro, 🙅 lead, 📦 estoque, 📵 reunião)
+  sinaisAtivos(c).forEach(s=>{nivel=_nivelMax(nivel,s.nivel);txt.push(s.em+' '+s.label);});
+  // revisão combinada na ligação que já venceu
+  const ul=ultimaLigacao(c);
+  if(ul&&ul.revisar&&ul.revisar<=iso(new Date())&&ul.resultado!=='sai'){nivel=_nivelMax(nivel,'medio');txt.push('⏰ revisão da ligação vencida');}
+  return {nivel,txt};
+}
+function saude3(c,from,atual){
+  from=from||weekKeyNow();if(atual==null)atual=(from===weekKeyNow());
+  const a=sinalAnuncio(c,from,atual),v=sinalVenda(c,from,atual),r=atual?sinalRelacao(c):{nivel:null,txt:[]};
+  if(v.otimo&&a.nivel==='medio')a.nivel='ok'; // vendendo muito: queda leve de conversas não é alerta (segue no texto)
+  const ns=[a.nivel,v.nivel,r.nivel];
+  const crit=ns.filter(n=>n==='critico').length,alto=ns.filter(n=>n==='alto').length,medio=ns.filter(n=>n==='medio').length;
+  const cor=(crit||alto>=2)?'vermelho':((alto||medio)?'amarelo':(ns.some(n=>n==='ok')?'verde':null));
+  const st=cor==='vermelho'?'ruim':cor==='amarelo'?'observacao':cor==='verde'?(v.otimo?'excelente':'bom'):'sem';
+  return {a,v,r,cor,st,motivos:[...a.txt,...v.txt,...r.txt]};
+}
+const NIVEL_EM={ok:'🟢',medio:'🟡',alto:'🟠',critico:'🔴'};
+function saudeBolinhas(s){
+  const b=(ic,x,nome)=>`<span title="${nome}: ${x.nivel?({ok:'ok',medio:'atenção',alto:'alerta',critico:'crítico'})[x.nivel]:'sem dado'}${x.txt.length?' — '+esc(x.txt.join(' · ')):''}" style="white-space:nowrap">${ic}${x.nivel?NIVEL_EM[x.nivel]:'⚪'}</span>`;
+  return `${b('📣',s.a,'Anúncio')} ${b('💰',s.v,'Venda')} ${b('🤝',s.r,'Relação')}`;
+}
+/* a situação automática do cliente agora é a saúde pelos 3 sinais */
+function situacaoAuto(c){return saude3(c,weekKeyNow(),true).st;}
 /* A saúde é SEMPRE de uma semana (domingo → sábado). Como o robô só grava o painel na sexta,
    vale a semana atual quando ela já tem dados; senão, a última semana que tem. */
 function semanaAtual(){const s=startOfWeek(new Date()),e=new Date(s);e.setDate(s.getDate()+6);return {from:iso(s),to:iso(e)};}
@@ -5164,7 +5352,8 @@ function renderResultadosInner(){
       <td>${situSel(r.c)}
         <div style="margin-top:4px"><span class="hbadge" style="--h:${sm.color}">${sm.em} ${sm.label}</span>${
           r.origem==='propria'?' <span class="res-man" title="Você avaliou esta semana">✏️</span>'
-          :(r.origem==='herdada'?` <span class="res-man" style="color:#f5b400" title="Nota da semana de ${r.herdadaDe.split('-').reverse().slice(0,2).join('/')} — ainda não avaliada esta semana">↩</span>`:'')}</div></td>
+          :(r.origem==='herdada'?` <span class="res-man" style="color:#f5b400" title="Nota da semana de ${r.herdadaDe.split('-').reverse().slice(0,2).join('/')} — ainda não avaliada esta semana">↩</span>`:'')}</div>
+        ${(function(){const s=saude3(r.c,weekKeyNow(),true);return `<div style="font-size:11px;margin-top:3px">${saudeBolinhas(s)}</div>${s.motivos.length?`<div class="empty-hint" style="margin:1px 0 0;font-size:11px;line-height:1.3">${esc(s.motivos.join(' · '))}</div>`:''}`;})()}</td>
       <td>
         <input class="t" type="number" min="0" step="1" style="width:78px;text-align:center" value="${r.pm!=null?r.pm:''}" placeholder="${r.pedRobo!=null?r.pedRobo:'—'}" onchange="setPedidosManual('${r.c.id}',this.value)" title="Quantos pedidos esse cliente teve nesta semana">
         <div class="empty-hint" style="margin:2px 0 0;font-size:11px">${r.pm!=null?'você informou':(r.pedRobo==null?'sem dados do robô':'robô: '+r.pedRobo+' · '+(r.sr.atual?'esta semana':'sem. '+faixaSemana(r.sr.from,r.sr.to)))}</div></td>
@@ -5191,7 +5380,7 @@ function renderResultadosInner(){
       </div>
       <div class="hleg">${chips}</div>
       <div class="empty-hint" style="margin-top:8px">
-        🔴 não vendeu · 🟡 abaixo de ${cfg.pedBom} · 🔵 ${cfg.pedBom} a ${cfg.pedExc} · 🟢 acima de ${cfg.pedExc} — pedidos da semana (${semanaLabel()})
+        🤖 Automático = saúde por 3 sinais: 📣 anúncio (Meta) · 💰 venda (pedidos ou enquete) · 🤝 relação — 1 crítico ou 2 altos = 🔴 · algum alerta = 🟡 · sem dado não é vermelho. Pedidos: 🟡 abaixo de ${cfg.pedBom} · 🔵 ${cfg.pedBom} a ${cfg.pedExc} · 🟢 acima de ${cfg.pedExc} (${semanaLabel()})
         <a href="#" onclick="event.preventDefault();painelCfgAberto=!painelCfgAberto;renderResultadosInner()" style="color:var(--brand);margin-left:8px">${painelCfgAberto?'fechar ajustes':'⚙️ ajustar'}</a>
       </div>
       ${painelCfgAberto?`<div class="cfg-row" style="flex-wrap:wrap;gap:16px;align-items:flex-end;margin-top:10px">

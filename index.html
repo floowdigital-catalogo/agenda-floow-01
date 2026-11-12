@@ -551,6 +551,8 @@
   .ko-largo{grid-column:1/-1}
   .ko-ag{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 2px;border-bottom:1px solid var(--line,#2a2a2a);flex-wrap:wrap}
   .ko-ag-r{color:#5b8def;font-size:12px}
+  .ko-ag>div:first-child{flex:1;min-width:220px}
+  .ko-ag>div:last-child{flex:none;margin-left:auto}
   .ko-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 12px;position:sticky;top:-1px;z-index:2;background:var(--surface,#151517);padding:6px 0}
   .ko-tabs button{background:transparent;border:1px solid var(--line,#333);border-radius:999px;padding:6px 12px;font-size:12.5px;cursor:pointer;color:inherit;font-weight:600}
   .ko-tabs button.on{background:var(--brand,#f5b400);border-color:var(--brand,#f5b400);color:#1c1500}
@@ -5570,7 +5572,7 @@ function setPedidosManual(cid,v){
    🤝 Relação  — sinais marcados lendo o grupo (cancelar, dinheiro, lead, estoque, reunião) + revisão de ligação vencida
    Regra do Plano de Retenção: 1 crítico ou 2 altos = 🔴 · algum alerta = 🟡 · sem alerta = 🟢/🔵 · nada = ➖ */
 // nomes com a faixa de pedidos da semana (os ids continuam os mesmos: respostas antigas seguem valendo)
-const ENQ_OPC=[{id:'muitas',em:'🔥',label:'Excelente (+10)'},{id:'normal',em:'👍',label:'Foi bom (5 a 10)'},{id:'poucas',em:'😐',label:'Dá pra melhorar (1 a 4)'},{id:'nenhuma',em:'❌',label:'Nenhuma (0)'}];
+const ENQ_OPC=[{id:'muitas',em:'🔥',label:'Excelente · +10 pedidos'},{id:'normal',em:'✅',label:'Foi boa · 5 a 10 pedidos'},{id:'poucas',em:'😐',label:'Dá pra melhorar · 1 a 4 pedidos'},{id:'nenhuma',em:'❌',label:'Nenhum pedido'}];
 const NIVEIS=['ok','medio','alto','critico'];
 function addDiasISO(s,n){const d=parseISO(s);d.setDate(d.getDate()+n);return iso(d);}
 /* 🤖 enquete automática: o robô (número do CS no servidor Evolution) manda toda sexta e o voto volta sozinho.

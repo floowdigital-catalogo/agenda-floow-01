@@ -5187,7 +5187,7 @@ function abrirEnquete(){
   s.classList.add('on');renderEnquete();loadEnqRobo(true);
   if(isAdmin()&&rastSenha())enqAdmCarregar();
 }
-function fecharEnquete(){const s=$('#enqScrim');if(s)s.remove();clearInterval(enqQrTimer);enqAdm.qr=null;enqAdm.vinc=null;if(tab==='otim')renderOptInner();}
+function fecharEnquete(){const s=$('#enqScrim');if(s)s.remove();clearInterval(enqQrTimer);enqAdm.qr=null;enqAdm.codigo=null;enqAdm.vinc=null;if(tab==='otim')renderOptInner();}
 function setEnqSoPend(v){enqSoPend=v;renderEnquete();}
 /* ⚙️ configuração do robô (só admin, com a senha da FLOOW do Rastreio) */
 let enqAdm={estado:null,numero:'',grupos:0,carregando:false,erro:'',qr:null,vinc:null,enviando:false},enqQrTimer=null;
@@ -5207,13 +5207,18 @@ async function enqAdmCarregar(){
   enqAdm.carregando=false;renderEnquete();
 }
 function enqSalvarSenha(){const v=($('#enqSenhaIn')||{}).value||'';if(!v.trim())return;try{localStorage.setItem('floow-rastreio-senha',v.trim());}catch(e){}enqAdmCarregar();}
-async function enqConectar(){
-  try{toast('Gerando o QR Code…');const j=await rastCall({acao:'enq_conectar'});
-    if(j.estado==='open'){enqAdm.qr=null;enqAdmCarregar();return;}
-    enqAdm.qr=j.qr||null;renderEnquete();
+async function enqConectar(porNumero){
+  let numero='';
+  if(porNumero){numero=(($('#enqNumIn')||{}).value||'').replace(/\D/g,'');
+    if(numero.length<10){toast('Digite o número do CS com DDD (ex.: 81 99999-9999)');return;}}
+  try{toast(numero?'Gerando o código…':'Gerando o QR Code…');const j=await rastCall(Object.assign({acao:'enq_conectar'},numero?{numero}:{}));
+    if(j.estado==='open'){enqAdm.qr=null;enqAdm.codigo=null;enqAdmCarregar();return;}
+    enqAdm.qr=j.qr||null;enqAdm.codigo=j.codigo||null;
+    if(numero&&!j.codigo)toast('⚠️ O código não veio. Tente de novo em alguns segundos ou use o QR Code.');
+    renderEnquete();
     clearInterval(enqQrTimer);let n=0;
     enqQrTimer=setInterval(async()=>{n++;if(!$('#enqScrim')||n>45){clearInterval(enqQrTimer);return;}
-      try{const e=await rastCall({acao:'enq_estado'});if(e.estado==='open'){clearInterval(enqQrTimer);enqAdm.qr=null;toast('✅ Número do CS conectado');enqAdmCarregar();}}catch(x){}},4000);
+      try{const e=await rastCall({acao:'enq_estado'});if(e.estado==='open'){clearInterval(enqQrTimer);enqAdm.qr=null;enqAdm.codigo=null;toast('✅ Número do CS conectado');enqAdmCarregar();}}catch(x){}},4000);
   }catch(e){toast('⚠️ '+e.message);}
 }
 async function enqDesconectar(){if(!confirm('Desligar o número do CS do robô da enquete? (o WhatsApp dele continua normal no celular)'))return;await rastCall({acao:'enq_desconectar'}).catch(()=>{});enqAdmCarregar();}
@@ -5262,6 +5267,12 @@ function enqConfigHTML(){
       <span>📱 Número do CS: ${on?`<b style="color:#36d399">🟢 conectado</b>${a.numero?' (+'+esc(a.numero)+')':''}`:'<b style="color:#f2675c">🔴 desconectado</b>'}</span>
       ${on?'<button class="btn ghost opt-link" onclick="enqDesconectar()">Desconectar</button>':'<button class="btn primary opt-link" onclick="enqConectar()">📱 Conectar (QR Code)</button>'}
     </div>
+    ${on?'':`<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px"><span class="empty-hint" style="margin:0">ou pelo número:</span>
+      <input class="t" id="enqNumIn" inputmode="tel" placeholder="DDD + número do CS" style="max-width:200px">
+      <button class="btn ghost opt-link" onclick="enqConectar(true)">🔢 Gerar código</button></div>`}
+    ${a.codigo?`<div style="margin-top:10px;display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+      <div style="font-size:30px;font-weight:800;letter-spacing:4px;background:var(--surface-2);padding:10px 16px;border-radius:10px">${esc(String(a.codigo).replace(/^(.{4})(.{4})$/,'$1-$2'))}</div>
+      <div style="font-size:13px;line-height:1.6">No celular do CS:<br>1. WhatsApp → <b>⋮</b> → <b>Dispositivos conectados</b> → <b>Conectar dispositivo</b><br>2. Toque em <b>Conectar com número de telefone</b><br>3. Digite este código<br><span class="empty-hint" style="margin:0">O código vale por poucos minutos.</span></div></div>`:''}
     ${a.qr?`<div style="margin-top:10px;display:flex;gap:14px;align-items:center;flex-wrap:wrap"><img src="${a.qr}" alt="QR" style="width:220px;height:220px;background:#fff;border-radius:10px;padding:6px">
       <div style="font-size:13px;line-height:1.6">No celular do CS:<br>1. WhatsApp → <b>⋮</b> (ou Configurações)<br>2. <b>Dispositivos conectados</b> → <b>Conectar dispositivo</b><br>3. Aponte para este QR<br><span class="empty-hint" style="margin:0">O celular continua funcionando normal.</span></div></div>`:''}
     ${on?`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px">

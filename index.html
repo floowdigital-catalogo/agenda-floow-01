@@ -541,6 +541,23 @@
   td.opt-wk-click{cursor:pointer;user-select:none;border-radius:6px;transition:background .12s}
   td.opt-wk-click:hover{background:var(--surface-2)}
   .wk-man{font-size:8px;vertical-align:super;opacity:.75;font-style:normal;margin-left:1px}
+  .tr-row{display:flex;align-items:center;gap:5px;white-space:nowrap}
+  .tr-dot{display:inline-block;width:9px;height:9px;border-radius:50%;box-sizing:border-box}
+  .tr-dot.atual{width:13px;height:13px;box-shadow:0 0 0 2px rgba(245,180,0,.35)}
+  .tr-row .wk-man{margin-left:-3px}
+  .enq-sel{min-width:140px}
+  .enq-sel.on{border-color:var(--brand,#f5b400)}
+  .enq-passo{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line,#333);border-radius:10px;margin-bottom:8px;font-size:13px;line-height:1.5}
+  .enq-num{flex:none;width:24px;height:24px;border-radius:50%;background:var(--brand,#f5b400);color:#1c1500;font-weight:800;display:flex;align-items:center;justify-content:center}
+  .enq-barra{height:8px;border-radius:6px;background:rgba(127,127,127,.2);overflow:hidden}
+  .enq-barra span{display:block;height:100%;background:#36d399}
+  .enq-linha{display:flex;align-items:center;gap:10px;padding:8px 4px;border-bottom:1px solid var(--line,#2a2a2a);flex-wrap:wrap}
+  .enq-linha.feito{opacity:.6}
+  .enq-nome{flex:1;min-width:180px;font-weight:600}
+  .enq-opcoes{display:flex;gap:4px;flex-wrap:wrap}
+  .enq-op{background:transparent;border:1px solid var(--line,#333);border-radius:8px;padding:5px 9px;font-size:12.5px;cursor:pointer;color:inherit}
+  .enq-op:hover{border-color:var(--brand,#f5b400)}
+  .enq-op.on{border-color:var(--brand,#f5b400);background:rgba(245,180,0,.18);font-weight:700}
   .enq-b{background:transparent;border:1px solid var(--line,#333);border-radius:7px;padding:2px 5px;font-size:13px;cursor:pointer;opacity:.45;line-height:1.2}
   .enq-b:hover{opacity:.85}
   .enq-b.on{opacity:1;border-color:var(--brand,#f5b400);background:rgba(245,180,0,.15)}
@@ -2086,8 +2103,9 @@ function renderOptInner(){
       const m=resultMeta(man||(her?her.st:sa.st));
       const marca=man?'<i class="wk-man">✏️</i>':(her?'<i class="wk-man" style="color:#f5b400">↩</i>':'');
       const tit=man?'(você definiu)':(her?`(nota de ${her.de.split('-').reverse().slice(0,2).join('/')} — ainda não avaliada)`:`(automático${sa.motivos.length?': '+esc(sa.motivos.join(' · ')):(sa.st==='sem'?': sem dados nesta semana':': sem alertas')})`);
-      return `<td class="opt-wk opt-wk-click${her?' wk-herdado':''}" onclick="cycleSemana('${c.id}','${w.from}')" title="${w.label}: ${m.label} ${tit} — clique para mudar">${m.em}${marca}</td>`;
+      return `<span class="tr-dot${atual?' atual':''}${her?' wk-herdado':''}" style="background:${m.id==='sem'?'transparent':m.color};${m.id==='sem'?'border:1px dashed var(--txt-faint)':''}" title="${w.label}${atual?' (semana atual)':''}: ${m.label} ${tit}"></span>${marca}`;
     }).join('');
+    const trendCell=`<td><div class="tr-row" title="Tendência das últimas 4 semanas (da mais antiga para a atual). Passe o mouse em cada bolinha para ver o motivo.">${wcells}</div></td>`;
     const url=clientComercialUrl(c);
     const link=url?`<a class="btn ghost opt-link" href="${esc(url)}" target="_blank" rel="noopener">Comercial ↗</a>`:'<span style="color:var(--txt-faint)">—</span>';
     // ▶️ campanhas no Meta (o robô lê a cada 15 min): rodando ou pausadas — não mexe no status do cliente
@@ -2118,10 +2136,11 @@ function renderOptInner(){
       <td>${cpcCell}</td>
       <td><input class="t" style="width:140px" type="date" value="${c.optDate||''}" onchange="setOptDate('${c.id}',this.value)"></td>
       <td>${prox}</td>
-      ${wcells}
-      <td>${(function(){const cur=enqueteSemana(c,weekKeyNow());const s=saude3(c,weekKeyNow(),true);
-        return `<div style="display:flex;gap:2px">${ENQ_OPC.map(o=>`<button class="enq-b${cur===o.id?' on':''}" onclick="setEnquete('${c.id}','${o.id}')" title="Resposta da enquete desta semana: ${o.label} (clique de novo para desmarcar)">${o.em}</button>`).join('')}</div>
-        <div style="font-size:11px;margin-top:3px">${saudeBolinhas(s)}</div>`;})()}</td>
+      ${trendCell}
+      <td>${(function(){const k=weekKeyNow(),cur=enqueteSemana(c,k),ant=enqueteSemana(c,addDiasISO(k,-7)),oa=ENQ_OPC.find(o=>o.id===ant);
+        return `<select class="filter enq-sel${cur?' on':''}" onchange="setEnquete('${c.id}',this.value)" title="Resposta da enquete de vendas desta semana">
+          <option value="">— sem resposta —</option>${ENQ_OPC.map(o=>`<option value="${o.id}" ${cur===o.id?'selected':''}>${o.em} ${o.label}</option>`).join('')}</select>
+          <div class="empty-hint" style="margin:2px 0 0;font-size:11px">${oa?'sem. passada: '+oa.em+' '+oa.label:'sem. passada: —'}</div>`;})()}</td>
       <td>${campCell}</td>
       <td><div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap">${link}<button class="btn ghost opt-link" onclick="copyCampanhas('${c.id}')" title="Copiar aviso de 'campanhas ativas' pro grupo do cliente">🚀 Avisar</button></div></td>
       <td>${optLemCell(c)}</td>
@@ -2141,18 +2160,18 @@ function renderOptInner(){
       <button class="btn ${optSemana?'primary':'ghost'}" onclick="setOptSemana()" title="Soma a semana inteira (domingo até hoje) — os mesmos números que o robô já trouxe do Meta">Esta semana</button>
       <span class="empty-hint" style="margin:0">${optSemana?'mostrando a semana · '+liveSemanaLabel():(optDia===iso(new Date())?'mostrando hoje':'mostrando '+optDia.split('-').reverse().join('/'))} · custo/conv 🟢 até ${fmtBRL(optCfg.custoBom)} · 🟡 até ${fmtBRL(optCfg.custoCaro)} · 🔴 acima</span>
       <div class="spacer"></div>
-      <button class="btn ghost" onclick="copiarEnquete()" title="Copia o texto da enquete de vendas da semana para mandar nos grupos (toda sexta)">📋 Enquete</button>
+      <button class="btn ghost" onclick="abrirEnquete()" title="Toda sexta: mandar a enquete de vendas nos grupos e marcar as respostas de todos os clientes numa tela só">📊 Enquete da semana${(function(){const k=weekKeyNow();const n=cs.filter(c=>enqueteSemana(c,k)).length;return n?` <span style="opacity:.7">${n}/${cs.length}</span>`:'';})()}</button>
       <button class="btn ghost" onclick="refreshPainel()" ${roboRodando?'disabled':''}>🔄 Atualizar</button>
       <button class="btn primary" onclick="rodarRoboAgora()" ${roboRodando?'disabled':''} title="Manda o robô buscar no Meta agora (leva ~3 min)">${roboRodando?'⏳ Rodando o robô…':'🤖 Atualizar robô'}</button>
     </div>
-    <div class="empty-hint" style="margin:-4px 0 12px">As 4 semanas mostram a <b>saúde</b> (🟢 Excelente · 🔵 Bom · 🟡 Observação · 🔴 Ruim · ➖ sem dados) — calculada sozinha por <b>3 sinais</b>: 📣 conversas do Meta comparadas com a média do próprio cliente · 💰 enquete de vendas da sexta (ou pedidos, quando houver) · 🤝 dias sem contato. 1 alerta crítico ou 2 altos = 🔴; algum alerta = 🟡. <b>Sem resposta não é vermelho</b> — mas 2 semanas sem responder a enquete viram alerta. Passe o mouse na bolinha para ver o motivo. <b>Clique na bolinha</b> para definir você mesmo (ela passa por 🟢 🔵 🟡 🔴 ⚪ e volta pro automático); o ✏️ marca as que você definiu. A <b>última coluna (semana atual ★)</b> é a que vale como situação do cliente no Painel e na aba Resultados — e enquanto você não avalia a semana nova, ela fica <b style="color:#f5b400">apagadinha com ↩</b> mostrando a nota da semana passada (1º clique confirma, os próximos mudam). A próxima otimização é 7 dias após a última.</div>
+    <div class="empty-hint" style="margin:-4px 0 12px"><b>📈 Tendência</b>: a saúde das últimas 4 semanas (a bolinha maior é a atual) — 🟢 Excelente · 🔵 Bom · 🟡 Observação · 🔴 Ruim · ○ sem dados. Ela é calculada sozinha por <b>3 sinais</b>: 📣 conversas do Meta vs a média do próprio cliente · 💰 enquete de vendas da sexta (ou pedidos, quando houver) · 🤝 contato e sinais do grupo. Passe o mouse na bolinha para ver o motivo. Para definir a situação na mão, use o seletor da aba <b>Resultados</b> (✏️). A próxima otimização é 7 dias após a última.</div>
     <div class="panel" style="overflow-x:auto">
       <table class="res-table">
         <thead><tr><th>Cliente</th>${(function(){
           const th=(k,lbl)=>`<th class="th-sort${optSort===k?' on':''}" onclick="setOptSort('${k}')" title="Clique para ordenar (de novo inverte, na 3ª volta ao normal)">${lbl}${optSort===k?(optDir===-1?' ▼':' ▲'):''}</th>`;
           return th('saldo','💰 Saldo')+th('conv','💬 Conversas'+(optSemana?' · semana':''))+th('custo','Custo/conv')+th('otim','Última otim.');
-        })()}<th>Próxima otim.</th>${weeks.map((w,wi)=>`<th class="opt-wk"${wi===weeks.length-1?' title="Semana atual — é esta que vale como situação do cliente no Painel e em Resultados" style="color:var(--brand)"':''}>${w.label}${wi===weeks.length-1?' ★':''}</th>`).join('')}<th title="Toda sexta mande a enquete no grupo (botão 📋 Enquete lá em cima) e marque aqui a resposta. Embaixo: os 3 sinais da saúde — 📣 anúncio · 💰 venda · 🤝 relação (passe o mouse para ver o motivo)">💰 Enquete</th><th title="Lido do Meta pelo robô a cada 15 min${liveIdadeMin()!=null?' · última leitura há '+liveIdadeMin()+' min':''}">▶️ Campanhas${liveIdadeMin()!=null?`<div class="empty-hint" style="margin:0;font-size:10px;font-weight:400">há ${liveIdadeMin()} min</div>`:''}</th><th>Comercial</th><th title="Lembrete seu sobre este cliente: toca na hora marcada (igual aos da Minha área)">🔔 Lembrete</th></tr></thead>
-        <tbody>${rows||`<tr><td colspan="${10+weeks.length}" class="empty-hint">${optSearch?'Nenhum cliente encontrado para "'+esc(optSearch)+'".':'Nenhum cliente.'}</td></tr>`}</tbody>
+        })()}<th>Próxima otim.</th><th title="Saúde nas últimas 4 semanas (${weeks[0].label} → ${weeks[weeks.length-1].label}). A última bolinha (maior) é a semana atual.">📈 Tendência</th><th title="Resposta da enquete de vendas desta semana (toda sexta). Para marcar todos de uma vez, use o botão 📊 Enquete da semana lá em cima.">💰 Vendas · enquete</th><th title="Lido do Meta pelo robô a cada 15 min${liveIdadeMin()!=null?' · última leitura há '+liveIdadeMin()+' min':''}">▶️ Campanhas${liveIdadeMin()!=null?`<div class="empty-hint" style="margin:0;font-size:10px;font-weight:400">há ${liveIdadeMin()} min</div>`:''}</th><th>Comercial</th><th title="Lembrete seu sobre este cliente: toca na hora marcada (igual aos da Minha área)">🔔 Lembrete</th></tr></thead>
+        <tbody>${rows||`<tr><td colspan="11" class="empty-hint">${optSearch?'Nenhum cliente encontrado para "'+esc(optSearch)+'".':'Nenhum cliente.'}</td></tr>`}</tbody>
       </table>
     </div>`;
 }
@@ -2744,8 +2763,8 @@ function renderRelacaoInner(){
     const chips=SINAIS_GRUPO.map(g=>{const on=ativos.some(x=>x.id===g.id);
       return `<button class="sg-chip${on?' on':''}" data-n="${g.nivel}" onclick="toggleSinal('${c.id}','${g.id}')" title="${g.label} (${({critico:'crítico',alto:'alto',medio:'médio'})[g.nivel]}) — ${on?'clique para tirar':'marque quando aparecer no grupo; vale '+SINAL_VALIDADE+' dias'}">${g.em}</button>`;}).join('');
     const acao=ul?`<div>📞 ${fd(ul.em)} · ${LIG_RES[ul.resultado]||ul.resultado}</div>${ul.mudanca?`<div class="empty-hint" style="margin:0;font-size:11px">${esc(ul.mudanca)}</div>`:''}${ul.revisar?`<div style="font-size:11px;${r.revisar?'color:#f2675c;font-weight:700':'color:var(--txt-faint)'}">${r.revisar?'⏰ revisar hoje':'revisar '+fd(ul.revisar)}</div>`:''}`
-      :(c.lastContact?`<div class="empty-hint" style="margin:0">🗣️ contato ${fd(c.lastContact)}</div>`:'<span style="color:var(--txt-faint)">—</span>');
-    const form=relLigarId===c.id?`<tr class="lig-form"><td colspan="6"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      :'<span style="color:var(--txt-faint)">—</span>';
+    const form=relLigarId===c.id?`<tr class="lig-form"><td colspan="5"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
         <b>📞 Ligação com ${esc(c.name)}</b>
         <select class="filter" id="ligRes">${Object.keys(LIG_RES).map(k=>`<option value="${k}">${LIG_RES[k]}</option>`).join('')}</select>
         <input class="t" id="ligMud" style="flex:1;min-width:220px" placeholder="Mudança combinada: público, criativo, oferta ou atendimento…">
@@ -2753,33 +2772,29 @@ function renderRelacaoInner(){
         <button class="btn primary" onclick="salvarLigacao('${c.id}')">Salvar</button><button class="btn ghost" onclick="abrirLigar('${c.id}')">Cancelar</button>
       </div></td></tr>`:'';
     return `<tr${r.revisar?' style="background:rgba(242,103,92,.06)"':''}>
-      <td class="res-cli">${c.code?`<span class="ccode">#${esc(c.code)}</span> `:''}${esc(c.name)}</td>
-      <td>${corBadge(s)}<div style="font-size:11px;margin-top:4px">${saudeBolinhas(s)}</div></td>
-      <td style="max-width:300px">${s.motivos.length?s.motivos.map(x=>`<span class="rel-tag">${esc(x)}</span>`).join(' '):(s.cor==='verde'?'<span style="color:#36d399">sem alertas ✓</span>':'<span class="empty-hint" style="margin:0">sem dados — marque a enquete na Otimizações</span>')}</td>
+      <td class="res-cli" style="cursor:pointer" onclick="openClient('${c.id}')" title="Abrir cliente">${c.code?`<span class="ccode">#${esc(c.code)}</span> `:''}${esc(c.name)}</td>
+      <td>${corBadge(s)}</td>
+      <td style="max-width:320px">${s.motivos.length?s.motivos.map(x=>`<span class="rel-tag">${esc(x)}</span>`).join(' '):(s.cor==='verde'?'<span style="color:#36d399">tudo certo ✓</span>':'<span class="empty-hint" style="margin:0">sem dados</span>')}</td>
       <td><div style="display:flex;gap:3px">${chips}</div></td>
-      <td style="min-width:150px">${acao}</td>
-      <td><div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end">
-        <button class="btn ${s.cor==='vermelho'||r.revisar?'primary':'ghost'} opt-link" onclick="abrirLigar('${c.id}')">📞 Liguei</button>
-        <button class="btn ghost opt-link" onclick="markContact('${c.id}')" title="Registrar que você falou com o cliente hoje (conta no sinal 🤝)">✅ Falei hoje</button>
-        <button class="btn ghost opt-link" onclick="openClient('${c.id}')">Abrir</button></div></td>
+      <td style="min-width:150px">${acao}
+        <div style="margin-top:4px"><button class="btn ${s.cor==='vermelho'||r.revisar?'primary':'ghost'} opt-link" onclick="abrirLigar('${c.id}')">📞 Registrar ligação</button></div></td>
     </tr>${form}`;}).join('');
   const fb=(k,l)=>`<button class="${relFiltro===k?'on':''}" onclick="setRelFiltro('${k}')">${l}</button>`;
   wrap.innerHTML=`
     <div class="metrics" style="margin-bottom:14px">
-      <div class="metric ${cnt.vermelho?'alert':''}"><div class="mv">${cnt.vermelho}</div><div class="ml">🔴 Vermelhos — ligar em até 48h</div></div>
-      <div class="metric"><div class="mv">${verm.length?Math.round(vermLig/verm.length*100)+'%':'—'}</div><div class="ml">📞 Vermelhos com ligação (7 dias)</div></div>
-      <div class="metric"><div class="mv">${cnt.amarelo}</div><div class="ml">🟡 Amarelos — agir na semana</div></div>
+      <div class="metric ${verm.length-vermLig?'alert':''}"><div class="mv">${verm.length-vermLig}</div><div class="ml">🔴 Para ligar (até 48h)</div></div>
+      <div class="metric"><div class="mv">${cnt.amarelo}</div><div class="ml">🟡 Atenção esta semana</div></div>
       <div class="metric ${revisoes?'alert':''}"><div class="mv">${revisoes}</div><div class="ml">⏰ Revisões vencidas</div></div>
     </div>
     <div class="cfg-row" style="gap:8px;align-items:center;margin:-4px 0 12px;flex-wrap:wrap">
       <input class="search" id="relBusca" style="max-width:240px" placeholder="🔍 Buscar cliente…" value="${esc(relBusca)}" oninput="setRelBusca(this.value)">
-      <div class="seg">${fb('todos','Todos')}${fb('vermelho','🔴 '+cnt.vermelho)}${fb('semligar','🔴 sem ligação')}${fb('amarelo','🟡 '+cnt.amarelo)}${fb('verde','🟢 '+cnt.verde)}${fb('revisar','⏰ revisar '+revisoes)}</div>
+      <div class="seg">${fb('todos','Todos')}${fb('vermelho','🔴 '+cnt.vermelho)}${fb('amarelo','🟡 '+cnt.amarelo)}${fb('verde','🟢 '+cnt.verde)}${fb('revisar','⏰ '+revisoes)}</div>
     </div>
-    <div class="empty-hint" style="margin:-4px 0 12px">O semáforo junta os <b>3 sinais</b> (📣 anúncio do Meta · 💰 enquete de vendas · 🤝 relação). Na coluna <b>Sinais do grupo</b>, marque com 1 clique o que aparecer no WhatsApp (🚪 cancelar e 💸 dinheiro = crítico · 🙅 lead = alto · 📦 estoque e 📵 reunião = médio) — vale ${SINAL_VALIDADE} dias. <b>1 crítico ou 2 altos = 🔴 → ligação do gestor em até 48h</b>, com a mudança combinada e a data para revisar. Ligação/mensagem no grupo sem mudança não conta como ação.</div>
+    <div class="empty-hint" style="margin:-4px 0 12px"><b>Como usar:</b> viu algo no grupo? Marque o ícone em <b>Sinais do grupo</b> (🚪 cancelar · 💸 dinheiro · 🙅 lead ruim · 📦 estoque · 📵 desmarcou reunião). <b>🔴 = ligar em até 48h</b> e registrar a ligação com a mudança combinada.</div>
     <div class="panel" style="overflow-x:auto">
       <table class="res-table">
-        <thead><tr><th>Cliente</th><th>Semáforo</th><th>Por quê</th><th>Sinais do grupo</th><th>Última ação</th><th></th></tr></thead>
-        <tbody>${body||'<tr><td colspan="6" class="empty-hint">Nenhum cliente neste filtro.</td></tr>'}</tbody>
+        <thead><tr><th>Cliente</th><th>Semáforo</th><th>Por quê</th><th>Sinais do grupo</th><th>Ligação</th></tr></thead>
+        <tbody>${body||'<tr><td colspan="5" class="empty-hint">Nenhum cliente neste filtro.</td></tr>'}</tbody>
       </table>
     </div>`;
 }
@@ -5127,7 +5142,7 @@ function setPedidosManual(cid,v){
    e "sem dado" virava 🔴 pra todo mundo). Agora são 3 sinais:
    📣 Anúncio  — automático (robô do Meta): conversas vs a média do PRÓPRIO cliente, campanha pausada, saldo
    💰 Venda    — pedidos informados > enquete da sexta no grupo (🔥👍😐❌) > pedidos do robô. Sem resposta = sem dado
-   🤝 Relação  — dias sem contato (botão "Falei hoje")
+   🤝 Relação  — sinais marcados lendo o grupo (cancelar, dinheiro, lead, estoque, reunião) + revisão de ligação vencida
    Regra do Plano de Retenção: 1 crítico ou 2 altos = 🔴 · algum alerta = 🟡 · sem alerta = 🟢/🔵 · nada = ➖ */
 const ENQ_OPC=[{id:'muitas',em:'🔥',label:'Muitas'},{id:'normal',em:'👍',label:'Normal'},{id:'poucas',em:'😐',label:'Poucas'},{id:'nenhuma',em:'❌',label:'Nenhuma'}];
 const NIVEIS=['ok','medio','alto','critico'];
@@ -5137,12 +5152,51 @@ function enqueteDesde(){let m=null;state.clients.forEach(c=>{if(c.enquete)Object
 function setEnquete(cid,v){
   const c=clientById(cid);if(!c)return;const k=weekKeyNow();
   if(!c.enquete)c.enquete={};
-  if(c.enquete[k]===v)delete c.enquete[k]; else c.enquete[k]=v; // clicar de novo desmarca
-  touch(c);saveData();renderOptInner();
+  if(!v||c.enquete[k]===v)delete c.enquete[k]; else c.enquete[k]=v; // vazio ou clicar de novo = desmarca
+  touch(c);saveData();
+  if($('#enqScrim'))renderEnquete();
+  renderOptInner();
 }
+const ENQ_PERGUNTA='Como foram as vendas desta semana?';
 function copiarEnquete(){
-  const t='📊 *Como foram as vendas desta semana?*\n\n🔥 Muitas\n👍 Normal\n😐 Poucas\n❌ Nenhuma\n\n_(é só tocar numa opção — leva 2 segundos e ajuda a gente a ajustar suas campanhas)_';
-  try{navigator.clipboard.writeText(t);toast('📋 Enquete copiada — no WhatsApp, crie uma ENQUETE com essas 4 opções');}catch(e){prompt('Copie a enquete:',t);}
+  try{navigator.clipboard.writeText(ENQ_PERGUNTA);toast('📋 Pergunta copiada — no grupo: 📎 → Enquete → cole a pergunta e digite as 4 opções');}
+  catch(e){prompt('Copie a pergunta:',ENQ_PERGUNTA);}
+}
+/* 📊 tela da sexta: tudo o que o CS precisa para a enquete num lugar só */
+let enqSoPend=false;
+function abrirEnquete(){
+  let s=$('#enqScrim');
+  if(!s){s=document.createElement('div');s.className='scrim';s.id='enqScrim';s.addEventListener('click',e=>{if(e.target===s)fecharEnquete();});document.body.appendChild(s);}
+  s.classList.add('on');renderEnquete();
+}
+function fecharEnquete(){const s=$('#enqScrim');if(s)s.remove();if(tab==='otim')renderOptInner();}
+function setEnqSoPend(v){enqSoPend=v;renderEnquete();}
+function renderEnquete(){
+  const s=$('#enqScrim');if(!s)return;
+  const k=weekKeyNow(),kp=addDiasISO(k,-7);
+  const cs=state.clients.filter(c=>c.status!=='arquivado'&&!clientInterno(c)).sort(byCode);
+  const feitos=cs.filter(c=>enqueteSemana(c,k)).length,pct=cs.length?Math.round(feitos/cs.length*100):0;
+  const lista=enqSoPend?cs.filter(c=>!enqueteSemana(c,k)):cs;
+  const opc=o=>`${o.em} ${o.label}`;
+  const linhas=lista.map(c=>{const cur=enqueteSemana(c,k),ant=enqueteSemana(c,kp),oa=ENQ_OPC.find(o=>o.id===ant);
+    return `<div class="enq-linha${cur?' feito':''}">
+      <div class="enq-nome">${c.code?`<span class="ccode">#${esc(c.code)}</span> `:''}${esc(c.name)}
+        <div class="empty-hint" style="margin:0;font-size:11px">${oa?'semana passada: '+opc(oa):'semana passada: sem resposta'}</div></div>
+      <div class="enq-opcoes">${ENQ_OPC.map(o=>`<button class="enq-op${cur===o.id?' on':''}" onclick="setEnquete('${c.id}','${o.id}')">${opc(o)}</button>`).join('')}</div>
+    </div>`;}).join('')||'<div class="empty-hint" style="padding:16px">Todos marcados 🎉</div>';
+  s.innerHTML=`<div class="modal wide" style="max-width:780px;max-height:88vh;overflow:auto">
+    <h2>📊 Enquete de vendas da semana <span class="x" onclick="fecharEnquete()">&times;</span></h2>
+    <div class="enq-passo"><span class="enq-num">1</span><div><b>Mande a enquete em cada grupo</b> (sexta de manhã). No WhatsApp: 📎 → <b>Enquete</b> → cole a pergunta e crie as 4 opções:<br>
+      <b>${ENQ_PERGUNTA}</b> → 🔥 Muitas · 👍 Normal · 😐 Poucas · ❌ Nenhuma
+      <div style="margin-top:6px"><button class="btn ghost" onclick="copiarEnquete()">📋 Copiar a pergunta</button></div></div></div>
+    <div class="enq-passo"><span class="enq-num">2</span><div><b>Marque aqui o que cada cliente respondeu</b> (sexta à tarde). Não respondeu? Deixe em branco — não vira vermelho. Só depois de 2 semanas sem resposta o app avisa.</div></div>
+    <div style="display:flex;align-items:center;gap:10px;margin:12px 0 8px;flex-wrap:wrap">
+      <div style="flex:1;min-width:180px"><div style="font-size:13px;margin-bottom:4px"><b>${feitos}</b> de ${cs.length} marcados</div>
+        <div class="enq-barra"><span style="width:${pct}%"></span></div></div>
+      <label class="empty-hint" style="margin:0;display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" ${enqSoPend?'checked':''} onchange="setEnqSoPend(this.checked)"> mostrar só quem falta</label>
+    </div>
+    <div class="enq-lista">${linhas}</div>
+  </div>`;
 }
 /* conversas de uma semana (domingo→sábado). Semana ao vivo: frac = parte da semana já corrida */
 function convDaSemana(c,from){
@@ -5208,14 +5262,8 @@ function sinalVenda(c,from,atual){
   return {nivel,txt:[v.txt+(nivel==='alto'?' (2ª semana fraca)':'')],otimo:v.q==='otimo'};
 }
 function sinalRelacao(c){
-  // contato: só vale quando o time usa o "✅ Falei hoje"; marcação com 45+ dias = botão esquecido → sem dado (não pinta de amarelo)
+  // o time fala com todos os grupos todo dia → "dias sem contato" não mede nada. A relação = o que aparece no grupo.
   let nivel=null;const txt=[];
-  const d=daysSince(c);
-  if(d!=null&&d<45){
-    if(d>=21){nivel='alto';txt.push(`${d} dias sem contato`);}
-    else if(d>=7){nivel='medio';txt.push(`${d} dias sem contato`);}
-    else nivel='ok';
-  }
   // sinais que o CS marcou lendo o grupo (🚪 cancelar, 💸 dinheiro, 🙅 lead, 📦 estoque, 📵 reunião)
   sinaisAtivos(c).forEach(s=>{nivel=_nivelMax(nivel,s.nivel);txt.push(s.em+' '+s.label);});
   // revisão combinada na ligação que já venceu

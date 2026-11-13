@@ -35,6 +35,25 @@ export async function initStorageBackend () {
   const { createClient } = await import('@supabase/supabase-js')
   const supabase = createClient(URL, KEY)
 
+  // 🔐 2 fatores: código de 6 dígitos por e-mail (Supabase Auth).
+  // Cliente SEPARADO e sem guardar sessão: o login por código NÃO muda como o app lê/grava os dados
+  // (o cliente principal acima continua igual). Só serve para provar que a pessoa tem acesso ao e-mail.
+  const otp = createClient(URL, KEY, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'floow-otp' }
+  })
+  window.floowOtp = {
+    async enviar (email) {
+      const { error } = await otp.auth.signInWithOtp({ email: String(email).trim().toLowerCase(), options: { shouldCreateUser: true } })
+      if (error) throw new Error(error.message)
+    },
+    async verificar (email, codigo) {
+      const { data, error } = await otp.auth.verifyOtp({ email: String(email).trim().toLowerCase(), token: String(codigo).replace(/\D/g, ''), type: 'email' })
+      if (error) throw new Error(error.message)
+      try { await otp.auth.signOut() } catch (e) { /* nada */ }
+      return !!(data && (data.session || data.user))
+    }
+  }
+
   window.storage = {
     async get (key, shared) {
       if (!shared) return local.get(key, shared)

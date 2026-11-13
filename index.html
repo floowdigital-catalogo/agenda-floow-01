@@ -1718,15 +1718,22 @@ function renderDash(app){
   const pend=evs.filter(e=>!e.done).length;
   const atras=evs.filter(e=>!e.done&&e.date<today).length;
   const optVenc=cs.filter(c=>c.status!=='arquivado'&&optAlertLevel(c)==='red').length;
-  const situ={};cs.forEach(c=>{const s=clientSituacao(c);situ[s]=(situ[s]||0)+1;});
-  const segs=RESULT_STATUS.map(h=>situ[h.id]?`<span style="width:${(situ[h.id]/Math.max(total,1)*100)}%;background:${h.color}" title="${h.label}: ${situ[h.id]}"></span>`:'').join('');
+  // saúde e "Precisam de atenção": só quem tem CONTA DE ANÚNCIO vinculada (cliente que acabou de entrar ainda não tem → não aparece)
+  const temListaContas=!!((saldosCache&&Array.isArray(saldosCache.contas)&&saldosCache.contas.length)||(liveCache&&Array.isArray(liveCache.contas)&&liveCache.contas.length));
+  const csAds=temListaContas?cs.filter(c=>c.code&&(contaDoCliente(c.code)||liveDoCliente(c.code))):cs;
+  const situ={};csAds.forEach(c=>{const s=clientSituacao(c);situ[s]=(situ[s]||0)+1;});
+  const segs=RESULT_STATUS.map(h=>situ[h.id]?`<span style="width:${(situ[h.id]/Math.max(csAds.length,1)*100)}%;background:${h.color}" title="${h.label}: ${situ[h.id]}"></span>`:'').join('');
   const leg=RESULT_STATUS.map(h=>situ[h.id]?`<span class="it"><span class="dot" style="background:${h.color}"></span>${h.label} <b>${situ[h.id]}</b></span>`:'').join('');
   const funcs=state.users;
   const maxLoad=Math.max(1,...funcs.map(m=>evs.filter(e=>evTemResp(e,m.id)&&!e.done).length));
   const loadRows=funcs.map(m=>{const n=evs.filter(e=>evTemResp(e,m.id)&&!e.done).length;const ov=evs.filter(e=>evTemResp(e,m.id)&&!e.done&&e.date<today).length;
     return `<div class="loadrow"><span class="ln">${esc(respName(m.id))}</span><div class="lbar"><span style="width:${n/maxLoad*100}%;background:${m.color}"></span></div><span class="ln-n">${n}${ov?` <b class="bad">(${ov}!)</b>`:''}</span></div>`;}).join('');
-  const attn=cs.map(c=>({c,s:clientSituacao(c)})).filter(x=>['ruim','observacao'].includes(x.s)).sort((a,b)=>(a.s==='ruim'?0:1)-(b.s==='ruim'?0:1));
-  const attnHtml=attn.length?attn.map(x=>{const c=x.c;const h=resultMeta(x.s);return `<div class="attn-item" style="--h:${h.color}" onclick="setTab('resultados')"><span class="hbadge" style="--h:${h.color}">${h.em} ${h.label}</span><b>${c.code?'#'+esc(c.code)+' ':''}${esc(c.name)}</b><span class="attn-pend">${clientPending(c.id)} pend.</span></div>`;}).join(''):'<div class="tp-empty">Nenhum cliente em alerta 🎉</div>';
+  const attn=csAds.map(c=>({c,s:clientSituacao(c)})).filter(x=>['ruim','observacao'].includes(x.s)).sort((a,b)=>(a.s==='ruim'?0:1)-(b.s==='ruim'?0:1));
+  // modelo novo: o porquê vem dos 3 sinais (📣 anúncio · 💰 venda · 🤝 relação); ✏️ = situação marcada à mão
+  attn.sort((a,b)=>(a.s==='ruim'?0:1)-(b.s==='ruim'?0:1)||((a.c.status==='pausado')-(b.c.status==='pausado'))||byCode(a.c,b.c));
+  const attnHtml=attn.length?attn.map(x=>{const c=x.c;const h=resultMeta(x.s);
+    let por='';try{const org=situacaoOrigem(c);if(org==='propria'||org==='herdada')por='✏️ marcado à mão na aba Resultados';else{const s=saude3(c,weekKeyNow(),true);por=s.motivos.join(' · ');}}catch(e){}
+    return `<div class="attn-item" style="--h:${h.color}" onclick="setTab('resultados')"><span class="hbadge" style="--h:${h.color}">${h.em} ${h.label}</span><b>${c.code?'#'+esc(c.code)+' ':''}${esc(c.name)}</b>${c.status==='pausado'?'<span class="rel-tag" title="Status do cliente: pausado">⏸ pausado</span>':''}<span class="empty-hint" style="margin:0;font-size:11.5px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(por)}">${esc(por)}</span><span class="attn-pend">${clientPending(c.id)} pend.</span></div>`;}).join(''):'<div class="tp-empty">Nenhum cliente em alerta 🎉</div>';
   // entregas / onboarding
   cs.forEach(ensureChecklist);
   const completos=cs.filter(deliverComplete).length;
@@ -1750,14 +1757,14 @@ function renderDash(app){
         <div class="metric ${atras?'alert':''}"><div class="mv">${atras}</div><div class="ml">Demandas atrasadas</div></div>
         <div class="metric ${optVenc?'alert':''}" style="cursor:pointer" onclick="setTab('otim')"><div class="mv">${optVenc}</div><div class="ml">Otimizações vencidas</div></div>
       </div>
-      <div class="panel"><h3>Saúde dos projetos <span class="h3-side">pelos pedidos da semana</span></h3>
+      <div class="panel"><h3>Saúde dos projetos <span class="h3-side">${csAds.length} com conta de anúncio · pelos 3 sinais: 📣 anúncio · 💰 venda · 🤝 relação</span></h3>
         <div class="health-bar">${segs||'<span style="width:100%;background:var(--surface-2)"></span>'}</div>
         <div class="hleg">${leg}</div></div>
       <div class="panel">
         <h3>Entregas (onboarding) <span class="h3-side">${completos}/${total} com onboarding completo · ${ovPct}% no total</span></h3>
         ${itemRows}
       </div>
-      <div class="panel"><h3>Precisam de atenção</h3><div class="attn">${attnHtml}</div></div>
+      <div class="panel"><h3>Precisam de atenção <span class="h3-side">o motivo aparece ao lado · clique para abrir os Resultados</span></h3><div class="attn">${attnHtml}</div></div>
       <div class="panel"><h3>Carga por responsável (demandas pendentes)</h3>${loadRows}</div>
     </div>`);
 }
@@ -5672,10 +5679,17 @@ async function enqVincSalvar(){
   try{await rastCall({acao:'enq_mapa_salvar',mapa,remover});toast('✅ '+mapa.length+' grupos vinculados');enqAdm.vinc=null;enqAdmCarregar();}
   catch(e){toast('⚠️ '+e.message);}
 }
+// a enquete só vai para quem JÁ TEM CONTA DE ANÚNCIO (mesma lista do robô do Meta). Lista ainda não carregada = não bloqueia a tela.
+function enqTemConta(c){
+  const tem=!!((saldosCache&&Array.isArray(saldosCache.contas)&&saldosCache.contas.length)||(liveCache&&Array.isArray(liveCache.contas)&&liveCache.contas.length));
+  return !tem||!!(c.code&&(contaDoCliente(c.code)||liveDoCliente(c.code)));
+}
 async function enqEnviarAgora(code){
   if(!confirm(code?'Mandar a enquete agora só para este cliente (teste)?':'Mandar a enquete agora para todos os grupos que ainda não receberam nesta semana? Leva alguns minutos — deixe esta tela aberta.'))return;
   enqAdm.enviando=true;renderEnquete();let tot=0,err=0;
-  try{for(let i=0;i<10;i++){const j=await rastCall(Object.assign({acao:'enq_enviar'},code?{codes:[code],forcar:true}:{}));
+  const comConta=enqClientes().filter(enqTemConta).map(c=>rastCod(c.code)).filter(Boolean);
+  if(!code&&!comConta.length){toast('⚠️ Nenhum cliente com conta de anúncio encontrado');enqAdm.enviando=false;renderEnquete();return;}
+  try{for(let i=0;i<10;i++){const j=await rastCall(Object.assign({acao:'enq_enviar'},code?{codes:[code],forcar:true}:{codes:comConta}));
       tot+=j.enviados||0;err+=j.erros||0;if(j.faltam)toast(`📤 ${tot} enviadas · faltam ${j.faltam}`);if(!j.faltam||code)break;}
     toast(`✅ ${tot} enquete${tot===1?'':'s'} enviada${tot===1?'':'s'}${err?' · ⚠️ '+err+' com erro':''}`);}
   catch(e){toast('⚠️ '+e.message);}
@@ -5729,7 +5743,7 @@ function renderEnquete(){
   const opc=o=>`${o.em} ${o.label}`;
   const linhas=lista.map(c=>{const cur=enqueteSemana(c,k),ant=enqueteSemana(c,kp),oa=ENQ_OPC.find(o=>o.id===ant);
     const man=!!(c.enquete&&c.enquete[k]),rob=enqueteRobo(c,k),env=enqueteEnviada(c,k);
-    const st=man?'<span style="color:var(--brand)">✏️ marcado à mão</span>':(rob?'<span style="color:#36d399">🤖 respondeu na enquete</span>':(env?'📤 enviada · aguardando':'<span style="color:var(--txt-faint)">não enviada</span>'));
+    const st=man?'<span style="color:var(--brand)">✏️ marcado à mão</span>':(rob?'<span style="color:#36d399">🤖 respondeu na enquete</span>':(env?'📤 enviada · aguardando':(enqTemConta(c)?'<span style="color:var(--txt-faint)">não enviada</span>':'<span style="color:var(--txt-faint)">sem conta de anúncio · não recebe a enquete</span>')));
     return `<div class="enq-linha${cur?' feito':''}">
       <div class="enq-nome">${c.code?`<span class="ccode">#${esc(c.code)}</span> `:''}${esc(c.name)}
         <div class="empty-hint" style="margin:0;font-size:11px">${st} · semana passada: ${oa?opc(oa):'—'}</div></div>
@@ -5737,7 +5751,7 @@ function renderEnquete(){
     </div>`;}).join('')||'<div class="empty-hint" style="padding:16px">Todos responderam 🎉</div>';
   s.innerHTML=`<div class="modal wide" style="max-width:800px;max-height:88vh;overflow:auto">
     <h2>📊 Enquete de vendas da semana <span class="x" onclick="fecharEnquete()">&times;</span></h2>
-    <div class="enq-passo"><span class="enq-num">🤖</span><div><b>Automático:</b> toda <b>sexta às 9h</b> o robô manda a enquete em cada grupo pelo número do CS, com o <b>nome do cliente</b> na pergunta. Quando o cliente vota, a resposta aparece aqui sozinha.
+    <div class="enq-passo"><span class="enq-num">🤖</span><div><b>Automático:</b> toda <b>sexta às 9h</b> o robô manda a enquete em cada grupo pelo número do CS, com o <b>nome do cliente</b> na pergunta, <b>só para quem já tem conta de anúncio</b> (criou a conta no Meta → na próxima sexta ele já recebe). Quando o cliente vota, a resposta aparece aqui sozinha.
       <div class="empty-hint" style="margin:4px 0 0">Respondeu por áudio ou texto? Clique na opção certa abaixo — a sua marcação vale por cima. Quem não responde não vira vermelho (só depois de 2 semanas).</div></div></div>
     ${enqConfigHTML()}
     <div style="display:flex;align-items:center;gap:10px;margin:12px 0 8px;flex-wrap:wrap">

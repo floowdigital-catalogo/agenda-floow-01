@@ -5416,11 +5416,30 @@ async function roboAcionar(a){
     if((t||'').trim().toUpperCase()!=='PAUSAR'){toast('Cancelado');return;}
     conf='PAUSAR';
   }
-  const url=base+(base.indexOf('?')>=0?'&':'?')+'acao=robo&a='+encodeURIComponent(a)+'&k='+encodeURIComponent(ROBO_CHAVE)+'&quem='+encodeURIComponent(currentUser?currentUser.name:'')+(conf?'&conf='+conf:'')+(await roboAuth());
+  const montar=auth=>base+(base.indexOf('?')>=0?'&':'?')+'acao=robo&a='+encodeURIComponent(a)+'&k='+encodeURIComponent(ROBO_CHAVE)+'&quem='+encodeURIComponent(currentUser?currentUser.name:'')+(conf?'&conf='+conf:'')+auth;
   roboCache=roboCache||{acoes:{},log:[]};roboCache.acoes=roboCache.acoes||{};
+  const antes=roboCache.acoes[a]?Object.assign({},roboCache.acoes[a]):null;
   roboCache.acoes[a]=Object.assign({},roboCache.acoes[a]||{},{status:'fila',msg:'enviando',pedido:Date.now(),quem:currentUser?currentUser.name:''});
   renderRoboInner();
-  try{await fetch(url,{method:'GET',mode:'no-cors',cache:'no-store'});}catch(e){}
+  // agora LÊ a resposta do robô (antes ia "às cegas" e um login vencido ficava invisível)
+  const pedir=async auth=>{const r=await fetch(montar(auth),{method:'GET',cache:'no-store'});return await r.json();};
+  let resp=null;
+  try{
+    resp=await pedir(await roboAuth());
+    if(resp&&!resp.ok&&/login/i.test(resp.erro||'')&&window.floowAuth&&window.floowAuth.tokenNovo){ // login vencido: renova e tenta de novo
+      const t=await window.floowAuth.tokenNovo();
+      if(t)resp=await pedir('&t='+encodeURIComponent(t));
+    }
+  }catch(e){ // navegador bloqueou a leitura da resposta: manda do jeito antigo
+    try{await fetch(montar(await roboAuth()),{method:'GET',mode:'no-cors',cache:'no-store'});}catch(x){}
+    resp=null;
+  }
+  if(resp&&!resp.ok){
+    roboCache.acoes[a]=antes;renderRoboInner();
+    const er=String(resp.erro||'erro');
+    toast(/login/i.test(er)?'⚠️ Seu login venceu: saia e entre de novo no FLOOW e clique em ▶ Rodar':'⚠️ Robô respondeu: '+er);
+    return;
+  }
   toast('▶ Pedido enviado ao robô: '+b.nome);
   setTimeout(loadRobo,4000);
 }

@@ -5355,7 +5355,7 @@ async function rodarRoboAgora(){
 const ROBO_BOTOES=[
   {a:'agora',ic:'⚡',nome:'Buscar números agora no Meta',desc:'Investido, conversas e saldo de todas as contas. Leva uns 2 minutos.'},
   {a:'analise',ic:'🔬',nome:'Atualizar análise do Meta',desc:'Públicos, conjuntos e criativos de todos os clientes. Roda em 3 etapas, uns 10 a 15 minutos.'},
-  {a:'semanal',ic:'📊',nome:'Relatório semanal nas planilhas',desc:'Grava investimento e conversas da semana na aba Investimento de cada planilha.'},
+  {a:'semanal',ic:'📊',nome:'Relatório semanal nas planilhas',desc:'Grava investimento e conversas da semana na aba Investimento de cada planilha. Roda em partes, uns 10 a 15 minutos.'},
   {a:'relatorios',ic:'📋',nome:'Textos do relatório dos grupos',desc:'Atualiza os textos prontos da coluna 📋 Relatório (aba Resultados).'},
   {a:'rastreio',ic:'📲',nome:'Lançar vendas do Rastreio',desc:'Joga nas planilhas as vendas com “Pedido confirmado”.'},
   {a:'pausar',ic:'⏸️',nome:'Pausar todas as campanhas',desc:'Fechamento de sexta. Pede confirmação. Não liga nada: religar é sempre à mão.',admin:true,perigo:true}
@@ -5371,8 +5371,12 @@ function renderRobo(app){
   if(!roboTimer)roboTimer=setInterval(()=>{if(tab==='robo'&&!document.hidden)loadRobo();},8000);
 }
 function roboHora(ms){if(!ms)return '';const d=new Date(ms);return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});}
+// "rodando" há mais de 20 min (ou "na fila" há mais de 30) = o Google cortou pelo tempo → travou, pode rodar de novo
+function roboTravou(s){if(!s)return false;const d=Date.now()-Number(s.inicio||s.pedido||0);
+  return (s.status==='rodando'&&d>20*60e3)||(s.status==='fila'&&d>30*60e3);}
 function roboStatusHTML(s){
   if(!s)return '<span class="muted">nunca rodou por aqui</span>';
+  if(roboTravou(s))return `⚠️ <b>Travou</b> · passou do tempo do Google${(s.inicio||s.pedido)?' · '+roboHora(s.inicio||s.pedido):''} · clique em ▶ Rodar de novo`;
   const ic={fila:'⏳',rodando:'⏳',ok:'✅',erro:'❌'}[s.status]||'•';
   const tx={fila:'Na fila',rodando:'Rodando',ok:'Feito',erro:'Erro'}[s.status]||s.status;
   const quando=s.status==='ok'||s.status==='erro'?roboHora(s.fim):roboHora(s.inicio||s.pedido);
@@ -5383,7 +5387,7 @@ function renderRoboInner(){
   const ac=(roboCache&&roboCache.acoes)||{}, log=(roboCache&&roboCache.log)||[];
   const temUrl=!!(state.robotUrl||'').trim();
   const cards=ROBO_BOTOES.filter(b=>!b.admin||isAdmin()).map(b=>{
-    const s=ac[b.a], ocupado=s&&(s.status==='fila'||s.status==='rodando');
+    const s=ac[b.a], ocupado=s&&(s.status==='fila'||s.status==='rodando')&&!roboTravou(s);
     return `<div class="robo-card${b.perigo?' perigo':''}">
       <div class="ic">${b.ic}</div>
       <div style="flex:1;min-width:0"><div style="font-weight:600">${esc(b.nome)}</div>
@@ -5578,7 +5582,7 @@ function setPedidosManual(cid,v){
    🤝 Relação  — sinais marcados lendo o grupo (cancelar, dinheiro, lead, estoque, reunião) + revisão de ligação vencida
    Regra do Plano de Retenção: 1 crítico ou 2 altos = 🔴 · algum alerta = 🟡 · sem alerta = 🟢/🔵 · nada = ➖ */
 // nomes com a faixa de pedidos da semana (os ids continuam os mesmos: respostas antigas seguem valendo)
-const ENQ_OPC=[{id:'muitas',em:'🔥',label:'Excelente · +10 pedidos'},{id:'normal',em:'✅',label:'Foi boa · 5 a 10 pedidos'},{id:'poucas',em:'😐',label:'Dá pra melhorar · 1 a 4 pedidos'},{id:'nenhuma',em:'❌',label:'Nenhum pedido'}];
+const ENQ_OPC=[{id:'muitas',em:'🔥',label:'Excelente (+10 pedidos)'},{id:'normal',em:'✅',label:'Foi boa (5 a 10 pedidos)'},{id:'poucas',em:'😐',label:'Dá pra melhorar (1 a 4 pedidos)'},{id:'nenhuma',em:'❌',label:'Nenhum pedido'}];
 const NIVEIS=['ok','medio','alto','critico'];
 function addDiasISO(s,n){const d=parseISO(s);d.setDate(d.getDate()+n);return iso(d);}
 /* 🤖 enquete automática: o robô (número do CS no servidor Evolution) manda toda sexta e o voto volta sozinho.

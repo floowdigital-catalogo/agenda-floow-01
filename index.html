@@ -5372,11 +5372,13 @@ function renderRobo(app){
 }
 function roboHora(ms){if(!ms)return '';const d=new Date(ms);return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});}
 // "rodando" há mais de 20 min (ou "na fila" há mais de 30) = o Google cortou pelo tempo → travou, pode rodar de novo
-function roboTravou(s){if(!s)return false;const d=Date.now()-Number(s.inicio||s.pedido||0);
+// "rodando" conta desde o INÍCIO; "na fila" conta desde o PEDIDO (o status guarda também o início da vez anterior)
+function roboDesde(s){return Number((s.status==='rodando'?(s.inicio||s.pedido):(s.pedido||s.inicio))||0);}
+function roboTravou(s){if(!s)return false;const d=Date.now()-roboDesde(s);
   return (s.status==='rodando'&&d>20*60e3)||(s.status==='fila'&&d>30*60e3);}
 function roboStatusHTML(s){
   if(!s)return '<span class="muted">nunca rodou por aqui</span>';
-  if(roboTravou(s))return `⚠️ <b>Travou</b> · passou do tempo do Google${(s.inicio||s.pedido)?' · '+roboHora(s.inicio||s.pedido):''} · clique em ▶ Rodar de novo`;
+  if(roboTravou(s))return `⚠️ <b>Travou</b> · passou do tempo do Google · ${roboHora(roboDesde(s))} · clique em ▶ Rodar de novo`;
   const ic={fila:'⏳',rodando:'⏳',ok:'✅',erro:'❌'}[s.status]||'•';
   const tx={fila:'Na fila',rodando:'Rodando',ok:'Feito',erro:'Erro'}[s.status]||s.status;
   const quando=s.status==='ok'||s.status==='erro'?roboHora(s.fim):roboHora(s.inicio||s.pedido);

@@ -560,7 +560,7 @@
   .ko-res{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
   .ko-res-i{border:1px solid var(--line,#333);border-radius:10px;padding:8px 10px;font-size:12px;display:flex;flex-direction:column;gap:3px}
   .ko-res-i span{color:var(--txt-dim)}.ko-res-i b{font-size:13.5px}
-  .enq-sel{min-width:140px}
+  .enq-sel{min-width:225px}
   .enq-sel.on{border-color:var(--brand,#f5b400)}
   .enq-passo{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line,#333);border-radius:10px;margin-bottom:8px;font-size:13px;line-height:1.5}
   .enq-num{flex:none;width:24px;height:24px;border-radius:50%;background:var(--brand,#f5b400);color:#1c1500;font-weight:800;display:flex;align-items:center;justify-content:center}
@@ -1357,6 +1357,57 @@ async function load(){
   let sid=null;
   try{const r=await window.storage.get(SESSION_KEY,false);if(r&&r.value)sid=JSON.parse(r.value);}catch(e){}
   currentUser=sid?state.users.find(u=>u.id===sid)||null:null;
+  // 🔐 2 fatores ligado: navegador que ainda não confirmou o código (ou venceu os 30 dias) volta para o login
+  if(currentUser&&otpExigido()&&!otpConfiavel(currentUser)){currentUser=null;try{await window.storage.set(SESSION_KEY,JSON.stringify(null),false);}catch(e){}}
+}
+/* ===================== 🔐 2 FATORES: código por e-mail (nov/2026) =====================
+   Liga em Config → Usuários ("Exigir código por e-mail"). Depois da senha, o FLOOW manda um código
+   de 6 dígitos para o e-mail da pessoa (Supabase Auth). Confirmou → este navegador fica confiável por 30 dias. */
+const OTP_DIAS=30;
+let otpPend=null,otpErro='',otpEnviando=false,otpEnviadoEm=0;
+function otpExigido(){return !!(state&&state.doisFatores&&window.floowOtp);}
+function otpChave(u){return 'floow-2fa-'+(u&&u.id);}
+function otpConfiavel(u){try{const v=Number(localStorage.getItem(otpChave(u))||0);return v>Date.now();}catch(e){return false;}}
+function otpMarcarConfiavel(u){try{localStorage.setItem(otpChave(u),String(Date.now()+OTP_DIAS*864e5));}catch(e){}}
+function otpEmailMascara(e){const [a,d]=String(e||'').split('@');return (a||'').slice(0,2)+'•••@'+(d||'');}
+async function otpEnviar(){
+  if(!otpPend||otpEnviando)return;
+  if(Date.now()-otpEnviadoEm<60e3){otpErro='Espere 1 minuto para pedir outro código.';renderLogin();return;}
+  otpEnviando=true;otpErro='';renderLogin();
+  try{await window.floowOtp.enviar(otpPend.email);otpEnviadoEm=Date.now();}
+  catch(e){otpErro='Não consegui enviar o código: '+e.message;}
+  otpEnviando=false;renderLogin();
+}
+async function otpConfirmar(){
+  const inp=$('#otpCod'),cod=(inp&&inp.value||'').replace(/\D/g,'');
+  if(cod.length<6){otpErro='Digite os 6 números do código.';renderLogin();return;}
+  const btn=$('#otpBtn');if(btn){btn.disabled=true;btn.textContent='⏳ Conferindo…';}
+  try{
+    const ok=await window.floowOtp.verificar(otpPend.email,cod);
+    if(!ok)throw new Error('código não confere');
+    const u=otpPend;otpPend=null;otpErro='';otpMarcarConfiavel(u);
+    currentUser=u;tab=(u.isAdmin||u.isCS)?'dash':'cal';saveSession();render();
+  }catch(e){otpErro=/expired|invalid|token/i.test(e.message)?'Código errado ou vencido. Confira o e-mail ou peça outro código.':'Não consegui conferir: '+e.message;renderLogin();}
+}
+function otpVoltar(){otpPend=null;otpErro='';renderLogin();}
+// 🧪 Config: o admin testa o envio no próprio e-mail antes de ligar para a equipe
+async function otpTestar(){
+  if(!window.floowOtp){toast('⚠️ Falta subir o src/storage.js novo');return;}
+  const em=currentUser&&currentUser.email;if(!em){toast('Seu usuário está sem e-mail');return;}
+  try{toast('Enviando código de teste…');await window.floowOtp.enviar(em);
+    const c=prompt('Código de teste enviado para '+em+'.\nDigite os 6 números que chegaram no e-mail:');
+    if(!c)return;
+    const ok=await window.floowOtp.verificar(em,c);
+    toast(ok?'✅ Funcionou! Pode ligar o "Exigir código por e-mail".':'⚠️ Código não conferiu');
+  }catch(e){toast('⚠️ '+e.message);}
+}
+function setDoisFatores(v){
+  if(v&&!window.floowOtp){toast('⚠️ Falta subir o src/storage.js novo');render();return;}
+  if(v&&!confirm('Ligar o código por e-mail para TODA a equipe?\n\nCada pessoa vai receber um código no e-mail na próxima vez que entrar (depois, 30 dias sem pedir de novo naquele navegador).\n\nTeste antes no botão 🧪.'))return;
+  if(!v&&!confirm('Desligar o código por e-mail? A equipe volta a entrar só com a senha.')){render();return;}
+  state.doisFatores=!!v;state.cfgUpdatedAt=Date.now();
+  if(v&&currentUser)otpMarcarConfiavel(currentUser); // quem ligou não é expulso agora
+  saveData();toast(v?'🔐 Código por e-mail ligado':'Código por e-mail desligado');
 }
 /* mescla duas listas (eventos/clientes) por id, mantendo a versão mais recente
    e respeitando exclusões (tombstones). Evita que um cliente apague o que o
@@ -1390,7 +1441,7 @@ function mergeStates(remote,local){
   const cfgSrc=((local.cfgUpdatedAt||0)>=(remote.cfgUpdatedAt||0))?local:remote;
   return {
     ...remote, ...local,
-    users:cfgSrc.users, types:cfgSrc.types, checklist:cfgSrc.checklist, prjDuracoes:cfgSrc.prjDuracoes, prjRespPadrao:cfgSrc.prjRespPadrao, koPdfUrl:cfgSrc.koPdfUrl,
+    users:cfgSrc.users, types:cfgSrc.types, checklist:cfgSrc.checklist, prjDuracoes:cfgSrc.prjDuracoes, prjRespPadrao:cfgSrc.prjRespPadrao, koPdfUrl:cfgSrc.koPdfUrl, doisFatores:cfgSrc.doisFatores,
     driveRoot:cfgSrc.driveRoot, driveTree:cfgSrc.driveTree, driveShares:cfgSrc.driveShares, driveTemplates:cfgSrc.driveTemplates,
     cfgUpdatedAt:Math.max(local.cfgUpdatedAt||0,remote.cfgUpdatedAt||0),
     events:mergeArrById(remote.events,local.events,tomb.events),
@@ -1458,6 +1509,7 @@ function doLogin(){
   const email=$('#liEmail').value.trim().toLowerCase();const pass=$('#liPass').value;
   const u=state.users.find(x=>x.email.toLowerCase()===email&&x.pass===pass);
   if(!u){$('#liErr').textContent='E-mail ou senha incorretos.';return;}
+  if(otpExigido()&&!otpConfiavel(u)){otpPend=u;otpErro='';otpEnviadoEm=0;otpEnviar();return;} // 🔐 senha ok → agora o código do e-mail
   currentUser=u;tab=(u.isAdmin||u.isCS)?'dash':'cal';saveSession();render();
 }
 async function logout(){
@@ -1672,6 +1724,26 @@ function renderLogin(){
         <div class="empty-hint" style="margin-top:12px;text-align:center">Use o seu e-mail <b>@floowdigital.com</b>. O Google pede o código de verificação (2 fatores).</div>
       </div>
     </div>`;
+    return;
+  }
+  if(otpPend){ // 🔐 2ª etapa: código enviado por e-mail
+    app.innerHTML=`
+    <div class="login">
+      <div class="login-card">
+        <div class="mark big"><svg viewBox="0 0 80 60" fill="none"><path d="M40 30 C40 14 20 14 20 30 C20 46 40 46 40 30 C40 14 60 14 60 30 C60 46 40 46 40 30 Z" stroke="#f5b400" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <h2>🔐 Código de verificação</h2>
+        <p class="login-sub">${otpEnviando?'Enviando o código…':'Enviamos um código de 6 números para <b>'+esc(otpEmailMascara(otpPend.email))+'</b>'}</p>
+        <input class="t" id="otpCod" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="000000" style="text-align:center;font-size:22px;letter-spacing:6px" onkeydown="if(event.key==='Enter')otpConfirmar()">
+        <div class="empty-hint" style="color:var(--danger);min-height:16px;margin-top:8px">${esc(otpErro)}</div>
+        <button class="btn primary" id="otpBtn" style="width:100%;justify-content:center;padding:12px;margin-top:6px" onclick="otpConfirmar()" ${otpEnviando?'disabled':''}>Entrar</button>
+        <div style="display:flex;justify-content:space-between;margin-top:12px;font-size:13px">
+          <a href="#" onclick="event.preventDefault();otpVoltar()" style="color:var(--txt-dim)">← Voltar</a>
+          <a href="#" onclick="event.preventDefault();otpEnviar()" style="color:var(--brand)">Reenviar código</a>
+        </div>
+        <div class="empty-hint" style="margin-top:12px;text-align:center">Não achou? Olhe no spam. Depois de confirmar, este navegador fica liberado por ${OTP_DIAS} dias.</div>
+      </div>
+    </div>`;
+    setTimeout(()=>$('#otpCod')&&$('#otpCod').focus(),40);
     return;
   }
   app.innerHTML=`
@@ -4977,6 +5049,15 @@ function renderConfig(app){
     <div class="empty-hint" style="margin:-6px 0 12px">Marque de quais demandas cada pessoa é responsável.</div>
     <div id="cfgList"></div>
     <button class="btn ghost cfg-add" onclick="addCfgUser()">+ Adicionar usuário</button>
+    ${isAdmin()?`<div class="cfg-sec-h">🔐 Verificação em 2 etapas</div>
+    <div class="robo-card" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+      <label style="display:flex;gap:8px;align-items:center;cursor:pointer;flex:1;min-width:260px">
+        <input type="checkbox" ${state.doisFatores?'checked':''} onchange="setDoisFatores(this.checked)" style="width:18px;height:18px">
+        <span><b>Exigir código por e-mail</b><br><span class="empty-hint" style="margin:0">Depois da senha, cada pessoa recebe um código de 6 números no e-mail cadastrado. Confirmou: o navegador fica liberado por ${OTP_DIAS} dias.</span></span>
+      </label>
+      <button class="btn ghost" onclick="otpTestar()" title="Manda um código para o SEU e-mail e confere — teste antes de ligar para a equipe">🧪 Testar no meu e-mail</button>
+    </div>
+    <div class="empty-hint" style="margin:6px 0 14px">${window.floowOtp?'Teste primeiro no 🧪. Confira se todos os usuários acima têm o e-mail certo: o código vai para ele.':'⚠️ Falta subir o arquivo <b>src/storage.js</b> novo para o código por e-mail funcionar.'}</div>`:''}
 
     ${googleClientId()?`<div class="cfg-sec-h">🔗 Google Drive <span class="cfg-side">cria as pastas dos clientes automaticamente no seu Drive</span></div>
     <div class="cfg-card" id="gcalCfg"></div>
@@ -5758,6 +5839,27 @@ function enqConfigHTML(){
     </div>`;}
   return h;
 }
+/* ⬇️ planilha das respostas da enquete: cliente × últimas 4 semanas (abre no Excel / Google Sheets) */
+function enqExportar(){
+  const k0=weekKeyNow(),sems=[3,2,1,0].map(i=>addDiasISO(k0,-7*i));
+  const fmt=k=>k.split('-').reverse().slice(0,2).join('/');
+  const nome=id=>{const o=ENQ_OPC.find(x=>x.id===id);return o?o.label:'';};
+  const cel=v=>{const t=String(v==null?'':v);return /[";\n]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t;};
+  const linhas=[['Código','Cliente','Status','Conta de anúncio',...sems.map(k=>'Semana de '+fmt(k)+(k===k0?' (atual)':'')),'Como respondeu (semana atual)']];
+  enqClientes().forEach(c=>{
+    const man=!!(c.enquete&&c.enquete[k0]),rob=enqueteRobo(c,k0),env=enqueteEnviada(c,k0);
+    const como=man?'marcado à mão':(rob?'votou na enquete':(env?'enviada, sem resposta':(enqTemConta(c)?'não enviada':'sem conta de anúncio')));
+    linhas.push([c.code||'',c.name,c.status||'ativo',enqTemConta(c)?'sim':'não',...sems.map(k=>nome(enqueteSemana(c,k))||(enqueteEnviada(c,k)?'sem resposta':'—')),como]);
+  });
+  // resumo da semana atual no fim
+  linhas.push([]);linhas.push(['Resumo da semana de '+fmt(k0)]);
+  ENQ_OPC.forEach(o=>linhas.push([o.em+' '+o.label,enqClientes().filter(c=>enqueteSemana(c,k0)===o.id).length]));
+  linhas.push(['Sem resposta',enqClientes().filter(c=>!enqueteSemana(c,k0)&&enqueteEnviada(c,k0)).length]);
+  const csv='﻿'+linhas.map(l=>l.map(cel).join(';')).join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  a.download='enquete-vendas-'+k0+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
+  toast('⬇️ Planilha baixada: abra no Excel ou importe no Google Sheets');
+}
 function renderEnquete(){
   const s=$('#enqScrim');if(!s)return;
   const k=weekKeyNow(),kp=addDiasISO(k,-7);
@@ -5783,6 +5885,7 @@ function renderEnquete(){
       <div style="flex:1;min-width:180px"><div style="font-size:13px;margin-bottom:4px"><b>${feitos}</b> de ${cs.length} responderam${enviadas?` <span class="empty-hint" style="margin:0">· ${enviadas} enquetes enviadas</span>`:''}</div>
         <div class="enq-barra"><span style="width:${pct}%"></span></div></div>
       <label class="empty-hint" style="margin:0;display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" ${enqSoPend?'checked':''} onchange="setEnqSoPend(this.checked)"> mostrar só quem falta</label>
+      <button class="btn ghost opt-link" onclick="enqExportar()" title="Baixa uma planilha com as respostas de todos os clientes nas últimas 4 semanas">⬇️ Exportar</button>
     </div>
     <div class="enq-lista">${linhas}</div>
   </div>`;

@@ -561,6 +561,7 @@
   .ko-res-i{border:1px solid var(--line,#333);border-radius:10px;padding:8px 10px;font-size:12px;display:flex;flex-direction:column;gap:3px}
   .ko-res-i span{color:var(--txt-dim)}.ko-res-i b{font-size:13.5px}
   .enq-sel{min-width:225px}
+  .aviso-ok{background:rgba(54,211,153,.16)!important;border:1px solid #36d399!important;color:#36d399!important;font-weight:700}
   .enq-sel.on{border-color:var(--brand,#f5b400)}
   .enq-passo{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line,#333);border-radius:10px;margin-bottom:8px;font-size:13px;line-height:1.5}
   .enq-num{flex:none;width:24px;height:24px;border-radius:50%;background:var(--brand,#f5b400);color:#1c1500;font-weight:800;display:flex;align-items:center;justify-content:center}
@@ -2239,7 +2240,9 @@ function renderOptInner(){
           <option value="">— sem resposta —</option>${ENQ_OPC.map(o=>`<option value="${o.id}" ${cur===o.id?'selected':''}>${o.em} ${o.label}</option>`).join('')}</select>
           <div class="empty-hint" style="margin:2px 0 0;font-size:11px">${oa?'sem. passada: '+oa.em+' '+oa.label:'sem. passada: —'}</div>`;})()}</td>
       <td>${campCell}</td>
-      <td><div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap">${link}<button class="btn ghost opt-link" onclick="copyCampanhas('${c.id}')" title="Copiar aviso de 'campanhas ativas' pro grupo do cliente">🚀 Avisar</button></div></td>
+      <td><div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap">${link}${avisoFeito(c)
+        ?`<button class="btn opt-link aviso-ok" onclick="copyCampanhas('${c.id}')" title="Aviso desta semana já copiado${c.avisoPor?' por '+esc(c.avisoPor):''}${c.avisoEm?' em '+new Date(c.avisoEm).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}):''} — clique para copiar de novo. Na semana que vem volta ao normal.">✅ Avisado</button>`
+        :`<button class="btn ghost opt-link" onclick="copyCampanhas('${c.id}')" title="Copiar aviso de 'campanhas ativas' pro grupo do cliente">🚀 Avisar</button>`}</div></td>
     </tr>`;}).join('');
   wrap.innerHTML=`
     <div class="metrics" style="margin-bottom:14px">
@@ -5323,7 +5326,11 @@ function copyCampanhas(cid){
   const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();
   try{document.execCommand('copy');toast('Aviso copiado! Cole no grupo 🚀');}catch(e){toast('Copie manualmente');}
   document.body.removeChild(ta);
+  // ✅ marca que o aviso desta semana já foi copiado (fica verde; na semana seguinte volta ao normal sozinho)
+  if(c.avisoSemana!==weekKeyNow()){c.avisoSemana=weekKeyNow();c.avisoPor=currentUser?currentUser.name:'';c.avisoEm=Date.now();touch(c);saveData();}
+  if(typeof renderOptInner==='function'&&tab==='otim')renderOptInner();
 }
+function avisoFeito(c){return !!(c&&c.avisoSemana===weekKeyNow());}
 
 function refreshClientDatalist(){$('#clientList').innerHTML=state.clients.filter(c=>c.status!=='arquivado').sort((a,b)=>a.name.localeCompare(b.name,'pt')).map(c=>`<option value="${esc(c.name)}">`).join('');}
 

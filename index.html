@@ -4197,7 +4197,7 @@ function rmapRender(){
 /* ===================== 📝 KICK-OFF (nov/2026) =====================
    Tudo do kick-off dentro do FLOOW: roteiro da reunião, "Nossos combinados" (página 5 do PDF de boas-vindas)
    e briefing do negócio. As datas vêm sugeridas do Projeto (kick-off, ativação, alinhamento de 15 dias) e
-   o que você digita vale por cima. Gera o PDF "Seus primeiros 60 dias" já preenchido com o nome e os combinados.
+   o que você digita vale por cima. Gera o PDF "Seus primeiros 90 dias" já preenchido com o nome e os combinados.
    c.kickoff={campanha,venda1,pedido,atende,lig2,lig4,reuniao,gestor,tipo,verba,estoque,horario,produtos,publico,obs,salvo,por,em} */
 const KO_COMB=[
   {k:'campanha',em:'🚀',l:'Campanha no ar até',t:'date'},
@@ -4492,7 +4492,8 @@ function koRender(){
     <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
       ${podeAgenda()?`<button class="btn" onclick="koCriarLigacoes()" title="Cria (ou atualiza) as tarefas das ligações das semanas 2 e 4 na agenda do gestor">📞 Ligações na agenda</button>`:''}
       <button class="btn" onclick="koCopiar('${c.id}')" title="Mensagem com os combinados para fixar no grupo do projeto">📋 Copiar combinados p/ o grupo</button>
-      <button class="btn primary" onclick="koPdfApresentar()" title="Abre o PDF de apresentação do Projeto 90 dias (o mesmo da aba 🎯)">▶ Abrir o Projeto 90 dias</button>
+      <button class="btn" onclick="koPdfApresentar()" title="Abre o PDF de apresentação do Projeto 90 dias (o mesmo da aba 🎯)">▶ Abrir o Projeto 90 dias</button>
+      <button class="btn primary" onclick="koPDF('${c.id}')" title="Gera o PDF &quot;Seus primeiros 90 dias&quot; com o nome do cliente, as datas de cada fase e os combinados — para mandar no grupo">📄 Gerar PDF do cliente</button>
     </div>`;
 }
 function koCriarLigacoes(){
@@ -4533,22 +4534,22 @@ function koResumoHTML(c){
       <button class="btn${feito?'':' primary'}" onclick="koAbrir('${c.id}')">📝 ${feito?'Abrir kick-off':'Preencher kick-off'}</button>
       <button class="btn" onclick="koPdfApresentar()">▶ Projeto 90 dias</button></div></div>`;
 }
-/* 📄 "Seus primeiros 60 dias" com o nome e os combinados do cliente → abre numa aba e já chama "Salvar como PDF" */
+/* 📄 "Seus primeiros 90 dias" com o nome e os combinados do cliente → abre numa aba e já chama "Salvar como PDF" */
 function koPDF(cid){
   const c=clientById(cid);if(!c)return;
   const d=koDados(c),b=koBase(c),fx=(i,f)=>prjCurta(addDiasISO(b,i))+' a '+prjCurta(addDiasISO(b,f));
   const e=s=>esc(String(s||''));
-  const rod=n=>`<div class="rod"><span><b>Floow Digital</b> · Seus primeiros 60 dias</span><span>Dúvidas? Chame no grupo do projeto 💛</span></div><div class="pn">${n} / 5</div><div class="logo"><i>∞</i> FLOOW</div>`;
-  const fim=koEtapaData(c,['a60']); // fechamento do projeto (60 dias), se já estiver agendado
+  const rod=n=>`<div class="rod"><span><b>Floow Digital</b> · Seus primeiros 90 dias</span><span>Dúvidas? Chame no grupo do projeto 💛</span></div><div class="pn">${n} / 5</div><div class="logo"><i>∞</i> FLOOW</div>`;
+  // Projeto 90 dias (nov/2026): 6 fases do kick-off ao fechamento no dia 90
   const fases=[['DIAS 1 A 7','Preparação','Kick-off, captação, criativos, catálogo e link. <b>Campanha no ar em até 7 dias.</b>',fx(1,7),0],
     ['SEMANA 1','Calibragem','<b>Conversas chegando.</b> Ajustamos público e criativo. O pedido pode vir depois.',fx(8,14),1],
     ['SEMANA 2','Primeira venda','Meta de primeira venda vinda do anúncio. <b>Ligação do gestor</b> para alinhar.',fx(15,21),1],
-    ['SEMANAS 3 E 4','Ajuste','Volume mais estável. <b>Reunião de projeto</b>, alinhamento do mês e nova ligação do gestor.',fx(22,35),0],
-    ['SEMANAS 5 E 6','Ritmo','<b>Vendas toda semana.</b> Seguimos otimizando, com reunião de projeto a cada 15 dias.',fx(36,49),0],
-    ['SEMANAS 7 E 8','Fechamento','<b>Reunião de fechamento</b> do projeto. Decidimos juntos: <b>manter, ajustar ou escalar.</b>',fim?prjCurta(addDiasISO(b,50))+' a '+prjCurta(fim):fx(50,60),0]];
+    ['SEMANAS 3 E 4','Ajuste','Volume mais estável. <b>Reunião de projeto</b> e nova ligação do gestor.',fx(22,35),0],
+    ['MÊS 2','Ritmo','<b>Vendas toda semana.</b> Reunião de projeto a cada 15 dias e alinhamento do mês.',fx(36,60),0],
+    ['MÊS 3','Escala e fechamento','Crescer o que funciona. <b>Reunião de fechamento</b>: decidimos juntos <b>manter, ajustar ou escalar.</b>',fx(61,90),0]];
   const comb=[['🚀','CAMPANHA NO AR ATÉ',koDataLonga(d.campanha)],['🎯','META DE 1ª VENDA ATÉ',koDataLonga(d.venda1)],['📦','PEDIDO MÍNIMO E GRADE',d.pedido||''],
     ['💬','QUEM ATENDE E EM QUANTO TEMPO',d.atende||''],['📞','LIGAÇÕES NAS SEMANAS 2 E 4',koDataLonga(d.lig2)+' e '+koDataLonga(d.lig4)],['📅','REUNIÃO DE PROJETO (15 DIAS)','a cada 15 dias · 1ª em '+koDataLonga(d.reuniao)]];
-  const html=`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Seus primeiros 60 dias · ${e(c.name)}</title>
+  const html=`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Seus primeiros 90 dias · ${e(c.name)}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Poppins:wght@700;800&display=swap" rel="stylesheet">
 <style>
 @page{size:1456px 818px;margin:0}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -4590,7 +4591,7 @@ h2{font-size:42px;margin:0 0 10px}h2 u{text-decoration:none;background:linear-gr
 .comp .p{color:#FFC312;font-size:30px;font-weight:800;line-height:1.1;flex:none}
 </style></head><body>
 <div class="pg capa"><div class="anel"></div><div class="logo"><i>∞</i> FLOOW DIGITAL</div>
-  <div class="tag">BOAS-VINDAS</div><h1>Seus primeiros<br><b>60 dias</b> com a Floow.</h1>
+  <div class="tag">BOAS-VINDAS</div><h1>Seus primeiros<br><b>90 dias</b> com a Floow.</h1>
   <div class="s">O que esperar de cada fase, o que a gente faz e o que você faz.</div>
   <div class="cli">Cliente: <b>${e(c.name)}</b></div></div>
 <div class="pg">${rod(2)}<h2>A jornada, <u>fase por fase.</u></h2><div class="sub">Cada fase tem um objetivo diferente. Saber em qual delas você está evita a ansiedade.</div>

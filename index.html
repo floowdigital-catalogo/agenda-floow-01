@@ -3605,11 +3605,11 @@ const PRJ_MODELO=[
     combinar = a data é marcada com o cliente (captação) */
  {id:'ko',  fase:1,nd:true,quem:/eduardo/,t:'Reunião de kick-off',s:'Oferta, metas e agenda dos 60 dias',msg:'Data do kick-off',re:/kick/,tipo:'comp',cli:true,kick:true},
  {id:'foto',fase:1,nd:true,quem:/rayssa/,t:'Foto profissional do WhatsApp',s:'1 dia depois do kick-off',msg:'Previsão para produção da foto do WhatsApp',re:/foto/,tipo:'prev',cli:true,apos:'ko',du:1},
- {id:'cat', fase:1,nd:true,quem:/nathan/,t:'Implementação do catálogo',s:'2 dias depois do kick-off',msg:'Previsão para entrega do catálogo',re:/catalogo estrat|criacao.*catalogo|implementac.*catalogo/,tipo:'prev',cli:true,apos:'ko',du:2},
- {id:'link',fase:1,nd:true,quem:/nathan/,t:'Link estratégico de Instagram',s:'1 dia depois do catálogo',msg:'Previsão para entrega do link estratégico',re:/link estrat/,tipo:'prev',cli:true,apos:'cat',du:1},
+ {id:'cat', fase:1,nd:true,quem:/nathan/,t:'Criação de site estratégico',s:'2 dias depois do kick-off',msg:'Previsão para entrega do site estratégico',re:/site estrat|catalogo estrat|criacao.*catalogo|implementac.*catalogo/,tipo:'prev',cli:true,apos:'ko',du:2},
+ {id:'link',fase:1,nd:true,quem:/nathan/,t:'Link estratégico de Instagram',s:'1 dia depois do site estratégico',msg:'Previsão para entrega do link estratégico',re:/link estrat/,tipo:'prev',cli:true,apos:'cat',du:1},
  /* MODELO do Eduardo (16/11/2026, v:4) — REGRA: o comercial fica pronto ANTES das campanhas subirem.
     Uma implementação só: nunca no dia da ativação nem depois (antesDe). Substitui a impv, que era depois da ativação. */
- {id:'impp',v:4,fase:1,t:'Implementação comercial',s:'1 dia útil depois do catálogo (ou 2, se a agenda estiver cheia) — SEMPRE antes do planejamento estratégico de anúncios (ativação das campanhas)',msg:'Implementação comercial',re:/implementac.*comercial/,tipo:'comp',cli:true,apos:'cat',du:1,alt:2,antesDe:'pav',quem:/lohany/,dem:{id:'implcomercial',em:'🛠️',online:true}},
+ {id:'impp',v:4,fase:1,t:'Implementação comercial',s:'1 dia útil depois do site estratégico (ou 2, se a agenda estiver cheia) — SEMPRE antes do planejamento estratégico de anúncios (ativação das campanhas)',msg:'Implementação comercial',re:/implementac.*comercial/,tipo:'comp',cli:true,apos:'cat',du:1,alt:2,antesDe:'pav',quem:/lohany/,dem:{id:'implcomercial',em:'🛠️',online:true}},
  {id:'pa',  fase:1,nd:true,t:'Planejamento estratégico de anúncios',s:'4 dias depois do kick-off (ou 5, se a agenda estiver cheia)',msg:'Previsão para ativação das campanhas de tráfego',re:/planejamento estrat.*anuncio/,tipo:'prev',cli:true,apos:'ko',du:4,alt:5,v:[1,2]},
  {id:'cap', fase:1,nd:true,quem:/clara/,t:'Captação de criativos',s:'Data e hora combinadas com o cliente',msg:'Captação dos novos criativos',nota:'Lembrar de levar os produtos pedidos: os 3 mais vendidos.',re:/captac/,tipo:'comp',cli:true,apos:'ko',du:2,combinar:true},
  {id:'edi', fase:1,nd:true,quem:/yuri/,t:'Edição de criativos',s:'2 dias depois da captação',msg:'Previsão para entrega dos criativos prontos',re:/edicao/,tipo:'prev',cli:true,apos:'cap',du:2},
@@ -3629,12 +3629,14 @@ const PRJ_MODELO=[
  {id:'chq', v:[2,3,4],fase:2,t:'Checagem do projeto',s:'14 dias depois do kick-off, véspera do alinhamento: checar todo o projeto (interna)',re:/checagem|checar/,tipo:'prev',cli:false,corridos:14,recua:true,quem:/eduardo/,dem:{id:'checagemprojeto',em:'🔎',online:false}},
  {id:'a15c',v:[2,3,4],fase:2,t:'Alinhamento comercial de 15 dias',s:'15 dias depois do kick-off: o que foi feito, resultados e projeções',msg:'Alinhamento comercial de 15 dias',re:/alinhamento comercial/,tipo:'comp',cli:true,corridos:15,quem:/lohany/,dem:{id:'alinhcomercial',em:'🤝',online:true}},
  {id:'a30', v:[2,3,4],fase:3,t:'Alinhamento estratégico mensal',s:'30 dias depois do kick-off',msg:'Alinhamento estratégico mensal',re:/alinhamento estrat|alinhamento mensal/,tipo:'comp',cli:true,corridos:30,quem:/eduardo/,dem:{id:'alinhmensal',em:'🧭',online:true}},
+ {id:'a45', v:4,fase:3,t:'Alinhamento estratégico de 45 dias',s:'45 dias depois do kick-off',msg:'Alinhamento estratégico de 45 dias',re:/alinhamento estrat|alinhamento mensal/,tipo:'comp',cli:true,corridos:45,quem:/eduardo/,dem:{id:'alinhmensal',em:'🧭',online:true}},
+ {id:'a6m', v:4,fase:3,t:'Reunião mensal de 60 dias',s:'60 dias depois do kick-off, junto com o fechamento do projeto',msg:'Reunião mensal de 60 dias',re:/alinhamento estrat|alinhamento mensal/,tipo:'comp',cli:true,corridos:60,quem:/eduardo/,dem:{id:'alinhmensal',em:'🧭',online:true}},
  {id:'a60', v:[2,3,4],fase:3,t:'Fechamento do projeto',s:'60 dias depois do kick-off',msg:'Fechamento do projeto',re:/fechamento.*projeto/,tipo:'comp',cli:true,corridos:60,quem:/eduardo/,dem:{id:'fechamentoprojeto',em:'🏁',online:true}},
 ];
 const PRJ_BY={};PRJ_MODELO.forEach(m=>PRJ_BY[m.id]=m);
 const PRJ_FASES={1:'Mês 1 · Implementação',2:'Acompanhamento · 15 dias',3:'Acompanhamento · mensal e fechamento',4:'Tarefas internas da equipe'};
 /* ordem de CÁLCULO (cada etapa depois daquela de que depende) */
-const PRJ_CALC=['ko','foto','cat','link','impp','pa','imp','cap','cvs','rot','edi','pav','chf','impv','chk','a15','chq','a15c','a30','a60'];
+const PRJ_CALC=['ko','foto','cat','link','impp','pa','imp','cap','cvs','rot','edi','pav','chf','impv','chk','a15','chq','a15c','a30','a45','a6m','a60'];
 /* ⏰ expediente para encaixar as tarefas: 08:30–12:00 e 13:00–17:00, seg a sex */
 const PRJ_TURNOS=[[510,720],[780,1020]];
 /* ⏱ quanto tempo cada etapa leva: o que você definir no Projeto vale para todos os projetos; senão, o tempo médio da demanda */
@@ -4097,10 +4099,10 @@ function prjJanela(j){const c=clientById(prjCid);if(!c)return;c.projeto.janela=j
 
 /* ---------- 🗺️ Roadmap: mapa visual do Projeto 60 dias (só lê — datas e "feito" vêm do projeto/agenda) ---------- */
 const RMAP_AREAS=[{k:'est',n:'Estratégia',c:'#b57bee'},{k:'pre',n:'Presença',c:'#4dd0e1'},{k:'ven',n:'Vendas',c:'#36d399'},{k:'cri',n:'Criativos',c:'#ff7a59'},{k:'anu',n:'Anúncios',c:'#5b8def'}];
-const RMAP_ETAPA={ko:['est','Kick-off','Kick-off'],foto:['pre','Foto WhatsApp'],cat:['ven','Catálogo'],link:['pre','Link estratégico'],pa:['anu','Ativação','Campanhas no ar'],
+const RMAP_ETAPA={ko:['est','Kick-off','Kick-off'],foto:['pre','Foto WhatsApp'],cat:['ven','Site estratégico'],link:['pre','Link estratégico'],pa:['anu','Ativação','Campanhas no ar'],
   cap:['cri','Captação','Captação'],edi:['cri','Criativos prontos','Criativos novos'],rot:['cri','Roteiros'],chk:['anu','Checagem final'],a15:['est','Alinhamento 15 dias','Alinhamento 15 dias'],
   pav:['anu','Ativação','Campanhas no ar'],chf:['anu','Checagem final'],cvs:['cri','Confirmar produtos'],impv:['ven','Implementação comercial','Implementação comercial'],impp:['ven','Implementação comercial','Implementação comercial'],
-  imp:['ven','Implementação comercial','Implementação comercial'],chq:['est','Checagem'],a15c:['est','Alinhamento 15 dias','Alinhamento 15 dias'],a30:['est','Alinhamento mensal','Alinhamento mensal'],a60:['est','Fechamento','Fechamento']}; // [área, nome curto, marco]
+  imp:['ven','Implementação comercial','Implementação comercial'],chq:['est','Checagem'],a15c:['est','Alinhamento 15 dias','Alinhamento 15 dias'],a30:['est','Alinhamento mensal','Alinhamento mensal'],a45:['est','Alinhamento 45 dias','Alinhamento 45 dias'],a6m:['est','Reunião mensal 60 dias','Reunião mensal 60 dias'],a60:['est','Fechamento','Fechamento']}; // [área, nome curto, marco]
 let rmapCid=null,rmapSel=null;
 /* 📝 anotações do cliente no Roadmap: c.notas=[{id,tipo,texto,quem,em}] — histórico, a mais nova em cima */
 const RMAP_NOTA_TIPOS=[{k:'otim',n:'🔧 Otimização feita'},{k:'ideia',n:'💡 O que pode fazer'},{k:'info',n:'📌 Informação importante'}];
@@ -4327,9 +4329,9 @@ const KO_EXPECT=[
 const KO_AGEND=[
   [['ko'],'Data do kick-off',''],
   [['foto'],'Previsão para produção da foto do WhatsApp','1 dia depois do kick-off'],
-  [['cat'],'Previsão para entrega do catálogo','2 dias depois do kick-off'],
-  [['link'],'Previsão para entrega do link estratégico','1 dia depois do catálogo'],
-  [['impp','imp','impv'],'Implementação comercial','1 dia depois do catálogo, sempre antes de ativar as campanhas'],
+  [['cat'],'Previsão para entrega do site estratégico','2 dias depois do kick-off'],
+  [['link'],'Previsão para entrega do link estratégico','1 dia depois do site estratégico'],
+  [['impp','imp','impv'],'Implementação comercial','1 dia depois do site estratégico, sempre antes de ativar as campanhas'],
   [['pa','pav'],'Previsão para ativação das campanhas de tráfego','no mesmo dia que entrega os criativos'],
   [['cap'],'Captação dos novos criativos','marca com o cliente',true],
   [['edi'],'Previsão para entrega dos criativos prontos','2 dias depois da captação'],
@@ -4564,7 +4566,7 @@ function koPDF(cid){
   const e=s=>esc(String(s||''));
   const rod=n=>`<div class="rod"><span><b>Floow Digital</b> · Seus primeiros 90 dias</span><span>Dúvidas? Chame no grupo do projeto 💛</span></div><div class="pn">${n} / 5</div><div class="logo"><i>∞</i> FLOOW</div>`;
   // Projeto 90 dias (nov/2026): 6 fases do kick-off ao fechamento no dia 90
-  const fases=[['DIAS 1 A 7','Preparação','Kick-off, captação, criativos, catálogo e link. <b>Campanha no ar em até 7 dias.</b>',fx(1,7),0],
+  const fases=[['DIAS 1 A 7','Preparação','Kick-off, captação, criativos, site estratégico e link. <b>Campanha no ar em até 7 dias.</b>',fx(1,7),0],
     ['SEMANA 1','Calibragem','<b>Conversas chegando.</b> Ajustamos público e criativo. O pedido pode vir depois.',fx(8,14),1],
     ['SEMANA 2','Primeira venda','Meta de primeira venda vinda do anúncio. <b>Ligação do gestor</b> para alinhar.',fx(15,21),1],
     ['SEMANAS 3 E 4','Ajuste','Volume mais estável. <b>Reunião de projeto</b> e nova ligação do gestor.',fx(22,35),0],

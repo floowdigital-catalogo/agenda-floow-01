@@ -3617,21 +3617,24 @@ const PRJ_MODELO=[
  {id:'imp', v:2,fase:1,t:'Implementação comercial',s:'1 dia útil depois das campanhas ligadas: implementar o playbook comercial na loja',msg:'Implementação comercial',re:/implementac.*comercial/,tipo:'comp',cli:true,apos:'pa',du:1,quem:/lohany/,dem:{id:'implcomercial',em:'🛠️',online:true}},
  /* MODELO do Eduardo (06/11/2026, v:3) — REGRA: a campanha só sobe com os criativos prontos da FLOOW (a metodologia é essa).
     Subir antes é exceção: o cliente pediu e foi avisado (fica registrado em e.excecao). nota = linha extra na mensagem do grupo */
- {id:'cvs', v:3,fase:1,t:'Confirmar produtos da captação',s:'Véspera da captação: confirmar com o cliente que ele vai levar os 3 produtos mais vendidos',re:/confirmar produtos/,tipo:'prev',cli:false,antes:'cap',du:1,quem:/lohany/,dem:{id:'confirmaprodutos',em:'📦',online:false}},
- {id:'pav', v:3,fase:1,nd:true,quem:/luan/,t:'Planejamento estratégico de anúncios',s:'Mesmo dia da entrega dos criativos prontos: a campanha só sobe com os criativos da FLOOW',msg:'Previsão para ativação das campanhas de tráfego',re:/planejamento estrat.*anuncio/,tipo:'prev',cli:true,apos:'edi',du:0},
- {id:'chf', v:3,fase:1,quem:/eduardo/,t:'Checagem final',s:'1 dia útil depois da ativação: anúncios aprovados, entregando e conversas chegando (interna)',re:/otimizac.*campanha/,tipo:'prev',cli:false,apos:'pav',du:1},
+ {id:'cvs', v:[3,4],fase:1,t:'Confirmar produtos da captação',s:'Véspera da captação: confirmar com o cliente que ele vai levar os 3 produtos mais vendidos',re:/confirmar produtos/,tipo:'prev',cli:false,antes:'cap',du:1,quem:/lohany/,dem:{id:'confirmaprodutos',em:'📦',online:false}},
+ {id:'pav', v:[3,4],fase:1,nd:true,quem:/luan/,t:'Planejamento estratégico de anúncios',s:'Mesmo dia da entrega dos criativos prontos: a campanha só sobe com os criativos da FLOOW',msg:'Previsão para ativação das campanhas de tráfego',re:/planejamento estrat.*anuncio/,tipo:'prev',cli:true,apos:'edi',du:0},
+ {id:'chf', v:[3,4],fase:1,quem:/eduardo/,t:'Checagem final',s:'1 dia útil depois da ativação: anúncios aprovados, entregando e conversas chegando (interna)',re:/otimizac.*campanha/,tipo:'prev',cli:false,apos:'pav',du:1},
  {id:'impv',v:3,fase:1,t:'Implementação comercial',s:'2 dias úteis depois da ativação: implementar o playbook comercial com as primeiras conversas reais',msg:'Implementação comercial',re:/implementac.*comercial/,tipo:'comp',cli:true,apos:'pav',du:2,quem:/lohany/,dem:{id:'implcomercial',em:'🛠️',online:true}},
+ /* MODELO do Eduardo (16/11/2026, v:4) — REGRA: o comercial fica pronto ANTES das campanhas subirem.
+    Uma implementação só: nunca no dia da ativação nem depois (antesDe). Substitui a impv, que era depois da ativação. */
+ {id:'impp',v:4,fase:1,t:'Implementação comercial',s:'1 dia útil depois do catálogo (ou 2, se a agenda estiver cheia) — SEMPRE antes do planejamento estratégico de anúncios (ativação das campanhas)',msg:'Implementação comercial',re:/implementac.*comercial/,tipo:'comp',cli:true,apos:'cat',du:1,alt:2,antesDe:'pav',quem:/lohany/,dem:{id:'implcomercial',em:'🛠️',online:true}},
  {id:'chk', v:1,fase:1,t:'Checagem final',s:'Mesmo dia da entrega dos novos criativos',msg:'Checagem final',re:/otimizac.*campanha/,tipo:'prev',cli:true,apos:'edi',du:0},
  {id:'a15', v:1,fase:2,t:'Alinhamento comercial de 15 dias',s:'Mostrar o que foi feito, como estão os resultados e as projeções',re:/alinhamento estrat|alinhamento mensal/,tipo:'comp',cli:true,ancora:10},
- {id:'chq', v:[2,3],fase:2,t:'Checagem do projeto',s:'14 dias depois do kick-off, véspera do alinhamento: checar todo o projeto (interna)',re:/checagem|checar/,tipo:'prev',cli:false,corridos:14,recua:true,quem:/eduardo/,dem:{id:'checagemprojeto',em:'🔎',online:false}},
- {id:'a15c',v:[2,3],fase:2,t:'Alinhamento comercial de 15 dias',s:'15 dias depois do kick-off: o que foi feito, resultados e projeções',msg:'Alinhamento comercial de 15 dias',re:/alinhamento comercial/,tipo:'comp',cli:true,corridos:15,quem:/lohany/,dem:{id:'alinhcomercial',em:'🤝',online:true}},
- {id:'a30', v:[2,3],fase:3,t:'Alinhamento estratégico mensal',s:'30 dias depois do kick-off',msg:'Alinhamento estratégico mensal',re:/alinhamento estrat|alinhamento mensal/,tipo:'comp',cli:true,corridos:30,quem:/eduardo/,dem:{id:'alinhmensal',em:'🧭',online:true}},
- {id:'a60', v:[2,3],fase:3,t:'Fechamento do projeto',s:'60 dias depois do kick-off',msg:'Fechamento do projeto',re:/fechamento.*projeto/,tipo:'comp',cli:true,corridos:60,quem:/eduardo/,dem:{id:'fechamentoprojeto',em:'🏁',online:true}},
+ {id:'chq', v:[2,3,4],fase:2,t:'Checagem do projeto',s:'14 dias depois do kick-off, véspera do alinhamento: checar todo o projeto (interna)',re:/checagem|checar/,tipo:'prev',cli:false,corridos:14,recua:true,quem:/eduardo/,dem:{id:'checagemprojeto',em:'🔎',online:false}},
+ {id:'a15c',v:[2,3,4],fase:2,t:'Alinhamento comercial de 15 dias',s:'15 dias depois do kick-off: o que foi feito, resultados e projeções',msg:'Alinhamento comercial de 15 dias',re:/alinhamento comercial/,tipo:'comp',cli:true,corridos:15,quem:/lohany/,dem:{id:'alinhcomercial',em:'🤝',online:true}},
+ {id:'a30', v:[2,3,4],fase:3,t:'Alinhamento estratégico mensal',s:'30 dias depois do kick-off',msg:'Alinhamento estratégico mensal',re:/alinhamento estrat|alinhamento mensal/,tipo:'comp',cli:true,corridos:30,quem:/eduardo/,dem:{id:'alinhmensal',em:'🧭',online:true}},
+ {id:'a60', v:[2,3,4],fase:3,t:'Fechamento do projeto',s:'60 dias depois do kick-off',msg:'Fechamento do projeto',re:/fechamento.*projeto/,tipo:'comp',cli:true,corridos:60,quem:/eduardo/,dem:{id:'fechamentoprojeto',em:'🏁',online:true}},
 ];
 const PRJ_BY={};PRJ_MODELO.forEach(m=>PRJ_BY[m.id]=m);
 const PRJ_FASES={1:'Mês 1 · Implementação',2:'Acompanhamento · 15 dias',3:'Acompanhamento · mensal e fechamento',4:'Tarefas internas da equipe'};
 /* ordem de CÁLCULO (cada etapa depois daquela de que depende) */
-const PRJ_CALC=['ko','foto','cat','link','pa','imp','cap','cvs','rot','edi','pav','chf','impv','chk','a15','chq','a15c','a30','a60'];
+const PRJ_CALC=['ko','foto','cat','link','impp','pa','imp','cap','cvs','rot','edi','pav','chf','impv','chk','a15','chq','a15c','a30','a60'];
 /* ⏰ expediente para encaixar as tarefas: 08:30–12:00 e 13:00–17:00, seg a sex */
 const PRJ_TURNOS=[[510,720],[780,1020]];
 /* ⏱ quanto tempo cada etapa leva: o que você definir no Projeto vale para todos os projetos; senão, o tempo médio da demanda */
@@ -3787,7 +3790,7 @@ function prjMudaData(c,m,v){const e=prjEtapa(c,m);
 /* etapas que valem neste cliente (o ✕ tira uma etapa do projeto dele) */
 const prjRemovida=(c,m)=>!m.kick&&!!prjEtapa(c,m).removida;
 /* projeto já finalizado antes do modelo novo continua com as etapas antigas; rascunho e projeto novo usam as novas */
-const prjVersao=c=>{const p=c&&c.projeto;if(!p)return 1;if(!p.finalizado||p.modelo>=3)return 3;return p.modelo===2?2:1;};
+const prjVersao=c=>{const p=c&&c.projeto;if(!p)return 1;if(!p.finalizado||p.modelo>=4)return 4;if(p.modelo===3)return 3;return p.modelo===2?2:1;};
 const prjDoModelo=(c,m)=>!m.v||[].concat(m.v).includes(prjVersao(c));
 /* avisos da regra "só sobe com criativos prontos", mostrados na etapa */
 function prjTagsRegra(c,m,s){
@@ -3801,6 +3804,8 @@ function prjTagsRegra(c,m,s){
     if(ex)return tag('⚠ exceção: cliente pediu para subir antes e foi avisado','Registrado por '+(ex.quem||'')+' em '+new Date(ex.em).toLocaleDateString('pt-BR'));
     if(ed&&!ed.feito&&!s.feito)return tag('⏳ só sobe com os criativos prontos','A edição de criativos ainda não foi concluída');
   }
+  if(m.antesDe&&s.data){const lim=dia(m.antesDe);if(lim&&lim.data&&s.data>=lim.data)return tag('⚠ fica no dia da ativação ou depois','Regra da FLOOW: o comercial fica pronto ANTES das campanhas subirem. Mude esta data para antes de '+prjCurta(lim.data)+'.');
+    if(lim&&lim.data)return `<span class="prj-tag" title="Regra da FLOOW">🔒 antes da ativação (${prjCurta(lim.data)})</span>`;}
   if(m.id==='impv'&&s.data){const al=dia('a15c');if(al&&al.data&&s.data>=al.data)return tag('⚠ fica junto ou depois do alinhamento de 15 dias','A captação atrasou: remarque a implementação ou o alinhamento');}
   return '';
 }
@@ -3908,6 +3913,19 @@ function prjRecalc(c){
     if(!e.horaManual)e.hora=hora||'';
     prjReservar(reservas,resp,e.data,e.hora,dur);
   });
+  // 🔒 etapas que têm que ficar ANTES de outra (preparo do comercial antes da ativação): se caiu no dia ou depois, volta
+  PRJ_MODELO.forEach(m=>{
+    if(!m.antesDe||!prjDoModelo(c,m)||prjRemovida(c,m))return;
+    const lim=dataDe(m.antesDe),e=prjEtapa(c,m),s=prjGet(c,m);
+    if(!lim||!s.data||s.data<lim||s.feito||s.apagada||e.manual||s.ev&&!p.finalizado)return;
+    const ate=prjMenosUteis(lim,1);
+    if(p.finalizado){prjMudaData(c,m,ate<ko?ko:ate);e.moveu=true;andou.push(prjTitulo(m));return;}
+    const resp=prjResp(m,c);let dia=null,hora='';
+    for(let d=ate;d>ko;d=prjMenosUteis(d,1)){const h=e.horaManual?e.hora:prjSlot(c,m,d,reservas);if(h){dia=d;hora=h;break;}}
+    e.data=dia||(ate>ko?ate:prjSomaUteis(ko,1));if(!e.horaManual)e.hora=hora;
+    e.apertado=true;if(!dia)e.aviso={dia:e.data,resp,dur:prjDur(m),alt:null,movidoPara:null,horaMovida:''};else e.aviso=null;
+    prjReservar(reservas,resp,e.data,e.hora,prjDur(m));
+  });
   return andou;
 }
 /* cria a tarefa de uma etapa na agenda (usado ao finalizar, ao recriar e ao voltar uma etapa removida) */
@@ -4005,6 +4023,10 @@ function prjCampo(etapa,campo,v){
     if(antes&&!e.excecao&&!prjConfirmaExcecao(c,e)){prjRender();return;}
     if(campo==='data'&&!antes)e.excecao=null;
   }
+  if(m.antesDe&&campo==='data'&&v){ // 🔒 preparo do comercial: sempre antes da ativação
+    const lm=PRJ_BY[m.antesDe],lim=lm&&!prjRemovida(c,lm)?prjGet(c,lm).data:null;
+    if(lim&&v>=lim&&!confirm('Regra da FLOOW: "'+prjTitulo(m)+'" tem que ficar ANTES da ativação das campanhas ('+prjCurta(lim)+').\n\nOK = marcar mesmo assim (fica o aviso ⚠) · Cancelar = escolher outra data')){prjRender();return;}
+  }
   if(campo==='data'){if(!v)return;prjMudaData(c,m,v);e.manual=true;if(m.kick&&!p.finalizado)p.kickoff=v;if(m.kick&&ev)p.kickoff=v;}
   else if(campo==='hora'){if(ev){ev.time=v;ev.end=v?prjHHMM(Math.min(toMin(v)+prjDur(m),23*60+59)):'';touch(ev);}else if(m.kick)p.kickHora=v;else{e.hora=v;e.horaManual=!!v;}}
   else if(campo==='loc'){if(ev){ev.loc=v;touch(ev);}else e.loc=v;}
@@ -4017,7 +4039,7 @@ function prjCampo(etapa,campo,v){
 function prjFinalizar(){
   if(semPermissao())return; // gera as tarefas na agenda
   const c=clientById(prjCid);if(!c)return;const p=c.projeto;
-  if(!p.finalizado)p.modelo=3;
+  if(!p.finalizado)p.modelo=4;
   prjRecalc(c);
   let n=0;const por={};
   prjAtivas(c).forEach(m=>{
@@ -4077,7 +4099,7 @@ function prjJanela(j){const c=clientById(prjCid);if(!c)return;c.projeto.janela=j
 const RMAP_AREAS=[{k:'est',n:'Estratégia',c:'#b57bee'},{k:'pre',n:'Presença',c:'#4dd0e1'},{k:'ven',n:'Vendas',c:'#36d399'},{k:'cri',n:'Criativos',c:'#ff7a59'},{k:'anu',n:'Anúncios',c:'#5b8def'}];
 const RMAP_ETAPA={ko:['est','Kick-off','Kick-off'],foto:['pre','Foto WhatsApp'],cat:['ven','Catálogo'],link:['pre','Link estratégico'],pa:['anu','Ativação','Campanhas no ar'],
   cap:['cri','Captação','Captação'],edi:['cri','Criativos prontos','Criativos novos'],rot:['cri','Roteiros'],chk:['anu','Checagem final'],a15:['est','Alinhamento 15 dias','Alinhamento 15 dias'],
-  pav:['anu','Ativação','Campanhas no ar'],chf:['anu','Checagem final'],cvs:['cri','Confirmar produtos'],impv:['ven','Implementação comercial','Implementação comercial'],
+  pav:['anu','Ativação','Campanhas no ar'],chf:['anu','Checagem final'],cvs:['cri','Confirmar produtos'],impv:['ven','Implementação comercial','Implementação comercial'],impp:['ven','Implementação comercial','Implementação comercial'],
   imp:['ven','Implementação comercial','Implementação comercial'],chq:['est','Checagem'],a15c:['est','Alinhamento 15 dias','Alinhamento 15 dias'],a30:['est','Alinhamento mensal','Alinhamento mensal'],a60:['est','Fechamento','Fechamento']}; // [área, nome curto, marco]
 let rmapCid=null,rmapSel=null;
 /* 📝 anotações do cliente no Roadmap: c.notas=[{id,tipo,texto,quem,em}] — histórico, a mais nova em cima */
@@ -4307,6 +4329,7 @@ const KO_AGEND=[
   [['foto'],'Previsão para produção da foto do WhatsApp','1 dia depois do kick-off'],
   [['cat'],'Previsão para entrega do catálogo','2 dias depois do kick-off'],
   [['link'],'Previsão para entrega do link estratégico','1 dia depois do catálogo'],
+  [['impp','imp','impv'],'Implementação comercial','1 dia depois do catálogo, sempre antes de ativar as campanhas'],
   [['pa','pav'],'Previsão para ativação das campanhas de tráfego','no mesmo dia que entrega os criativos'],
   [['cap'],'Captação dos novos criativos','marca com o cliente',true],
   [['edi'],'Previsão para entrega dos criativos prontos','2 dias depois da captação'],

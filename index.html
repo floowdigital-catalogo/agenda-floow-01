@@ -4518,6 +4518,7 @@ function koRender(){
       ${podeAgenda()?`<button class="btn" onclick="koCriarLigacoes()" title="Cria (ou atualiza) as tarefas das ligações das semanas 2 e 4 na agenda do gestor">📞 Ligações na agenda</button>`:''}
       <button class="btn" onclick="koCopiar('${c.id}')" title="Mensagem com os combinados para fixar no grupo do projeto">📋 Copiar combinados p/ o grupo</button>
       <button class="btn" onclick="koPdfApresentar()" title="Abre o PDF de apresentação do Projeto 90 dias (o mesmo da aba 🎯)">▶ Abrir o Projeto 90 dias</button>
+      <button class="btn" onclick="koPDFBriefing('${c.id}')" title="PDF com tudo o que foi respondido no kick-off (empresa, produto e oferta, criativos, comercial, expectativa, combinados e agendamentos)">🗂️ PDF do kick-off</button>
       <button class="btn primary" onclick="koPDF('${c.id}')" title="Gera o PDF &quot;Seus primeiros 90 dias&quot; com o nome do cliente, as datas de cada fase e os combinados — para mandar no grupo">📄 Gerar PDF do cliente</button>
     </div>`;
 }
@@ -4642,6 +4643,58 @@ h2{font-size:42px;margin:0 0 10px}h2 u{text-decoration:none;background:linear-gr
   if(!win){toast('⚠️ O navegador bloqueou a janela. Permita pop-ups para o FLOOW e tente de novo.');return;}
   win.document.open();win.document.write(html);win.document.close();
   toast('📄 Na janela que abriu: Destino → "Salvar como PDF" → Salvar');
+}
+/* 🗂️ PDF do KICK-OFF (interno): tudo o que foi respondido nas abas do kick-off, na ordem do documento → "Salvar como PDF" */
+function koPDFBriefing(cid){
+  const c=clientById(cid);if(!c)return;
+  const d=koDados(c),k=c.kickoff||{},b=koBase(c),e=s=>esc(String(s==null?'':s));
+  const tem=v=>v!=null&&String(v).trim()!=='';
+  const valor=(f,v)=>f.t==='check'?(v?'✓ recebida':''):f.t==='date'?(v?koDataLonga(v):''):v;
+  const pr=d.pro_carro?{'Produto 1':d.p1_nome,'Produto 2':d.p2_nome,'Produto 3':d.p3_nome}[d.pro_carro]:'';
+  let total=0,feitos=0;
+  const secoes=KO_ABAS.filter(ab=>ab.id!=='resp').map(ab=>{ // "Responsáveis" saiu da tela, não entra no PDF
+    const gs=ab.grupos.map(g=>{
+      const itens=g.campos.map(f=>{total++;const v=valor(f,d[f.k]);if(!tem(v))return '';feitos++;
+        return `<div class="it${f.t==='area'?' lg':''}"><div class="l">${e(f.l)}</div><div class="v">${e(v).replace(/\n/g,'<br>')}${f.k==='pro_carro'&&pr?' · '+e(pr):''}</div></div>`;}).join('');
+      return itens?`<div class="gr"><h3>${e(g.t)}</h3><div class="its">${itens}</div></div>`:'';}).join('');
+    return gs?`<section><h2>${ab.em} ${e(ab.t)}</h2>${gs}</section>`:'';}).join('');
+  const exp=KO_EXPECT.map(([key,t])=>`<div class="ck${d[key]?' on':''}">${d[key]?'✓':'○'} ${e(t)}</div>`).join('');
+  const ag=c.projeto?KO_AGEND.map(([ids,tit])=>{const m=koAgEtapa(c,ids);if(!m)return '';const s=prjGet(c,m);
+    return `<tr><td>${e(tit)}</td><td>${s.data?koDataLonga(s.data):'—'}</td><td>${e(s.hora||'')}</td><td>${e(s.resp?respName(s.resp):'')}</td></tr>`;}).join(''):'';
+  const comb=[['🚀 Campanha no ar até',koDataLonga(d.campanha)],['🎯 Meta de 1ª venda até',koDataLonga(d.venda1)],['📦 Pedido mínimo e grade',d.pedido],['💬 Quem atende',d.atende],
+    ['📞 Ligações do gestor',koDataLonga(d.lig2)+' e '+koDataLonga(d.lig4)],['📅 1ª reunião de projeto',koDataLonga(d.reuniao)]]
+    .map(([l,v])=>`<div class="it"><div class="l">${l}</div><div class="v">${e(v||'—')}</div></div>`).join('');
+  const html=`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Kick-off · ${e(c.name)}</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Poppins:wght@700;800&display=swap" rel="stylesheet">
+<style>
+@page{size:A4;margin:14mm 13mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{margin:0;font:13px/1.45 Inter,Arial,sans-serif;color:#151515;background:#fff}
+.wrap{max-width:820px;margin:0 auto;padding:24px}
+header{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #FFC312;padding-bottom:12px;margin-bottom:18px;gap:16px}
+.logo{font:800 14px Poppins,Arial;letter-spacing:3px;display:flex;align-items:center;gap:8px}.logo i{font-style:normal;width:24px;height:24px;border-radius:50%;background:#FFC312;display:inline-flex;align-items:center;justify-content:center}
+h1{font:800 26px Poppins,Arial;margin:8px 0 2px}.meta{color:#666;font-size:12px}
+.prog{text-align:right;font-size:12px;color:#666}.prog b{display:block;font:800 22px Poppins;color:#151515}
+section{margin-top:18px;break-inside:auto}h2{font:800 17px Poppins,Arial;margin:0 0 8px;padding:6px 10px;background:#111;color:#fff;border-radius:6px}
+.gr{margin:0 0 10px;break-inside:avoid}h3{font:700 12px Inter;letter-spacing:1px;text-transform:uppercase;color:#8a6d00;margin:10px 0 6px}
+.its{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}.it{border-bottom:1px solid #eee;padding:4px 0}.it.lg{grid-column:1/-1}
+.l{font-size:11px;color:#666}.v{font-weight:600}
+.ck{padding:4px 0;color:#999}.ck.on{color:#151515;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:12.5px}td{border-bottom:1px solid #eee;padding:5px 6px}td:first-child{font-weight:600}
+.vazio{color:#999;font-style:italic}
+@media print{.wrap{padding:0}}
+</style></head><body><div class="wrap">
+<header><div><div class="logo"><i>∞</i> FLOOW DIGITAL</div><h1>Kick-off · ${c.code?'#'+e(c.code)+' ':''}${e(c.name)}</h1>
+  <div class="meta">Reunião em ${koDataLonga(b)}${k.por?' · preenchido por '+e(k.por):''} · gerado em ${new Date().toLocaleDateString('pt-BR')}</div></div>
+  <div class="prog"><b>${feitos}/${total}</b>perguntas respondidas</div></header>
+${secoes||'<p class="vazio">Nenhuma pergunta do kick-off foi respondida ainda.</p>'}
+<section><h2>🎯 Alinhamento de expectativa</h2>${exp}</section>
+<section><h2>🤝 Nossos combinados</h2><div class="its">${comb}</div></section>
+${ag?`<section><h2>📅 Agendamentos</h2><table>${ag}</table></section>`:''}
+</div><script>window.onload=()=>{(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>setTimeout(()=>window.print(),300));};<\/script></body></html>`;
+  const win=window.open('','_blank');
+  if(!win){toast('⚠️ O navegador bloqueou a janela. Permita pop-ups para o FLOOW e tente de novo.');return;}
+  win.document.open();win.document.write(html);win.document.close();
+  toast('🗂️ Na janela que abriu: Destino → "Salvar como PDF" → Salvar');
 }
 function prjRender(){
   const w=$('#prjModal'),c=clientById(prjCid);if(!w||!c||!c.projeto)return;

@@ -79,7 +79,7 @@ nav.tab .bd{position:absolute;top:2px;left:calc(50% + 6px);background:var(--bad)
 .sw.on{background:var(--ok)}.sw.on::after{left:24px}
 .login{flex:1;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:24px 22px 60px}
 .login h1{font-size:28px;margin:0;font-weight:800}
-.codigo{letter-spacing:.5em;text-align:center;font-size:26px;font-weight:800}
+.codigo{letter-spacing:.25em;text-align:center;font-size:26px;font-weight:800}
 .link{background:none;border:0;color:var(--brand);font-weight:700;padding:8px}
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:40;display:flex;align-items:flex-end;justify-content:center}
 .sheet .box{background:var(--bg);width:100%;max-width:560px;max-height:94%;overflow:auto;border-radius:22px 22px 0 0;padding:18px 18px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
@@ -159,8 +159,8 @@ function telaLogin(){
   if(L.passo==='lojas')return `<div class="login"><div class="logo">∞</div><h1>Qual loja?</h1>
     ${L.lojas.map((l,i)=>`<button class="btn big" onclick="escolherLoja(${i})">${esc(l.nome)}</button>`).join('')}</div>`;
   if(L.passo==='codigo')return `<div class="login"><div class="logo">∞</div><h1>Digite o código</h1>
-    <div class="mut">Mandamos um código de 6 números para <b style="color:var(--txt)">${esc(L.email)}</b>. Veja também a caixa de spam.</div>
-    <input class="in codigo" id="cod" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" aria-label="Código de 6 números">
+    <div class="mut">Mandamos um código para <b style="color:var(--txt)">${esc(L.email)}</b>. Veja também a caixa de spam.</div>
+    <input class="in codigo" id="cod" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="código" aria-label="Código que chegou no e-mail">
     <button class="btn pri big" id="bEnt" onclick="entrar()">Entrar</button>
     <button class="link" onclick="st.login.passo='email';render()">Usar outro e-mail</button></div>`;
   return `<div class="login"><div class="logo">∞</div><h1>FLOOW Loja</h1>
@@ -176,7 +176,7 @@ async function pedirCodigo(){
   catch(e){toast(e.message);$('#bCod').disabled=false;}
 }
 async function entrar(){
-  const c=($('#cod').value||'').replace(/\D/g,'');if(c.length<6){toast('O código tem 6 números');return;}
+  const c=($('#cod').value||'').replace(/\D/g,'');if(c.length<6){toast('Digite o código completo que chegou no e-mail');return;}
   $('#bEnt').disabled=true;
   try{const j=await chamar('app_entrar',{email:st.login.email,codigo:c});
     S={token:j.token,renovar:j.renovar,email:j.email,lojas:j.lojas,code:j.lojas[0].code,nome:j.lojas[0].nome,slug:j.lojas[0].slug};

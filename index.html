@@ -1610,6 +1610,7 @@ const NAV_ICONS={
   relacao:_svg('<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8z"/>'),
   suporte:_svg('<path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>'),
   pastas:_svg('<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>'),
+  catalogos:_svg('<path d="M6 6h15l-1.5 9h-12z"/><path d="M6 6L5 3H2"/><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/>'),
   minha:_svg('<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>'),
   robo:_svg('<rect x="4" y="7" width="16" height="12" rx="2"/><line x1="12" y1="3" x2="12" y2="7"/><circle cx="9" cy="13" r="1.3"/><circle cx="15" cy="13" r="1.3"/><line x1="9" y1="16.5" x2="15" y2="16.5"/>'),
   melhorias:_svg('<path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/>'),
@@ -1625,7 +1626,7 @@ function render(){
   if(!currentUser){const ta=$('#topArea');if(ta)ta.innerHTML='';renderLogin();return;}
   prjOrganizarDemandas(); // só na primeira vez de um admin depois da atualização
   if(canManage()&&!painelLoaded&&!painelLoading)loadPainel(); // carrega a situação (aba Resultados) p/ Painel/Otimizações
-  if(canManage()||isTrafego()){try{loadEnqRobo();enqSincronizarAtivos();}catch(e){}} // respostas da enquete automática + quem está ativo
+  if(canManage()||isTrafego()){try{loadEnqRobo();enqSincronizarAtivos();platCarregar();}catch(e){}} // respostas da enquete automática + quem está ativo + vendas do app FLOOW
   if((canManage()||isTrafego())&&!saldosLoaded&&!saldosLoading)loadSaldos(); // carrega os saldos das contas (alerta de saldo baixo)
   renderUserChip();
   rotinasGarantir(); // 🔁 tarefas fixas: gera as dos próximos 14 dias (1x por hora, admin/CS)
@@ -1647,14 +1648,14 @@ function render(){
   if(canManage()){
     const full=isAdmin(); // só admin vê Horas, Financeiro e Config
     // guias Suporte, Financeiro e Melhorias escondidas do menu (out/2026, a pedido do Eduardo); o código continua, a extensão ainda abre o Suporte
-    const allowed=full?['dash','cal','tasks','deliver','otim','resultados','rastreio','robo','relacao','horas','clients','pastas','config']:['dash','cal','tasks','deliver','otim','resultados','rastreio','robo','relacao','clients','pastas'];
+    const allowed=full?['dash','cal','tasks','deliver','otim','resultados','rastreio','robo','relacao','horas','clients','catalogos','pastas','config']:['dash','cal','tasks','deliver','otim','resultados','rastreio','robo','relacao','clients','catalogos','pastas'];
     if(SUP_EMBED){tab='suporte';allowed.push('suporte');} // aberto pela extensão: fica só na guia Suporte
     if(!allowed.includes(tab))tab='dash'; // CS não cai numa aba restrita
     const sec=t=>`<div class="snav-sec">${t}</div>`;
     if(side)side.innerHTML=minha+item('dash','📊','Painel')+item('cal','📅','Calendário')
       +sec('Operação')+item('tasks','✅','Tarefas')+item('deliver','📦','Entregas')+item('otim','📈','Otimizações')+item('relacao','🤝','Relacionamento')
       +sec('Análise')+item('resultados','📊','Resultados')+item('rastreio','📲','Rastreio')+item('robo','🤖','Robô')
-      +sec('Gestão')+item('clients','👥','Clientes',full?state.clients.filter(c=>c.status!=='arquivado'&&!clientInterno(c)).length:0)+item('pastas','📂','Pastas')
+      +sec('Gestão')+item('clients','👥','Clientes',full?state.clients.filter(c=>c.status!=='arquivado'&&!clientInterno(c)).length:0)+item('catalogos','🛒','Catálogos')+item('pastas','📂','Pastas')
       +(full?item('horas','⏱️','Horas'):'')+(full?item('config','⚙️','Config'):'');
     app.insertAdjacentHTML('beforeend',paginaCab(tab));
     if(tab==='dash')renderDash(app);
@@ -1665,6 +1666,7 @@ function render(){
     else if(tab==='resultados')renderResultados(app);
     else if(tab==='rastreio')renderRastreio(app);
     else if(tab==='robo')renderRobo(app);
+    else if(tab==='catalogos')renderCatalogos(app);
     else if(tab==='pastas')renderPastas(app);
     else if(tab==='relacao')renderRelacao(app);
     else if(tab==='suporte')renderSuporte(app);
@@ -1694,7 +1696,7 @@ function render(){
 const PAGINAS={dash:['Painel','Visão geral da equipe e dos clientes'],cal:['Calendário','Entregas e compromissos da equipe'],tasks:['Tarefas','Demandas de cada pessoa'],
   deliver:['Entregas','Checklist de onboarding de cada cliente'],otim:['Otimizações','Situação das campanhas semana a semana'],relacao:['Relacionamento','Semáforo de retenção: quem está saindo e o que fazer'],
   resultados:['Resultados','Investimento, conversas e vendas de todos os clientes'],rastreio:['Rastreio','De qual anúncio veio cada conversa e venda'],robo:['Robô','Rode as tarefas do robô sem abrir o Apps Script'],
-  clients:['Clientes','Cadastro e ficha de cada cliente'],pastas:['Pastas dos clientes','Atalhos do Drive de cada cliente: abrir ou copiar o link'],melhorias:['Melhorias','O que dá para melhorar no processo e no app'],horas:['Horas','Horas trabalhadas por colaborador'],config:['Configurações','Equipe, demandas, checklist e integrações']};
+  clients:['Clientes','Cadastro e ficha de cada cliente'],catalogos:['Catálogos','Lojas da plataforma: catálogo, pedidos, app do lojista e melhorias'],pastas:['Pastas dos clientes','Atalhos do Drive de cada cliente: abrir ou copiar o link'],melhorias:['Melhorias','O que dá para melhorar no processo e no app'],horas:['Horas','Horas trabalhadas por colaborador'],config:['Configurações','Equipe, demandas, checklist e integrações']};
 function paginaCab(t){const p=PAGINAS[t];return p?`<div class="page-h"><div><h1>${p[0]}</h1><p>${p[1]}</p></div></div>`:'';}
 /* tema claro / escuro (fica salvo neste navegador) */
 function temaAtual(){try{return localStorage.getItem('floow-tema')||'dark';}catch(e){return 'dark';}}
@@ -3987,7 +3989,7 @@ function renderProjetoResumo(){
   if(!c.projeto){
     w.innerHTML=`<div class="prj-box"><div style="flex:1;min-width:200px" class="empty-hint">Nenhum projeto agendado. Na reunião de kick-off, combine as datas com o cliente e gere a agenda do grupo.</div>
       <button class="btn" onclick="koAbrir('${c.id}')" title="Roteiro, combinados e briefing do kick-off + PDF do cliente">📝 Kick-off</button>
-      ${podeAlterar()?`<button class="btn primary" onclick="prjAbrir('${c.id}')">🗓️ Agendar projeto</button>`:''}</div>`;return;
+      ${podeAlterar()?`<button class="btn primary" onclick="prjAbrir('${c.id}')">🗓️ Agendar projeto</button>`:''}</div>`+platClienteHTML(c);return;
   }
   const g=prjProgresso(c);
   w.innerHTML=`<div class="prj-box">
@@ -4000,8 +4002,23 @@ function renderProjetoResumo(){
     <button class="btn" onclick="koAbrir('${c.id}')" title="Roteiro, combinados e briefing do kick-off + PDF do cliente">📝 Kick-off${koMetaVencida(c)?' <span style="color:#f2675c">⚠</span>':''}</button>
     <button class="btn" onclick="rmapAbrir('${c.id}')" title="Visão do projeto: marcos, linha do tempo, pendências e anotações">📊 Visão do projeto</button>
     ${c.projeto.finalizado?`<button class="btn" onclick="prjCopiar('${c.id}')">📋 Copiar agenda</button>`:''}
-  </div>`;
+  </div>`+platClienteHTML(c);
 }
+/* 🛒 bloco da plataforma na ficha do cliente: catálogo, pedidos e vendas do app desta semana */
+function platClienteHTML(c){
+  if(!canManage()||!rastSenha()||!c.code)return '';
+  const l=platLoja(c),s=platDaSemana(c,weekKeyNow())||{};
+  if(!catDados)return '';
+  if(!l)return `<div class="prj-box" style="margin-top:8px"><div style="flex:1;min-width:200px" class="empty-hint">🛒 Sem catálogo na plataforma FLOOW.</div>
+    <button class="btn" onclick="platIrImportar('${esc(rastCod(c.code))}')">📥 Importar catálogo</button></div>`;
+  const ult=l.ultimo_pedido?new Date(l.ultimo_pedido).toLocaleDateString('pt-BR'):'nenhum';
+  return `<div class="prj-box" style="margin-top:8px"><div style="flex:1;min-width:220px">
+      <div style="font-size:13px"><b>🛒 Catálogo</b> ${l.ativo?'<span style="color:#36d399">● no ar</span>':'<span style="color:#f2675c">● desligado</span>'} · <a href="${esc(catLinkLoja(l))}" target="_blank" rel="noopener">${esc(l.slug)} ↗</a></div>
+      <div class="empty-hint" style="margin:2px 0 0">Esta semana: <b>${s.pedidos||0}</b> pedidos no catálogo · <b>${s.vendas||0}</b> vendas no app (R$ ${Math.round(s.valor||0).toLocaleString('pt-BR')}) · último pedido: ${ult} · ${l.produtos||0} peças · ${l.usuarios||0} no app</div></div>
+    <button class="btn" onclick="platIrLoja('${esc(l.code)}')">✏️ Abrir loja</button></div>`;
+}
+function platIrLoja(code){closeClient&&closeClient();setTab('catalogos');setTimeout(()=>{if(catDados)catAbrir(code);},400);}
+function platIrImportar(code){closeClient&&closeClient();setTab('catalogos');setTimeout(()=>{catImportarForm();const s=$('#catCli');if(s)s.value=code;},400);}
 /* janela do projeto (abre por cima do cliente) */
 let prjCid=null;
 function prjAbrir(cid){
@@ -5556,6 +5573,164 @@ async function loadRobo(){
   try{const r=await window.storage.get('floow-robo',true);roboCache=(r&&r.value)?JSON.parse(r.value):roboCache;}catch(e){}
   if(tab==='robo')renderRoboInner();
 }
+/* ---------- 🛒 CATÁLOGOS (FLOOW Plataforma) ----------
+   Lojas da plataforma (Supabase floow-rastreio, função loja-api): importar catálogo antigo, ligar/desligar,
+   quem entra no app do lojista, versões ("aplicar melhoria: só nesta / grupo / todas"). Usa a mesma senha do 📲 Rastreio. */
+const LOJA_API='https://uqyyjokexnyrvlpaktup.supabase.co/functions/v1/loja-api';
+const LOJA_APP_URL=location.origin+'/loja.html';
+let catDados=null,catCarregando=false,catErro='',catAtivosEm=0,catAberta=null,catUsuarios={},catVersoes=null;
+async function lojaCall(body){
+  const r=await fetch(LOJA_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({},body,{senha:rastSenha(),quem:currentUser?currentUser.name:''}))});
+  const j=await r.json().catch(()=>({}));
+  if(!j.ok){const e=new Error(j.erro||('Erro '+r.status));e.status=r.status;throw e;}
+  return j;
+}
+async function catSincronizarAtivos(){ // cliente arquivado no Gestão = loja desligada (1x por hora)
+  if(!rastSenha()||Date.now()-catAtivosEm<3600e3)return;
+  const codes=state.clients.filter(c=>c.status!=='arquivado').map(c=>rastCod(c.code)).filter(Boolean);if(!codes.length)return;
+  catAtivosEm=Date.now();try{await lojaCall({acao:'adm_ativos',codes});}catch(e){catAtivosEm=0;}
+}
+async function catCarregar(){
+  if(!rastSenha())return;catCarregando=true;catErro='';renderCatalogosInner();
+  try{await catSincronizarAtivos();const [l,v]=await Promise.all([lojaCall({acao:'adm_lojas'}),lojaCall({acao:'adm_versoes'})]);catDados=l;catVersoes=v.versoes||[];}
+  catch(e){catErro=e.message;}
+  catCarregando=false;renderCatalogosInner();
+}
+function renderCatalogos(app){app.insertAdjacentHTML('beforeend','<div id="catWrap"></div>');renderCatalogosInner();if(!catDados&&!catCarregando)catCarregar();}
+const catCliente=code=>state.clients.find(c=>rastCod(c.code)===String(code));
+const catLinkLoja=l=>'https://floowdigital.shop/'+l.slug+'/';
+function renderCatalogosInner(){
+  const w=$('#catWrap');if(!w)return;
+  if(!rastSenha()){w.innerHTML=`<div class="panel"><b>🔑 Senha da FLOOW</b><div class="empty-hint">A mesma senha do 📲 Rastreio.</div>
+    <div style="display:flex;gap:8px;margin-top:8px"><input class="t" type="password" id="catSenha" placeholder="senha da FLOOW" style="max-width:240px"><button class="btn primary" onclick="try{localStorage.setItem('floow-rastreio-senha',$('#catSenha').value.trim())}catch(e){};catCarregar()">Entrar</button></div></div>`;return;}
+  if(!catDados){w.innerHTML=`<div class="panel"><div class="empty-hint">${catCarregando?'Carregando as lojas…':esc(catErro||'Sem dados')}</div>${catErro?'<button class="btn" onclick="catCarregar()">Tentar de novo</button>':''}</div>`;return;}
+  const ls=catDados.lojas||[],no=ls.filter(l=>l.ativo),off=ls.filter(l=>!l.ativo);
+  const sem=ls.reduce((a,l)=>{const s=l.semana||{};a.ped+=s.pedidos||0;a.vend+=s.vendas||0;a.val+=s.valor||0;return a;},{ped:0,vend:0,val:0});
+  const parado=no.filter(l=>!l.ultimo_pedido||Date.now()-new Date(l.ultimo_pedido)>7*864e5).length;
+  const card=(n,t,cor)=>`<div class="metric"><div class="mv"${cor?` style="color:${cor}"`:''}>${n}</div><div class="ml">${t}</div></div>`;
+  const linha=l=>{const c=catCliente(l.code),s=l.semana||{};
+    return `<tr${l.ativo?'':' style="opacity:.6"'}>
+      <td><b>${l.code==='0'?'#00':'#'+esc(l.code)} ${esc(l.nome)}</b>${c&&c.name!==l.nome?`<div class="empty-hint" style="margin:0">${esc(c.name)}</div>`:''}
+        <div><a href="${esc(catLinkLoja(l))}" target="_blank" rel="noopener" style="font-size:12px">${esc(l.slug)} ↗</a></div></td>
+      <td>${esc(l.modelo)}<div class="empty-hint" style="margin:0">v${esc(l.versao)}${(l.grupos||[]).length?' · '+esc(l.grupos.join(', ')):''}</div></td>
+      <td style="text-align:center">${l.produtos||0}</td>
+      <td style="text-align:center">${l.usuarios||0}</td>
+      <td><b>${s.pedidos||0}</b> pedidos<div class="empty-hint" style="margin:0">${s.vendas||0} vendas · R$ ${Math.round(s.valor||0).toLocaleString('pt-BR')}</div></td>
+      <td>${l.ultimo_pedido?new Date(l.ultimo_pedido).toLocaleDateString('pt-BR'):'<span class="empty-hint" style="margin:0">nenhum</span>'}</td>
+      <td>${l.ativo?'<span style="color:#36d399;font-weight:700">● No ar</span>':`<span style="color:#f2675c;font-weight:700">● Desligado</span><div class="empty-hint" style="margin:0">${esc(l.motivo_off||'')}</div>`}${l.so_catalogo?'<div class="empty-hint" style="margin:0">só catálogo</div>':''}</td>
+      <td style="white-space:nowrap"><button class="btn ghost opt-link" onclick="catAbrir('${esc(l.code)}')">✏️ Abrir</button></td></tr>`;};
+  const vers=catVersoes||[];
+  w.innerHTML=`<div class="metrics">${card(no.length,'lojas no ar')}${card(off.length,'desligadas',off.length?'#f2675c':'')}${card(sem.ped,'pedidos na semana')}${card(sem.vend,'vendas registradas')}${card('R$ '+Math.round(sem.val).toLocaleString('pt-BR'),'vendido na semana')}${card(parado,'sem pedido há 7 dias',parado?'#f2675c':'')}</div>
+    <div class="panel">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between">
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" onclick="catImportarForm()">📥 Importar catálogo</button>
+          <button class="btn" onclick="catVersoesForm()">🧩 Versões e melhorias</button>
+          <button class="btn ghost" onclick="catCarregar()">🔄 Atualizar</button></div>
+        <span class="empty-hint" style="margin:0">App do lojista: <a href="${esc(LOJA_APP_URL)}" target="_blank" rel="noopener">${esc(LOJA_APP_URL.replace(/^https?:\/\//,''))}</a> · <a href="#" onclick="event.preventDefault();copiarLink('${esc(LOJA_APP_URL)}','app do lojista')">copiar</a></span>
+      </div>
+      <div id="catForm"></div>
+      ${ls.length?`<div style="overflow-x:auto;margin-top:12px"><table class="res-table"><thead><tr><th>Loja</th><th>Modelo</th><th>Produtos</th><th>No app</th><th>Esta semana</th><th>Último pedido</th><th>Situação</th><th></th></tr></thead>
+        <tbody>${ls.map(linha).join('')}</tbody></table></div>`:'<div class="empty-hint" style="margin-top:12px">Nenhuma loja ainda. Clique em 📥 Importar catálogo e cole o link de um catálogo do floowdigital.shop.</div>'}
+      <div class="empty-hint" style="margin-top:10px">Cliente arquivado no FLOOW = loja desligada sozinha (catálogo fora do ar, app bloqueado). Voltou a ser cliente, volta junto. Lojas "só catálogo" não dependem do cadastro. Versão mais nova: ${vers[0]?'v'+esc(vers[0].versao)+' · '+esc(vers[0].titulo):'—'}</div>
+    </div>`;
+}
+function catImportarForm(){
+  const f=$('#catForm');if(!f)return;
+  const cls=state.clients.filter(c=>c.code&&c.status!=='arquivado').sort(byCode);
+  f.innerHTML=`<div class="rmap-sec" style="margin-top:12px"><h3>📥 Importar catálogo antigo</h3>
+    <div class="empty-hint" style="margin:0 0 8px">Cole o link do catálogo (ex.: https://floowdigital.shop/sophia-moda-fitness/). O FLOOW lê a página e a planilha do painel e traz a loja com todos os produtos. Pode importar de novo quando quiser: atualiza.</div>
+    <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:8px">
+      <label class="ko-f"><span>Cliente</span><select class="t" id="catCli"><option value="">— escolha —</option>${cls.map(c=>`<option value="${esc(rastCod(c.code))}">#${esc(c.code)} ${esc(c.name)}</option>`).join('')}</select></label>
+      <label class="ko-f"><span>Link do catálogo</span><input class="t" id="catUrl" placeholder="https://floowdigital.shop/nome-da-loja/"></label></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="btn ghost" onclick="$('#catForm').innerHTML=''">Cancelar</button><button class="btn primary" id="catImpBtn" onclick="catImportar()">Importar</button></div></div>`;
+}
+async function catImportar(){
+  const code=$('#catCli').value,url=($('#catUrl').value||'').trim();
+  if(!code){toast('Escolha o cliente');return;}if(!/^https:\/\//.test(url)){toast('Cole o link completo do catálogo (começa com https://)');return;}
+  const b=$('#catImpBtn');b.disabled=true;b.textContent='Importando… (até 1 min)';
+  try{const j=await lojaCall({acao:'adm_importar',code,url});
+    toast(`✅ ${j.loja.nome}: ${j.produtos} produtos importados`+(j.avisos&&j.avisos.length?' · ⚠️ '+j.avisos.join(' '):''));
+    $('#catForm').innerHTML='';catCarregar();}
+  catch(e){toast('⚠️ '+e.message);b.disabled=false;b.textContent='Importar';}
+}
+async function catAbrir(code){
+  const l=(catDados.lojas||[]).find(x=>x.code===code);if(!l)return;catAberta=code;
+  const f=$('#catForm');if(!f)return;
+  f.innerHTML=`<div class="rmap-sec" style="margin-top:12px"><div class="empty-hint">Carregando…</div></div>`;f.scrollIntoView({behavior:'smooth',block:'start'});
+  let us=[];try{us=(await lojaCall({acao:'adm_usuarios',code})).usuarios||[];}catch(e){toast('⚠️ '+e.message);}
+  const vers=catVersoes||[];
+  f.innerHTML=`<div class="rmap-sec" style="margin-top:12px"><h3>✏️ ${esc(l.nome)} <span class="empty-hint" style="font-weight:400">· #${esc(code)}</span></h3>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px">
+      <label class="ko-f"><span>Nome da loja</span><input class="t" id="cNome" value="${esc(l.nome)}"></label>
+      <label class="ko-f"><span>Endereço (floowdigital.shop/…)</span><input class="t" id="cSlug" value="${esc(l.slug)}"></label>
+      <label class="ko-f"><span>Modelo</span><select class="t" id="cModelo">${['vitrine','lista','lookbook'].map(m=>`<option ${m===l.modelo?'selected':''}>${m}</option>`).join('')}</select></label>
+      <label class="ko-f"><span>Plano</span><select class="t" id="cPlano">${['basico','profissional','completo'].map(m=>`<option ${m===l.plano?'selected':''}>${m}</option>`).join('')}</select></label>
+      <label class="ko-f"><span>Grupos (separe por vírgula)</span><input class="t" id="cGrupos" value="${esc((l.grupos||[]).join(', '))}" placeholder="fitness, infantil"></label>
+      <label class="ko-f"><span>Planilha Comercial (link ou ID)</span><input class="t" id="cPlan" value="${esc(l.planilha_comercial||'')}"></label>
+    </div>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:13px"><input type="checkbox" id="cSo" ${l.so_catalogo?'checked':''}> Cliente só do catálogo (não depende do cadastro de clientes do FLOOW)</label>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;margin-top:10px">
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        ${l.ativo?`<button class="btn" style="color:#f2675c" onclick="catLigar('${esc(code)}',false)">⏸ Desligar loja</button>`:`<button class="btn" style="color:#36d399" onclick="catLigar('${esc(code)}',true)">▶ Ligar loja</button>`}
+        ${l.origem&&l.origem.url?`<button class="btn ghost" onclick="$('#catForm').innerHTML='';catImportarForm();$('#catCli').value='${esc(code)}';$('#catUrl').value='${esc(l.origem.url)}'">📥 Importar de novo</button>`:''}
+        <select class="t" style="width:auto" onchange="if(this.value)catAplicarVersao(this.value,{codes:['${esc(code)}']})"><option value="">🧩 Versão: v${esc(l.versao)}</option>${vers.filter(v=>v.versao!==l.versao).map(v=>`<option value="${esc(v.versao)}">Trocar para v${esc(v.versao)} · ${esc(v.titulo)}</option>`).join('')}</select>
+      </div>
+      <div style="display:flex;gap:8px"><button class="btn ghost" onclick="$('#catForm').innerHTML=''">Fechar</button><button class="btn primary" onclick="catSalvar('${esc(code)}')">Salvar</button></div>
+    </div>
+    <h3 style="margin-top:16px">📱 Quem entra no app desta loja</h3>
+    ${us.length?us.map(u=>`<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span><b>${esc(u.nome||u.email)}</b> <span class="empty-hint" style="margin:0">${esc(u.email)} · ${esc(u.papel)}</span></span><button class="btn ghost opt-link" style="color:#f2675c" onclick="catUsuarioRemover('${esc(code)}','${esc(u.email)}')">Tirar</button></div>`).join(''):'<div class="empty-hint">Ninguém ainda. Cadastre o e-mail do dono da loja.</div>'}
+    <div style="display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto auto;gap:8px;margin-top:8px;align-items:end">
+      <label class="ko-f"><span>E-mail</span><input class="t" id="uEmail" placeholder="dono@loja.com"></label>
+      <label class="ko-f"><span>Nome</span><input class="t" id="uNome"></label>
+      <select class="t" id="uPapel" style="width:auto"><option value="dono">dono</option><option value="vendedor">vendedor</option></select>
+      <button class="btn primary" onclick="catUsuarioSalvar('${esc(code)}')">+ Dar acesso</button></div>
+    <div class="empty-hint" style="margin-top:6px">Mande para a pessoa o link do app (${esc(LOJA_APP_URL.replace(/^https?:\/\//,''))}): ela entra com o e-mail e um código que chega na hora.</div>
+  </div>`;
+}
+async function catSalvar(code){
+  const l=(catDados.lojas||[]).find(x=>x.code===code);if(!l)return;
+  const plan=($('#cPlan').value||'').trim(),id=(plan.match(/\/d\/([a-zA-Z0-9_-]{20,})/)||[])[1]||plan;
+  try{await lojaCall({acao:'adm_loja_salvar',loja:{code,nome:$('#cNome').value,slug:$('#cSlug').value.trim().toLowerCase(),modelo:$('#cModelo').value,plano:$('#cPlano').value,
+      grupos:$('#cGrupos').value.split(',').map(s=>s.trim()).filter(Boolean),planilha_comercial:id,so_catalogo:$('#cSo').checked}});
+    toast('✅ Loja salva');catCarregar();}catch(e){toast('⚠️ '+e.message);}
+}
+async function catLigar(code,ativo){
+  if(!ativo&&!confirm('Desligar esta loja? O catálogo sai do ar e o app dela fica bloqueado até ligar de novo.'))return;
+  try{await lojaCall({acao:'adm_ligar',code,ativo,motivo:ativo?null:'pausado'});toast(ativo?'▶ Loja no ar':'⏸ Loja desligada');$('#catForm').innerHTML='';catCarregar();}catch(e){toast('⚠️ '+e.message);}
+}
+async function catUsuarioSalvar(code){
+  const email=($('#uEmail').value||'').trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){toast('Digite um e-mail válido');return;}
+  try{await lojaCall({acao:'adm_usuario_salvar',code,email,nome:$('#uNome').value.trim(),papel:$('#uPapel').value});toast('✅ Acesso liberado para '+email);catAbrir(code);catCarregar();}catch(e){toast('⚠️ '+e.message);}
+}
+async function catUsuarioRemover(code,email){
+  if(!confirm('Tirar o acesso de '+email+' ao app desta loja?'))return;
+  try{await lojaCall({acao:'adm_usuario_remover',code,email});toast('Acesso removido');catAbrir(code);}catch(e){toast('⚠️ '+e.message);}
+}
+async function catAplicarVersao(versao,alvo){
+  const qual=alvo.codes?'nesta loja':alvo.grupo?'no grupo "'+alvo.grupo+'"':'em TODAS as lojas';
+  if(!confirm('Aplicar a versão v'+versao+' '+qual+'?\n\nDá para voltar à versão anterior depois.'))return;
+  try{const j=await lojaCall(Object.assign({acao:'adm_versao_aplicar',versao},alvo));toast('✅ v'+versao+' aplicada em '+j.lojas+' loja(s)');$('#catForm').innerHTML='';catCarregar();}catch(e){toast('⚠️ '+e.message);}
+}
+function catVersoesForm(){
+  const f=$('#catForm');if(!f)return;const vers=catVersoes||[],ls=(catDados&&catDados.lojas)||[];
+  const grupos=[...new Set(ls.flatMap(l=>l.grupos||[]))].sort();
+  f.innerHTML=`<div class="rmap-sec" style="margin-top:12px"><h3>🧩 Versões e melhorias</h3>
+    <div class="empty-hint" style="margin:0 0 8px">Cada melhoria do catálogo vira uma versão. Cada loja fica na sua versão até alguém trocar: aplique só numa loja (pelo ✏️ Abrir), num grupo ou em todas. Para desfazer, aplique a versão anterior.</div>
+    ${vers.map(v=>{const n=ls.filter(l=>l.versao===v.versao).length;return `<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)">
+      <span><b>v${esc(v.versao)}</b> · ${esc(v.titulo)} <span class="empty-hint" style="margin:0">· ${n} loja(s)${v.criado_por?' · por '+esc(v.criado_por):''}</span>${v.descricao?`<div class="empty-hint" style="margin:0">${esc(v.descricao)}</div>`:''}</span>
+      <span style="display:flex;gap:6px;flex-wrap:wrap">${grupos.length?`<select class="t" style="width:auto" onchange="if(this.value)catAplicarVersao('${esc(v.versao)}',{grupo:this.value});this.value=''"><option value="">Aplicar num grupo…</option>${grupos.map(g=>`<option>${esc(g)}</option>`).join('')}</select>`:''}
+        <button class="btn ghost opt-link" onclick="catAplicarVersao('${esc(v.versao)}',{todas:true})">Aplicar em todas</button></span></div>`;}).join('')}
+    <div style="display:grid;grid-template-columns:110px minmax(0,1fr) minmax(0,1.4fr) auto;gap:8px;margin-top:10px;align-items:end">
+      <label class="ko-f"><span>Versão</span><input class="t" id="vNum" placeholder="1.1"></label>
+      <label class="ko-f"><span>Título</span><input class="t" id="vTit" placeholder="Ex.: Pix no relógio do pedido"></label>
+      <label class="ko-f"><span>O que muda</span><input class="t" id="vDesc"></label>
+      <button class="btn primary" onclick="catCriarVersao()">+ Nova versão</button></div>
+    <div style="text-align:right;margin-top:8px"><button class="btn ghost" onclick="$('#catForm').innerHTML=''">Fechar</button></div></div>`;
+}
+async function catCriarVersao(){
+  try{await lojaCall({acao:'adm_versao_criar',versao:$('#vNum').value.trim(),titulo:$('#vTit').value.trim(),descricao:$('#vDesc').value.trim()});
+    toast('✅ Versão criada');catVersoes=(await lojaCall({acao:'adm_versoes'})).versoes||[];catVersoesForm();}catch(e){toast('⚠️ '+e.message);}
+}
 function renderRobo(app){
   app.insertAdjacentHTML('beforeend','<div id="roboWrap"></div>');
   renderRoboInner();loadRobo();
@@ -6039,11 +6214,28 @@ function sinalAnuncio(c,from,atual){
   }
   return {nivel,txt};
 }
-/* venda de UMA semana: pedidos informados > enquete > pedidos do robô. q = otimo|ok|pouco|zero */
+/* 🛒 vendas registradas pelo lojista no app FLOOW (plataforma), por semana (domingo) e código do cliente */
+let platSem={},platEm=0,platCarregando=false;
+async function platCarregar(){
+  if(!rastSenha()||platCarregando||Date.now()-platEm<10*60e3)return;
+  platCarregando=true;platEm=Date.now();
+  try{const k=weekKeyNow(),ks=[k,addDiasISO(k,-7),addDiasISO(k,-14)];
+    const rs=await Promise.all(ks.map(s=>lojaCall({acao:'adm_resumo',semana:s}).catch(()=>null)));
+    rs.forEach((r,i)=>{if(r)platSem[ks[i]]=r.lojas||{};});
+    if(!catDados)try{catDados=await lojaCall({acao:'adm_lojas'});}catch(e){}
+  }finally{platCarregando=false;}
+  if(currentUser)render();
+}
+const platDaSemana=(c,k)=>{const cd=rastCod(c&&c.code);return cd&&platSem[k]?platSem[k][cd]||null:null;};
+const platLoja=c=>{const cd=rastCod(c&&c.code);return cd&&catDados?(catDados.lojas||[]).find(l=>l.code===cd)||null:null;};
+/* venda de UMA semana: pedidos informados > vendas do app FLOOW > enquete > pedidos do robô. q = otimo|ok|pouco|zero */
 function vendaInfo(c,k){
   const pm=c.pedidosManual?c.pedidosManual[k]:undefined;
   if(pm!==undefined&&pm!==null&&pm!==''){const s=situacaoPorPedidos(pm,resultCfg());
     return {q:s==='excelente'?'otimo':s==='bom'?'ok':s==='observacao'?'pouco':'zero',txt:`${pm} pedido(s) informados`};}
+  const pv=platDaSemana(c,k); // o lojista registra no app: é o dado mais fiel depois do que o Eduardo digita
+  if(pv&&pv.vendas>0){const s=situacaoPorPedidos(pv.vendas,resultCfg());
+    return {q:s==='excelente'?'otimo':s==='bom'?'ok':s==='observacao'?'pouco':'zero',txt:`${pv.vendas} venda(s) no app FLOOW · R$ ${Math.round(pv.valor||0).toLocaleString('pt-BR')}`};}
   const e=enqueteSemana(c,k);
   if(e){const o=ENQ_OPC.find(x=>x.id===e);return {q:{muitas:'otimo',normal:'ok',poucas:'pouco',nenhuma:'zero'}[e],txt:`enquete: ${o?o.em+' '+o.label:e}`};}
   const raw=c.code?painelMap()[String(c.code)]:null;

@@ -5625,6 +5625,7 @@ function renderCatalogosInner(){
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between">
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" onclick="catImportarForm()">📥 Importar catálogo</button>
           <button class="btn" onclick="catVersoesForm()">🧩 Versões e melhorias</button>
+          <button class="btn" id="catExcBtn" onclick="catImportarExcursoes()" title="Traz (ou atualiza) as excursões e transportadoras da página do Moda Center para o app dos lojistas">🚌 Atualizar excursões (Moda Center)</button>
           <button class="btn ghost" onclick="catCarregar()">🔄 Atualizar</button></div>
         <span class="empty-hint" style="margin:0">App do lojista: <a href="${esc(LOJA_APP_URL)}" target="_blank" rel="noopener">${esc(LOJA_APP_URL.replace(/^https?:\/\//,''))}</a> · <a href="#" onclick="event.preventDefault();copiarLink('${esc(LOJA_APP_URL)}','app do lojista')">copiar</a></span>
       </div>
@@ -5710,6 +5711,12 @@ async function catAplicarVersao(versao,alvo){
   const qual=alvo.codes?'nesta loja':alvo.grupo?'no grupo "'+alvo.grupo+'"':'em TODAS as lojas';
   if(!confirm('Aplicar a versão v'+versao+' '+qual+'?\n\nDá para voltar à versão anterior depois.'))return;
   try{const j=await lojaCall(Object.assign({acao:'adm_versao_aplicar',versao},alvo));toast('✅ v'+versao+' aplicada em '+j.lojas+' loja(s)');$('#catForm').innerHTML='';catCarregar();}catch(e){toast('⚠️ '+e.message);}
+}
+async function catImportarExcursoes(){
+  const b=$('#catExcBtn');if(b){b.disabled=true;b.textContent='🚌 Importando… (até 1 min)';}
+  try{const j=await lojaCall({acao:'adm_excursoes_mc'});toast(`✅ ${j.importadas} excursões no app${j.desativadas?' · '+j.desativadas+' saíram da lista do Moda Center':''}`);}
+  catch(e){toast('⚠️ '+e.message);}
+  if(b){b.disabled=false;b.textContent='🚌 Atualizar excursões (Moda Center)';}
 }
 function catVersoesForm(){
   const f=$('#catForm');if(!f)return;const vers=catVersoes||[],ls=(catDados&&catDados.lojas)||[];

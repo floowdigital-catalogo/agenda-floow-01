@@ -163,6 +163,28 @@ details.card summary::-webkit-details-marker{display:none}
 .tour-fundo{position:absolute;inset:0;background:rgba(0,0,0,.72)}
 .tour-furo{position:absolute;border-radius:20px;box-shadow:0 0 0 9999px rgba(0,0,0,.72),0 0 0 3px var(--brand);transition:all .25s ease;pointer-events:none}
 .tour-bal{position:absolute;left:16px;right:16px;max-width:520px;margin:0 auto;background:#1B1E25;border:1px solid rgba(245,180,0,.35);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:6px;box-shadow:0 18px 50px rgba(0,0,0,.6);animation:tsobe .2s ease}
+/* ✨ LAYOUT v3 (simples): 4 abas + botão + no meio · tela Mais em lista · Seu projeto */
+nav.tab .in2{grid-template-columns:1fr 1fr 74px 1fr 1fr;align-items:end}
+nav.tab button.mais-btn{justify-self:center;width:58px;height:58px;padding:0;border-radius:50%;background:var(--brand);color:var(--brand-ink);display:flex;align-items:center;justify-content:center;transform:translateY(-18px);box-shadow:0 10px 24px rgba(245,180,0,.42),0 0 0 5px #0D0F13}
+nav.tab button.mais-btn.on{background:#FFD45C}
+nav.tab button.mais-btn:active{transform:translateY(-18px) scale(.94)}
+.lista{background:var(--card);border:1px solid rgba(255,255,255,.055);border-radius:22px;overflow:hidden}
+.mi{display:flex;width:100%;align-items:center;gap:12px;padding:14px 16px;border:0;border-bottom:1px solid rgba(255,255,255,.05);background:none;text-align:left;font-weight:700;font-size:15px;color:var(--txt)}
+.mi:last-child{border-bottom:0}
+.mi .ic{width:38px;height:38px;border-radius:12px;background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:18px;flex:none}
+.mi .tx{flex:1;min-width:0}.mi small{display:block;color:var(--mut);font-weight:500;font-size:12.5px;margin-top:1px}
+.mi .seta{color:var(--mut);font-size:22px;line-height:1}
+.bdg{background:var(--bad);color:#fff;font-size:11.5px;font-weight:800;border-radius:99px;padding:2px 8px;flex:none}
+.voltar{align-self:flex-start;padding:0;color:var(--mut);font-size:14px}
+.acts3{display:flex;gap:6px}.acts3>*{flex:1;min-width:0;height:46px;padding:0 6px;font-size:13.5px;border-radius:13px}
+.ped details summary{list-style:none;cursor:pointer;color:var(--blue);font-weight:700;font-size:13.5px}
+.ped details summary::-webkit-details-marker{display:none}
+.pj{display:flex;gap:12px;align-items:flex-start}
+.pj .em{width:42px;height:42px;border-radius:13px;background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:20px;flex:none}
+.pj.feito .em{background:var(--ok-bg)}
+.pj .t{font-weight:800}.pj .s{color:var(--mut);font-size:13px}
+.dia{font-size:12px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.08em;margin:4px 0 -4px}
+.tag.novo{background:var(--bad-bg);color:var(--bad)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -195,14 +217,15 @@ const ICON={
  site:'<path d="M6 6h15l-1.5 9h-12z"/><path d="M6 6L5 3H2"/><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/>',
  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5h.01"/>',
  loja:'<path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9h18"/><path d="M9 20v-6h6v6"/>',
- zap:'<path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/>'};
+ zap:'<path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/>',
+ mais:'<path d="M4 7h16M4 12h16M4 17h16"/>'};
 const svg=(p,s=22)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 
 // ── sessão (fica só neste aparelho) ──
 let S=null;
 try{S=JSON.parse(localStorage.getItem('floow-loja')||'null');}catch(e){S=null;}
 const salvarS=()=>{try{localStorage.setItem('floow-loja',JSON.stringify(S));}catch(e){}};
-const st={aba:'inicio',sub:{vendas:'pedidos',site:'produtos'},dados:{},filtro:'novo',origem:'anuncio',pecas:'',login:{passo:'email',email:''},busca:'',uf:'',periodo:30,grafico:'valor',diaSel:null};
+const st={aba:'inicio',dados:{},filtro:'novo',origem:'anuncio',pecas:'',login:{passo:'email',email:''},busca:'',uf:'',periodo:30,grafico:'valor',diaSel:null};
 
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2800);}
 
@@ -220,7 +243,12 @@ async function chamar(acao,dados,tentou){
   if(!j.ok)throw new Error(j.erro||('Erro '+r.status));
   return j;
 }
-function sair(silencioso){S=null;try{localStorage.removeItem('floow-loja');}catch(e){}st.dados={};st.login={passo:'email',email:''};document.querySelectorAll('.sheet').forEach(x=>x.remove());render();if(!silencioso)toast('Você saiu');}
+function sair(silencioso){
+  // saiu do app: este aparelho para de receber aviso de pedido desta loja
+  const t=S&&S.token,c=S&&S.code;
+  if(t&&c&&'serviceWorker' in navigator)navigator.serviceWorker.getRegistration('/loja.html').then(async r=>{const s=r&&await r.pushManager.getSubscription();
+    if(s){fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({acao:'app_push_desligar',token:t,code:c,endpoint:s.endpoint})}).catch(()=>{});await s.unsubscribe();}}).catch(()=>{});
+  st.aviso=undefined;S=null;try{localStorage.removeItem('floow-loja');}catch(e){}st.dados={};st.login={passo:'email',email:''};document.querySelectorAll('.sheet').forEach(x=>x.remove());render();if(!silencioso)toast('Você saiu');}
 
 // ── login ──
 function telaLogin(){
@@ -250,34 +278,38 @@ async function entrar(){
   try{const j=await chamar('app_entrar',{email:st.login.email,codigo:c});
     S={token:j.token,renovar:j.renovar,email:j.email,lojas:j.lojas,code:j.lojas[0].code,nome:j.lojas[0].nome,slug:j.lojas[0].slug};
     if(j.lojas.length>1){st.login={passo:'lojas',email:j.email,lojas:j.lojas};S.code=null;render();return;}
-    salvarS();st.aba='inicio';render();carregar();}
+    salvarS();st.aba='inicio';render();carregar();avisoChecar();}
   catch(e){toast(e.message);$('#bEnt').disabled=false;}
 }
-function escolherLoja(i){const l=st.login.lojas[i];S.code=l.code;S.nome=l.nome;S.slug=l.slug;salvarS();st.aba='inicio';render();carregar();}
+function escolherLoja(i){const l=st.login.lojas[i];S.code=l.code;S.nome=l.nome;S.slug=l.slug;salvarS();st.aba='inicio';render();carregar();avisoChecar();}
 
 // ── dados ──
 async function carregar(){
+  const a=st.aba;
   try{
-    if(st.aba==='inicio'){const [ini,pn]=await Promise.all([chamar('app_inicio'),chamar('app_painel',{dias:st.periodo}).catch(()=>null)]);
-      st.dados.inicio=ini;st.dados.painel=pn;avisarNovos(ini.novos);if(ini.loja&&ini.loja.logo!==S.logo){S.logo=ini.loja.logo||'';salvarS();}}
-    else if(st.aba==='vendas'){const s=st.sub.vendas;
-      if(s==='pedidos')st.dados.pedidos=(await chamar('app_pedidos',{status:st.filtro})).pedidos;
-      else if(s==='registrar')st.dados.vendas=(await chamar('app_vendas',{de:somaDias(hoje(),-6)})).vendas;
-      else if(s==='historico')st.dados.historico=(await chamar('app_vendas',{de:somaDias(hoje(),-89)})).vendas;
-      else if(s==='clientes')st.dados.clientes=(await chamar('app_clientes')).clientes;
-      else if(s==='playbook')st.dados.loja=(await chamar('app_loja')).loja||{};}
-    else if(st.aba==='site'){const s=st.sub.site;
-      if(s==='produtos')st.dados.produtos=(await chamar('app_produtos')).produtos;
-      else st.dados.loja=(await chamar('app_loja')).loja||{};}
-    else if(st.aba==='excursoes'){st.dados.excursoes=(await chamar('app_excursoes',{uf:st.uf})).excursoes;}
+    if(a==='inicio'){const [ini,pn,pj]=await Promise.all([chamar('app_inicio'),chamar('app_painel',{dias:7}).catch(()=>null),chamar('app_projeto').catch(()=>null)]);
+      st.dados.inicio=ini;st.dados.semana=pn;if(pj)st.dados.projeto=pj;avisarNovos(ini.novos);if(ini.loja&&ini.loja.logo!==S.logo){S.logo=ini.loja.logo||'';salvarS();}}
+    else if(a==='pedidos')st.dados.pedidos=(await chamar('app_pedidos',{status:st.filtro})).pedidos;
+    else if(a==='vender')st.dados.vendas=(await chamar('app_vendas',{de:somaDias(hoje(),-6)})).vendas;
+    else if(a==='relatorios')st.dados.painel=await chamar('app_painel',{dias:st.periodo});
+    else if(a==='historico')st.dados.historico=(await chamar('app_vendas',{de:somaDias(hoje(),-89)})).vendas;
+    else if(a==='clientes')st.dados.clientes=(await chamar('app_clientes')).clientes;
+    else if(a==='playbook'||a==='dados')st.dados.loja=(await chamar('app_loja')).loja||{};
+    else if(a==='produtos')st.dados.produtos=(await chamar('app_produtos')).produtos;
+    else if(a==='excursoes')st.dados.excursoes=(await chamar('app_excursoes',{uf:st.uf})).excursoes;
+    else if(a==='projeto'||a==='mais')st.dados.projeto=await chamar('app_projeto');
+    if(st.aba!==a)return; // trocou de tela enquanto carregava
     render();
-    if(st.aba==='inicio'&&tourI<0&&st.dados.painel)setTimeout(()=>tourIniciar(false),500); // 1ª vez no app: tour
+    if(a==='projeto')projMarcarVisto();
+    if(a==='inicio'&&tourI<0)setTimeout(()=>tourIniciar(false),500); // 1ª vez no app: tour
   }catch(e){toast(e.message);}
 }
 function somaDias(s,n){const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10);}
-// pastas do menu de baixo; dentro de Vendas e Site há sub-pastas
-function ir(aba,sub){st.aba=aba;if(sub)st.sub[aba]=sub;render();carregar();window.scrollTo(0,0);}
-function segs(aba,ls){return `<div class="segs">${ls.map(([k,t])=>`<button class="${st.sub[aba]===k?'on':''}" onclick="ir('${aba}','${k}')">${t}</button>`).join('')}</div>`;}
+// telas: 4 abas embaixo (Início, Pedidos, Produtos, Mais) + o botão + (registrar venda); o resto fica dentro de Mais
+const SOB_MAIS=['projeto','excursoes','playbook','clientes','relatorios','historico','compartilhar','dados','info'];
+const ANTIGAS={vendas:'pedidos',site:'produtos',registrar:'vender'}; // nomes do layout anterior
+function ir(aba,sub){aba=sub?(ANTIGAS[sub]||sub):(ANTIGAS[aba]||aba);st.aba=aba;render();carregar();window.scrollTo(0,0);}
+const voltar=()=>`<button class="link voltar" onclick="ir('mais')">‹ Mais</button>`;
 
 // ── 🔔 pedido novo: janela + bipe + "(1)" no título (como o painel antigo, para deixar aberto no balcão) ──
 let ultimoVisto=0,somLiberado=false,avisoIniciado=false;
@@ -298,7 +330,7 @@ function avisarNovos(novos){
     el.innerHTML=`<div class="box"><div style="font-size:40px">🛍️</div><h2>Pedido novo!</h2>
       <div><b>${esc(p.cliente_nome||'Cliente')}</b>${p.cidade?' · '+esc(p.cidade)+(p.uf?'/'+esc(p.uf):''):''}</div>
       <div class="big" style="font-size:26px">${brl(p.total)} <span class="mut">· ${p.pecas} peças</span></div>
-      <button class="btn pri big" onclick="this.closest('.novo-pop').remove();st.filtro='novo';ir('vendas','pedidos')">Ver pedido</button>
+      <button class="btn pri big" onclick="this.closest('.novo-pop').remove();st.filtro='novo';ir('pedidos')">Ver pedido</button>
       <button class="link" onclick="this.closest('.novo-pop').remove()">Fechar</button></div>`;
     document.body.appendChild(el);
   }
@@ -309,18 +341,18 @@ function msgConfirmacao(p){ // a mesma mensagem do painel antigo
   const itens=(p.itens||[]).map(i=>`• ${i.nome}${i.cor?' · '+i.cor:''}${i.tam?' · Tam '+i.tam:''} · ${i.qtd} un.`).join('\n');
   return `Olá! Tudo bem? Vimos que você realizou um pedido em nossa loja. Estamos entrando em contato para confirmar algumas informações sobre seu pedido:\n\nPedido: #${p.numero}\n\nProdutos:\n${itens}\n\nValor total: ${brl(p.total)}\n\nPodemos dar continuidade ao seu atendimento?`;
 }
-function cardPedido(p,completo){
-  const itens=(p.itens||[]).slice(0,6).map(i=>`${esc(i.nome)}${i.cor?' · '+esc(i.cor):''}${i.tam?' · '+esc(i.tam):''} ×${i.qtd}`).join('<br>')+((p.itens||[]).length>6?'<br>…':'');
+function cardPedido(p){
+  const its=p.itens||[];
+  const itens=its.map(i=>`${esc(i.nome)}${i.cor?' · '+esc(i.cor):''}${i.tam?' · '+esc(i.tam):''} ×${i.qtd}`).join('<br>');
   let wa=String(p.cliente_whats||'').replace(/\D/g,'');if(wa&&wa.length<=11)wa='55'+wa;
-  const zap=wa.length>=12&&p.itens?`<a class="btn" style="color:var(--ok);width:100%" href="https://wa.me/${wa}?text=${encodeURIComponent(msgConfirmacao(p))}" target="_blank" rel="noopener">${svg(ICON.zap,18)} Confirmar pelo WhatsApp</a>`:'';
+  const zap=wa.length>=12&&its.length?`https://wa.me/${wa}?text=${encodeURIComponent(msgConfirmacao(p))}`:'';
+  const linha2=[p.cidade?esc(p.cidade)+(p.uf?'/'+esc(p.uf):''):'',p.pecas+' peças',quando(p.criado_em)].filter(Boolean).join(' · ');
   return `<div class="card ped">
-    <div class="row"><div style="min-width:0"><div class="who">${esc(p.cliente_nome||'Cliente')}${p.cidade?' · '+esc(p.cidade)+(p.uf?'/'+esc(p.uf):''):''}</div>
-      <div class="mut">Nº ${esc(p.numero)} · ${quando(p.criado_em)}</div></div>
-      <div style="text-align:right;flex:none"><b>${brl(p.total)}</b><div class="mut">${p.pecas} peças</div></div></div>
-    ${completo&&itens?`<div class="itens">${itens}</div>`:''}
-    ${(p.envio||p.origem)?`<div class="tags">${p.envio?`<span class="tag${/excurs/i.test(p.envio)?' exc':''}">${/excurs/i.test(p.envio)?'🚌':'📦'} ${esc(p.envio)}</span>`:''}${p.origem==='anuncio'?'<span class="tag ad">📣 veio do anúncio</span>':''}</div>`:''}
-    ${completo?zap:''}
-    ${p.status==='novo'?`<div class="acts"><button class="btn okb" onclick="decidir(${p.id},'venda')">✓ Virou venda</button><button class="btn" onclick="decidir(${p.id},'nao')">Não fechou</button></div>`
+    <div class="row"><div style="min-width:0"><div class="who">${esc(p.cliente_nome||'Cliente')}</div><div class="mut">${linha2}</div></div>
+      <b style="flex:none;font-family:'Space Grotesk',Manrope,sans-serif;font-size:19px">${brl(p.total)}</b></div>
+    ${its.length?`<details><summary>Ver peças (${its.length}) ▾</summary><div class="itens" style="margin-top:6px">${itens}<div class="mut" style="margin-top:4px">Pedido nº ${esc(p.numero)}</div></div></details>`:''}
+    ${(p.envio||p.origem==='anuncio')?`<div class="tags">${p.envio?`<span class="tag${/excurs/i.test(p.envio)?' exc':''}">${/excurs/i.test(p.envio)?'🚌':'📦'} ${esc(p.envio)}</span>`:''}${p.origem==='anuncio'?'<span class="tag ad">📣 veio do anúncio</span>':''}</div>`:''}
+    ${p.status==='novo'?`<div class="acts3">${zap?`<a class="btn" style="color:var(--ok)" href="${zap}" target="_blank" rel="noopener">💬 WhatsApp</a>`:''}<button class="btn okb" onclick="decidir(${p.id},'venda')">✓ Virou venda</button><button class="btn" onclick="decidir(${p.id},'nao')">✖ Não fechou</button></div>`
       :`<div class="row"><span class="tag" style="${p.status==='venda'?'background:var(--ok-bg);color:var(--ok)':''}">${p.status==='venda'?'✓ Virou venda':'Não fechou'}</span><button class="link" onclick="decidir(${p.id},'${p.status==='venda'?'nao':'venda'}')">${p.status==='venda'?'Marcar que não fechou':'Marcar como venda'}</button></div>`}
   </div>`;
 }
@@ -330,8 +362,8 @@ async function decidir(id,status){
 // ── 📊 PAINEL da página inicial ──
 const varPct=(a,b)=>b>0?Math.round((a-b)/b*100):null;
 const varHTML=v=>v==null?'':`<span class="var ${v>=0?'up':'dn'}">${v>=0?'▲':'▼'} ${Math.abs(v)}%</span>`;
-function graficoDias(pn){
-  const ds=pn.dias,k=st.grafico,vals=ds.map(x=>k==='valor'?x.valor:k==='vendas'?x.vendas:x.pedidos),max=Math.max(1,...vals);
+function graficoDias(pn,k){
+  k=k||st.grafico;const ds=pn.dias,vals=ds.map(x=>k==='valor'?x.valor:k==='vendas'?x.vendas:x.pedidos),max=Math.max(1,...vals);
   // escala "redonda" para as linhas de referência
   const pass=[1,1.2,1.5,2,2.5,3,4,5,6,8,10].map(m=>m*Math.pow(10,Math.floor(Math.log10(max))));
   const topo=pass.find(t=>t>=max)||max,W=340,H=150,padL=0,padB=18,gap=ds.length>40?1:2,bw=(W-padL)/ds.length;
@@ -353,42 +385,101 @@ function barrasLista(itens,rotulo,valor,fmt){ // barras horizontais simples (uma
     <span style="font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${rotulo(x)}</span><b style="font-size:13.5px">${fmt(x)}</b>
     <div style="grid-column:1/-1;height:8px;background:var(--card2);border-radius:99px;overflow:hidden"><div style="height:100%;width:${Math.max(3,valor(x)/max*100)}%;background:#C99400;border-radius:99px"></div></div></div>`).join('');
 }
+// 🏠 INÍCIO: só o que pede ação — pedidos para responder, a semana numa linha, o projeto e um gráfico
 function telaInicio(){
-  const d=st.dados.inicio,pn=st.dados.painel;if(!d)return '<div class="sk" style="height:210px"></div><div class="sk" style="height:60px"></div><div class="sk" style="height:180px"></div>';
+  const d=st.dados.inicio,pn=st.dados.semana;if(!d)return '<div class="sk" style="height:150px"></div><div class="sk" style="height:70px"></div><div class="sk" style="height:180px"></div>';
+  const n=d.novos_total!=null?d.novos_total:d.novos.length,r=d.resumo||{},an=d.anterior||{};
+  const pedidos=n?`<div class="row" style="align-items:center"><span style="font-weight:800;font-size:17px">🛍️ Para responder (${n})</span>${n>3?`<button class="link" onclick="st.filtro='novo';ir('pedidos')">Ver todos</button>`:''}</div>
+      ${d.novos.slice(0,3).map(p=>cardPedido(Object.assign({status:'novo'},p))).join('')}`
+    :`<div class="card" style="text-align:center;gap:4px"><b>✓ Nenhum pedido esperando resposta</b><div class="mut">${st.aviso==='ligado'?'Quando chegar pedido pelo catálogo, este aparelho avisa 🔔.':'Ligue o 🔔 aviso de pedido (Mais → Aviso e ajuda) para saber na hora.'}</div></div>`;
+  const semana=`<div class="card" data-tour="resumo" style="flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 14px;padding:14px 18px">
+      <div><span class="lbl">Esta semana</span><div style="font-family:'Space Grotesk',Manrope,sans-serif;font-size:26px;font-weight:700;letter-spacing:-.02em">${brl0(r.valor)}${varHTML(varPct(r.valor||0,an.valor||0))}</div></div>
+      <div class="mut" style="text-align:right">${r.vendas||0} venda${r.vendas===1?'':'s'}<br>${r.pedidos||0} pedido${r.pedidos===1?'':'s'} no catálogo</div></div>`;
+  const grafico=pn?`<div class="card"><div class="row" style="align-items:center"><span class="lbl">Vendas por dia · 7 dias</span><button class="link" style="padding:0" onclick="ir('relatorios')">Relatórios ›</button></div>${graficoDias(pn,'valor')}</div>`:'';
+  return `${avisoFaixa()}${pedidos}${semana}${projResumo()}${grafico}`;
+}
+// 📊 RELATÓRIOS (dentro de Mais): o painel completo com período e todos os gráficos
+function telaRelatorios(){
+  const pn=st.dados.painel;
   const per=(k,t)=>`<button class="chip${st.periodo===k?' on':''}" onclick="st.periodo=${k};st.diaSel=null;st.dados.painel=null;render();carregar()">${t}</button>`;
   const tg=(k,t)=>`<button class="chip${st.grafico===k?' on':''}" style="height:32px;font-size:12.5px" onclick="st.grafico='${k}';render()">${t}</button>`;
   let painel='<div class="sk" style="height:210px"></div>',resto='';
   if(pn){
     const t=pn.total,a=pn.anterior,conv=t.pedidos?Math.round(t.pedidos_venda/t.pedidos*100):null;
     const kpi=(v,l,extra)=>`<div class="mini"><b>${v}</b><span>${l}</span>${extra||''}</div>`;
-    painel=`<div class="card" data-tour="resumo">
+    painel=`<div class="card">
         <div class="row"><span class="lbl">Vendido · ${st.periodo} dias</span><span class="mut">${ddmm(pn.de)} a ${ddmm(pn.ate)}</span></div>
         <div class="big">${brl0(t.valor)}${varHTML(varPct(t.valor,a.valor))}</div>
         <div class="mut">Período anterior: ${brl0(a.valor)}</div>
         <div class="grid3">${kpi(t.vendas,'vendas',varHTML(varPct(t.vendas,a.vendas)))}${kpi(t.pecas,'peças')}${kpi(t.ticket?brl0(t.ticket):'—','ticket médio')}</div>
         <div class="grid3" style="grid-template-columns:repeat(2,minmax(0,1fr))">${kpi(t.pedidos,'pedidos no catálogo',varHTML(varPct(t.pedidos,a.pedidos)))}${kpi(conv!=null?conv+'%':'—','pedidos que viraram venda')}</div>
       </div>`;
-    resto=`<div class="card" data-tour="grafico"><div class="row" style="align-items:center"><span class="lbl">Por dia</span><div class="chips" style="gap:6px">${tg('valor','R$')}${tg('vendas','Vendas')}${tg('pedidos','Pedidos')}</div></div>${graficoDias(pn)}</div>
+    resto=`<div class="card"><div class="row" style="align-items:center"><span class="lbl">Por dia</span><div class="chips" style="gap:6px">${tg('valor','R$')}${tg('vendas','Vendas')}${tg('pedidos','Pedidos')}</div></div>${graficoDias(pn)}</div>
       ${pn.origens.length?`<div class="card"><span class="lbl">De onde vieram as vendas</span>${barrasLista(pn.origens,x=>esc(origNome(x.origem)),x=>x.valor,x=>`${brl0(x.valor)} <span class="mut">· ${x.n}</span>`)}</div>`:''}
       ${pn.produtos.length?`<div class="card"><span class="lbl">Mais pedidos no catálogo</span>${barrasLista(pn.produtos,x=>esc(x.nome),x=>x.qtd,x=>`${x.qtd} pç`)}</div>`:''}
       ${pn.cidades.length?`<div class="card"><span class="lbl">Cidades que mais pedem</span>${barrasLista(pn.cidades,x=>esc(x.cidade),x=>x.n,x=>`${x.n} pedido${x.n===1?'':'s'}`)}</div>`:''}
       ${!t.vendas&&!t.pedidos?'<div class="mut" style="text-align:center">Ainda sem movimento neste período. Registre suas vendas e marque os pedidos do catálogo para o painel se encher.</div>':''}`;
   }
-  // ordem: resumo → registrar venda → pedidos novos (o que pede ação) → gráficos
-  return `<div class="chips" data-tour="periodo">${per(7,'7 dias')}${per(30,'30 dias')}${per(90,'90 dias')}</div>
-    ${painel}
-    <button class="btn pri big" data-tour="registrar" onclick="ir('vendas','registrar')">${svg('<path d="M12 5v14M5 12h14"/>',22)} Registrar venda</button>
-    ${d.novos.length?`<div class="row" style="align-items:center"><span style="font-weight:800;font-size:16px">🛍️ Pedidos novos (${d.novos.length})</span><button class="link" onclick="st.filtro='novo';ir('vendas','pedidos')">Ver todos</button></div>
-      ${d.novos.slice(0,3).map(p=>cardPedido(Object.assign({status:'novo'},p),false)).join('')}`:'<div class="mut" style="text-align:center">Nenhum pedido novo agora. Deixe o app aberto: quando chegar um pedido pelo catálogo, ele avisa com um bipe.</div>'}
-    ${resto}`;
+  return `<div class="h2">Relatórios</div><div class="chips">${per(7,'7 dias')}${per(30,'30 dias')}${per(90,'90 dias')}</div>
+    ${painel}${resto}
+    <button class="btn" onclick="ir('historico')">📜 Vendas registradas (90 dias)</button>`;
 }
 function telaPedidos(){
-  const ls=st.dados.pedidos;
-  const chip=(k,t)=>`<button class="chip${st.filtro===k?' on':''}" onclick="st.filtro='${k}';st.dados.pedidos=null;render();carregar()">${t}</button>`;
-  return `<div class="h2">Pedidos do catálogo</div>
-    <div class="chips">${chip('novo','Em aberto')}${chip('venda','Viraram venda')}${chip('nao','Não fecharam')}</div>
-    ${!ls?'<div class="sk" style="height:96px"></div><div class="sk" style="height:96px"></div><div class="sk" style="height:96px"></div>':ls.length?ls.map(p=>cardPedido(p,true)).join(''):'<div class="vazio">Nenhum pedido aqui.</div>'}
-    <div class="mut">Ao marcar <b style="color:var(--txt)">Virou venda</b>, a venda entra no seu resumo, na planilha Comercial e no relatório da FLOOW.</div>`;
+  const ls=st.dados.pedidos,d=st.dados.inicio,n=d?(d.novos_total!=null?d.novos_total:d.novos.length):null;
+  const chip=(k,t,c)=>`<button class="chip${st.filtro===k?' on':''}" onclick="st.filtro='${k}';st.dados.pedidos=null;render();carregar()">${t}${c?` <b>${c}</b>`:''}</button>`;
+  return `<div class="h2">Pedidos</div>
+    <div class="chips">${chip('novo','Em aberto',n)}${chip('venda','Viraram venda')}${chip('nao','Não fecharam')}</div>
+    ${!ls?'<div class="sk" style="height:96px"></div><div class="sk" style="height:96px"></div><div class="sk" style="height:96px"></div>':ls.length?ls.map(p=>cardPedido(p)).join(''):`<div class="vazio">${st.filtro==='novo'?'Tudo respondido ✓':'Nenhum pedido aqui.'}</div>`}`;
+}
+// 📅 SEU PROJETO: o que a equipe FLOOW agendou e já fez para a loja (vem da agenda do FLOOW Gestão)
+const projChave=()=>'floow-proj-visto-'+(S&&S.code);
+function projVistoEm(){try{return localStorage.getItem(projChave())||'';}catch(e){return '';}}
+function projNovos(){ // novidades desde a última vez que a dona abriu "Seu projeto"
+  const pj=st.dados.projeto;if(!pj||!pj.itens)return 0;
+  const v=projVistoEm();if(!v){projMarcarVisto();return 0;} // 1º uso: começa do zero
+  return pj.itens.filter(x=>x.atualizado_em>v&&(x.feito||x.data>=pj.hoje)).length;
+}
+function projMarcarVisto(){const pj=st.dados.projeto;if(!pj)return;const m=pj.itens.reduce((a,x)=>x.atualizado_em>a?x.atualizado_em:a,'')||new Date().toISOString();
+  try{if(m>(localStorage.getItem(projChave())||''))localStorage.setItem(projChave(),m);}catch(e){}}
+const DSEM=['dom','seg','ter','qua','qui','sex','sáb'];
+function projDia(d,h){return d===h?'Hoje':d===somaDias(h,1)?'Amanhã':DSEM[new Date(d+'T12:00:00').getDay()]+' '+ddmm(d);}
+function projItem(x,h,visto,curto){
+  const hora=x.hora?x.hora+(x.fim?'–'+x.fim:''):'';
+  const sub=[curto||x.feito?projDia(x.data,h):'',hora,x.quem?'com '+esc(x.quem):''].filter(Boolean).join(' · ');
+  const novo=visto&&x.atualizado_em>visto;
+  return `<div class="pj${x.feito?' feito':''}"><div class="em">${x.feito?'✅':esc(x.emoji||'📌')}</div><div style="flex:1;min-width:0">
+    <div class="t">${esc(x.titulo)}${novo?' <span class="tag novo">novo</span>':''}</div><div class="s">${sub}</div>
+    ${!curto&&!x.feito&&x.local?`<div class="s">📍 ${esc(x.local)}</div>`:''}
+    ${!curto&&!x.feito&&x.link?`<a class="btn sm${x.data===h?' pri':''}" style="margin-top:8px" href="${esc(x.link)}" target="_blank" rel="noopener">🎥 Entrar na reunião</a>`:''}</div></div>`;
+}
+function projResumo(){ // cartão no Início
+  const pj=st.dados.projeto;if(!pj||!pj.itens||!pj.itens.length)return '';
+  const prox=pj.itens.filter(x=>!x.feito&&x.data>=pj.hoje).slice(0,2),n=projNovos();
+  if(!prox.length&&!n)return '';
+  return `<div class="card" data-tour="projeto" style="cursor:pointer" onclick="ir('projeto')">
+    <div class="row" style="align-items:center"><span class="lbl">📅 Seu projeto com a FLOOW</span>${n?`<span class="bdg">${n} novidade${n===1?'':'s'}</span>`:'<span class="mut">Ver ›</span>'}</div>
+    ${prox.length?prox.map(x=>projItem(x,pj.hoje,'',true)).join(''):'<div class="mut">Tem atividade nova concluída. Toque para ver.</div>'}</div>`;
+}
+function telaProjeto(){
+  const pj=st.dados.projeto;if(!pj)return '<div class="h2">Seu projeto</div><div class="sk" style="height:120px"></div><div class="sk" style="height:120px"></div>';
+  const h=pj.hoje,visto=projVistoEm(),its=pj.itens||[];
+  const prox=its.filter(x=>!x.feito&&x.data>=h),feitos=its.filter(x=>x.feito).sort((a,b)=>(b.data+(b.hora||'')).localeCompare(a.data+(a.hora||''))).slice(0,15);
+  const dias=[];prox.forEach(x=>{const u=dias[dias.length-1];if(u&&u.d===x.data)u.ls.push(x);else dias.push({d:x.data,ls:[x]});});
+  return `<div class="h2">Seu projeto</div>
+    <div class="mut">O que a equipe FLOOW está fazendo pela sua loja. ${st.aviso==='ligado'?'Você recebe um aviso 🔔 quando algo é agendado ou concluído.':'Ligue o 🔔 aviso (Mais → Aviso e ajuda) para saber quando algo for agendado ou concluído.'}</div>
+    ${dias.length?dias.map(g=>`<div class="dia">${projDia(g.d,h)}</div><div class="card">${g.ls.map(x=>projItem(x,h,visto)).join('')}</div>`).join('')
+      :'<div class="card" style="text-align:center"><b>Nada agendado agora</b><div class="mut">Quando a FLOOW marcar uma reunião ou atividade para a sua loja, ela aparece aqui.</div></div>'}
+    ${feitos.length?`<div class="dia">✅ Feito recentemente</div><div class="card">${feitos.map(x=>projItem(x,h,visto)).join('')}</div>`:''}`;
+}
+// ☰ MAIS: o resto do app numa lista simples
+function telaMais(){
+  const n=projNovos(),av=st.aviso==='ligado'?'Aviso de pedido ligado neste aparelho':'Ligue o aviso de pedido no celular';
+  const it=(aba,ic,t,s,extra)=>`<button class="mi" onclick="ir('${aba}')"><span class="ic">${ic}</span><span class="tx">${t}${s?`<small>${s}</small>`:''}</span>${extra||''}<span class="seta">›</span></button>`;
+  return `<div class="h2">Mais</div>
+    <div class="lista">${it('projeto','📅','Seu projeto','O que a FLOOW agendou e já fez',n?`<span class="bdg">${n}</span>`:'')}</div>
+    <div class="lista">${it('excursoes','🚌','Excursões','Busque pela cidade da cliente')}${it('playbook','📖','Playbook de vendas','Mensagens prontas para o WhatsApp')}${it('clientes','👥','Clientes','Quem comprou e quem sumiu')}${it('relatorios','📊','Relatórios','Vendas por dia, origens, produtos e cidades')}</div>
+    <div class="lista">${it('compartilhar','🔗','Compartilhar catálogo','Link e mensagens prontas')}${it('dados','🏬','Dados da loja','WhatsApp, pedido mínimo, endereço')}${it('info','🔔','Aviso e ajuda',av)}</div>
+    <div class="lista"><button class="mi" style="color:var(--bad)" onclick="if(confirm('Sair do app neste aparelho?'))sair()"><span class="ic">↩</span><span class="tx">Sair<small>${esc(S.email||'')}</small></span></button></div>`;
 }
 function telaVender(){
   const vs=st.dados.vendas;
@@ -576,13 +667,6 @@ function indicarExcursao(){
     try{await chamar('app_excursao_indicar',{excursao:x});el.remove();toast('✓ Obrigado! A FLOOW vai conferir');}catch(e){toast(e.message);}};
 }
 
-// 💰 VENDAS (pasta): pedidos · registrar · histórico · clientes · playbook
-function telaVendas(){
-  const s=st.sub.vendas;
-  const corpo=s==='pedidos'?telaPedidos():s==='registrar'?telaVender():s==='historico'?telaHistorico():s==='playbook'?telaPlaybook():telaClientes();
-  return segs('vendas',[['pedidos','Pedidos'],['registrar','Registrar'],['playbook','📖 Playbook'],['clientes','Clientes'],['historico','Histórico']])+corpo;
-}
-
 // 📖 PLAYBOOK DE VENDAS NO WHATSAPP (o da FLOOW: 8 mensagens, objeções, follow-up, etiquetas).
 // O lojista preenche os dados da loja UMA vez; as mensagens saem prontas, sem colchetes.
 const PB_CAMPOS=[['vendedor','Seu nome (quem atende)','Ex.: Carla'],['segmento','Segmento','Ex.: moda fitness'],['anos','Há quantos anos no mercado','Ex.: 8'],['cidade','Onde fica a confecção','Ex.: Santa Cruz do Capibaribe - PE'],
@@ -705,19 +789,13 @@ function telaClientes(){
         ${wa.length>=12?`<a class="btn" style="color:var(--ok)" href="https://wa.me/${wa}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${svg(ICON.zap,18)} Chamar no WhatsApp</a>`:''}</div>`;}).join('')}`;
 }
 
-// 🛒 SITE (pasta): produtos · compartilhar · dados da loja
-function telaSite(){
-  const s=st.sub.site;
-  const corpo=s==='produtos'?telaProdutos():s==='compartilhar'?telaCompartilhar():telaDados();
-  return segs('site',[['produtos','Produtos'],['compartilhar','Compartilhar'],['dados','Dados da loja']])+corpo;
-}
 function linkCatalogo(){const l=st.dados.loja||{};return CATALOGO_BASE+(l.slug||S.slug||'')+'/';}
 function telaCompartilhar(){
   const link=linkCatalogo();
   const msgs=[['Para clientes novas',`Olá! 😍 Conheça a coleção da ${S.nome} no atacado: escolha as peças, monte seu pedido e mande direto no nosso WhatsApp 👉 ${link}`],
     ['Novidades',`Chegou novidade na ${S.nome}! 🔥 Veja as peças novas e garanta as suas antes de esgotar: ${link}`],
     ['Bio do Instagram',`🛍️ Catálogo atacado · pedido pelo WhatsApp 👇\n${link}`]];
-  return `<div class="card"><span class="lbl">Seu catálogo</span><b style="word-break:break-all">${esc(link)}</b>
+  return `<div class="h2">Compartilhar catálogo</div><div class="card"><span class="lbl">Seu catálogo</span><b style="word-break:break-all">${esc(link)}</b>
       <div class="acts"><a class="btn" href="${esc(link)}" target="_blank" rel="noopener">👀 Abrir</a><button class="btn pri" onclick="copiar('${esc(link)}','✓ Link copiado')">📋 Copiar link</button></div></div>
     ${msgs.map(([t,m],i)=>`<div class="card"><span class="lbl">${t}</span><div style="white-space:pre-line;font-size:14px">${esc(m)}</div>
       <button class="btn" onclick="copiar(st.__msgs[${i}],'✓ Mensagem copiada')">📋 Copiar mensagem</button></div>`).join('')}`;
@@ -728,7 +806,7 @@ function telaDados(){
   setTimeout(()=>{const b=$('#lSalvar');if(!b)return;b.onclick=async()=>{const num=s=>Number(String(s).replace(/[^\d.,]/g,'').replace(',','.'))||0;
     const dados={whatsapp:$('#lZap').value,local:$('#lLocal').value,instagram:$('#lInsta').value};dados.min_pecas=Math.round(num($('#lMin').value));dados.min_valor=num($('#lMinV').value);
     b.disabled=true;try{await chamar('app_loja_salvar',{loja:dados});toast('✓ Dados da loja salvos');st.dados.loja=null;carregar();}catch(e){toast(e.message);b.disabled=false;}};},0);
-  return `<div class="card">
+  return `<div class="h2">Dados da loja</div><div class="card">
     <label class="f"><span>WhatsApp que recebe os pedidos</span><input class="in" id="lZap" inputmode="tel" value="${esc(c.whatsapp||'')}" placeholder="5581999999999"></label>
     <div class="row"><label class="f" style="flex:1"><span>Pedido mínimo em peças</span><input class="in" id="lMin" inputmode="numeric" value="${esc(c.min_pecas||'')}" placeholder="0 = sem"></label><label class="f" style="flex:1"><span>Pedido mínimo em R$</span><input class="in" id="lMinV" inputmode="decimal" value="${esc(c.min_valor||'')}" placeholder="0 = sem"></label></div><div class="dica">Com os dois preenchidos, vale o que a cliente atingir primeiro.</div>
     <label class="f"><span>Endereço (aparece no rodapé do catálogo)</span><input class="in" id="lLocal" value="${esc(c.local||'')}"></label>
@@ -742,13 +820,14 @@ function telaInfo(){
   const ios=/iphone|ipad/i.test(navigator.userAgent);
   const instalado=window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches;
   const dica=(t,x)=>`<details class="card"><summary style="cursor:pointer;font-weight:800;list-style:none">${t}</summary><div class="mut" style="margin-top:8px;line-height:1.6">${x}</div></details>`;
-  return `<div class="h2">Informações</div>
-    <div class="card"><div class="row" style="align-items:center"><div style="min-width:0"><b>${esc(S.nome)}</b><div class="mut" style="word-break:break-all">${esc(S.email||'')}</div></div><button class="btn sm badb" onclick="if(confirm('Sair do app neste aparelho?'))sair()">Sair</button></div></div>
+  return `<div class="h2">Aviso e ajuda</div>
+    ${avisoCard()}
     ${instalado?'':dica('📲 Colocar o app na tela inicial',ios?'No Safari: toque em <b>Compartilhar</b> (o quadrado com a seta) → <b>Adicionar à Tela de Início</b> → <b>Adicionar</b>.':'No Chrome: toque nos <b>3 pontinhos</b> → <b>Adicionar à tela inicial</b> (ou <b>Instalar app</b>).')}
-    ${dica('🛍️ Pedidos do catálogo','Quando uma cliente envia um pedido pelo seu catálogo, ele aparece em <b>Vendas → Pedidos</b> e o app avisa com um bipe (com o app aberto). Confirme pelo WhatsApp e marque <b>Virou venda</b> ou <b>Não fechou</b>.')}
-    ${dica('💰 Registrar venda','Vendeu fora do catálogo (WhatsApp, loja, excursão)? Registre em <b>Vendas → Registrar</b>. Leva 10 segundos e vai para o seu painel e para a planilha da FLOOW.')}
-    ${dica('👗 Produtos','Em <b>Site → Produtos</b> você cadastra peças, fotos, cores e tamanhos e marca o que esgotou. Muda no catálogo na hora.')}
-    ${dica('🚌 Excursões','Busque pela cidade da cliente e toque em <b>Enviar p/ cliente</b>: a mensagem com embarque, rota e contato é copiada para você colar na conversa.')}
+    ${dica('🛍️ Pedidos do catálogo','Quando uma cliente envia um pedido pelo seu catálogo, ele aparece em <b>Pedidos</b> e no <b>Início</b>. Com o <b>🔔 aviso</b> ligado, o celular e o computador avisam na hora, mesmo com o app fechado. Toque em <b>💬 WhatsApp</b> para confirmar e depois marque <b>Virou venda</b> ou <b>Não fechou</b>.')}
+    ${dica('➕ Registrar venda','Vendeu fora do catálogo (WhatsApp, loja, excursão)? Toque no <b>+</b> amarelo no meio do menu. Leva 10 segundos e vai para o seu painel e para a planilha da FLOOW.')}
+    ${dica('👗 Produtos','Na aba <b>Produtos</b> você cadastra peças, fotos, cores e tamanhos e marca o que esgotou. Muda no catálogo na hora.')}
+    ${dica('📅 Seu projeto','Em <b>Mais → Seu projeto</b> você vê as reuniões e as atividades que a equipe FLOOW marcou para a sua loja, e o que já foi feito. O link da reunião fica lá.')}
+    ${dica('🚌 Excursões','Em <b>Mais → Excursões</b>, busque pela cidade da cliente e toque em <b>Enviar p/ cliente</b>: a mensagem com embarque, rota e contato é copiada para você colar na conversa.')}
     <button class="btn" onclick="tourIniciar(true)">🧭 Ver o tour de novo</button>
     <div class="mut" style="text-align:center">FLOOW APP · feito pela FLOOW Digital 💛</div>`;
 }
@@ -756,39 +835,42 @@ function render(){
   const a=$('#app');
   if(!S||!S.token||!S.code){a.innerHTML=telaLogin();return;}
   const ini=(S.nome||'?').split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();
-  const novos=st.dados.inicio?st.dados.inicio.novos.length:0;
+  const d=st.dados.inicio,novos=d?(d.novos_total!=null?d.novos_total:d.novos.length):0,nProj=projNovos();
   // listas usadas pelos botões "copiar" (texto longo não vai dentro do onclick)
   if(st.aba==='excursoes'&&st.dados.excursoes){const b=semAcento(st.busca);st.__exc=st.dados.excursoes.filter(e=>!b||[e.nome,e.cidade,...(e.destinos||[])].some(x=>semAcento(x).includes(b))).slice(0,60);}
-  if(st.aba==='site'&&st.sub.site==='compartilhar'){const link=linkCatalogo();st.__msgs=[`Olá! 😍 Conheça a coleção da ${S.nome} no atacado: escolha as peças, monte seu pedido e mande direto no nosso WhatsApp 👉 ${link}`,`Chegou novidade na ${S.nome}! 🔥 Veja as peças novas e garanta as suas antes de esgotar: ${link}`,`🛍️ Catálogo atacado · pedido pelo WhatsApp 👇\n${link}`];}
-  const tela={inicio:telaInicio,vendas:telaVendas,site:telaSite,excursoes:telaExcursoes,info:telaInfo}[st.aba]();
+  if(st.aba==='compartilhar'){const link=linkCatalogo();st.__msgs=[`Olá! 😍 Conheça a coleção da ${S.nome} no atacado: escolha as peças, monte seu pedido e mande direto no nosso WhatsApp 👉 ${link}`,`Chegou novidade na ${S.nome}! 🔥 Veja as peças novas e garanta as suas antes de esgotar: ${link}`,`🛍️ Catálogo atacado · pedido pelo WhatsApp 👇\n${link}`];}
+  const TELAS={inicio:telaInicio,pedidos:telaPedidos,vender:telaVender,produtos:telaProdutos,mais:telaMais,projeto:telaProjeto,excursoes:telaExcursoes,
+    playbook:()=>'<div class="h2">Playbook de vendas</div>'+telaPlaybook(),clientes:()=>'<div class="h2">Clientes</div>'+telaClientes(),relatorios:telaRelatorios,
+    historico:()=>'<div class="h2">Vendas registradas</div>'+telaHistorico(),compartilhar:telaCompartilhar,dados:telaDados,info:telaInfo};
+  if(!TELAS[st.aba])st.aba='inicio';
+  const volta=st.aba==='historico'?`<button class="link voltar" onclick="ir('relatorios')">‹ Relatórios</button>`:SOB_MAIS.includes(st.aba)?voltar():'';
+  const tela=volta+TELAS[st.aba]();
+  const abaNav=SOB_MAIS.includes(st.aba)?'mais':st.aba;
+  const bt=(k,t,bd)=>`<button class="${abaNav===k?'on':''}" data-tour="tab-${k}" onclick="ir('${k}')">${svg(ICON[k])}${t}${bd?`<span class="bd">${bd}</span>`:''}</button>`;
   a.innerHTML=`<header class="top"><div class="logo">${S.logo?`<img src="${esc(S.logo)}" alt="">`:esc(ini)}</div><div class="n"><small>${saud()} 👋</small><b>${esc(S.nome)}</b></div>
-      <button class="ico-btn" data-tour="compartilhar" onclick="ir('site','compartilhar')" aria-label="Compartilhar catálogo" title="Compartilhar catálogo">${svg('<path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/>',22)}</button></header>
+      <button class="ico-btn" onclick="ir('compartilhar')" aria-label="Compartilhar catálogo" title="Compartilhar catálogo">${svg('<path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/>',22)}</button></header>
     <main>${tela}</main>
-    <nav class="tab" aria-label="Menu"><div class="in2">${[['inicio','Início'],['vendas','Vendas'],['site','Site'],['excursoes','Excursões'],['info','Info']].map(([k,t])=>
-      `<button class="${st.aba===k?'on':''}" data-tour="tab-${k}" onclick="ir('${k}')">${svg(ICON[k])}${t}${k==='vendas'&&novos?`<span class="bd">${novos}</span>`:''}</button>`).join('')}</div></nav>`;
+    <nav class="tab" aria-label="Menu"><div class="in2">${bt('inicio','Início')}${bt('pedidos','Pedidos',novos)}
+      <button class="mais-btn${st.aba==='vender'?' on':''}" data-tour="vender" onclick="ir('vender')" aria-label="Registrar venda" title="Registrar venda">${svg('<path d="M12 5v14M5 12h14"/>',30)}</button>
+      ${bt('produtos','Produtos')}${bt('mais','Mais',nProj)}</div></nav>`;
 }
 function saud(){const h=new Date().getHours();return h<12?'Bom dia':h<18?'Boa tarde':'Boa noite';}
 
 // 🧭 TOUR de boas-vindas: na 1ª vez, destaca cada parte do app e explica para que serve
 const TOUR=[
-  {alvo:null,t:'Bem-vinda ao FLOOW APP! 💛',x:'Em 1 minuto a gente te mostra onde fica cada coisa. Toque em <b>Próximo</b>.'},
-  {alvo:'resumo',t:'Seu painel',x:'Quanto você vendeu no período, quantas vendas, peças, ticket médio e quantos pedidos chegaram pelo catálogo. As setinhas comparam com o período anterior.'},
-  {alvo:'periodo',t:'Escolha o período',x:'Veja os números dos últimos <b>7, 30 ou 90 dias</b>.'},
-  {alvo:'registrar',t:'Registrar venda',x:'Vendeu pelo WhatsApp, na loja ou na excursão? Registre aqui em 10 segundos. É isso que deixa o seu painel e o relatório da FLOOW certinhos.'},
-  {alvo:'grafico',t:'Gráficos',x:'Vendas por dia, de onde vieram as clientes, os produtos mais pedidos e as cidades que mais compram. Toque numa barra para ver o dia.'},
-  {alvo:'tab-vendas',t:'Vendas',x:'Os <b>pedidos do catálogo</b> chegam aqui (com bipe, se o app estiver aberto). Também tem o <b>histórico</b> e seus <b>clientes</b>, com quem comprou e sumiu.'},
-  {alvo:'tab-site',t:'Site',x:'Seu catálogo: cadastre <b>produtos</b>, fotos, cores e tamanhos, marque o que esgotou e mude os <b>dados da loja</b>. Muda no catálogo na hora.'},
-  {alvo:'tab-excursoes',t:'Excursões',x:'Mais de 300 excursões do Moda Center. Busque pela cidade da cliente e envie as informações com um toque.'},
-  {alvo:'compartilhar',t:'Compartilhar',x:'Copie o link do seu catálogo e mensagens prontas para mandar às clientes e colocar no Instagram.'},
-  {alvo:'tab-info',t:'Informações',x:'Dicas de uso, como colocar o app na tela inicial e sair da conta. Dá para rever este tour lá. Bom trabalho! 🚀'},
+  {alvo:null,t:'Bem-vinda ao FLOOW APP! 💛',x:'O app ficou mais simples. Em 30 segundos a gente te mostra onde fica cada coisa.'},
+  {alvo:'tab-pedidos',t:'Pedidos',x:'Os pedidos do catálogo chegam aqui (e no Início). Toque em <b>💬 WhatsApp</b> para confirmar com a cliente e depois marque <b>Virou venda</b> ou <b>Não fechou</b>.'},
+  {alvo:'vender',t:'Registrar venda',x:'Vendeu pelo WhatsApp, na loja ou na excursão? Toque no <b>+</b> e registre em 10 segundos. É isso que deixa o seu painel e o relatório da FLOOW certinhos.'},
+  {alvo:'tab-produtos',t:'Produtos',x:'Cadastre peças, fotos, cores e tamanhos e marque o que esgotou. Muda no catálogo na hora.'},
+  {alvo:'tab-mais',t:'Mais',x:'<b>Seu projeto</b> com a FLOOW (reuniões e atividades), excursões, playbook de vendas, clientes, relatórios, dados da loja e o <b>🔔 aviso de pedido</b>. Bom trabalho! 🚀'},
 ];
 let tourI=-1;
 function tourIniciar(forcar){
-  if(!forcar){try{if(localStorage.getItem('floow-app-tour-v1'))return;}catch(e){}}
+  if(!forcar){try{if(localStorage.getItem('floow-app-tour-v2'))return;}catch(e){}}
   if(st.aba!=='inicio'){st.aba='inicio';render();carregar();}
   tourI=0;setTimeout(tourPintar,350);
 }
-function tourFim(){tourI=-1;const o=$('#tourOv');if(o)o.remove();try{localStorage.setItem('floow-app-tour-v1','1');}catch(e){}}
+function tourFim(){tourI=-1;const o=$('#tourOv');if(o)o.remove();try{localStorage.setItem('floow-app-tour-v2','1');}catch(e){}}
 function tourPintar(){
   let o=$('#tourOv');if(tourI<0){if(o)o.remove();return;}
   const p=TOUR[tourI],el=p.alvo?document.querySelector('[data-tour="'+p.alvo+'"]'):null;
@@ -814,7 +896,75 @@ setInterval(async()=>{
   if(!S||!S.token||!S.code||document.visibilityState!=='visible'||document.querySelector('.sheet')||tourI>=0)return;
   try{const d=await chamar('app_inicio');st.dados.inicio=d;avisarNovos(d.novos);if(st.aba==='inicio')render();}catch(e){}
 },30000);
-render();if(S&&S.token&&S.code)carregar();
+// ═══ 🔔 AVISO DE PEDIDO NOVO no celular/computador (Web Push) ═══
+// st.aviso: 'ligado' | 'desligado' | 'bloqueado' (negou a permissão) | 'ios' (iPhone fora da tela inicial) | 'sem' (aparelho não aceita)
+const SW_AVISO='/floow-app-sw.js';
+function avisoAparelho(){const u=navigator.userAgent;return (/iphone|ipad/i.test(u)?'iPhone':/android/i.test(u)?'Android':/windows/i.test(u)?'Computador Windows':/mac os/i.test(u)?'Mac':'Aparelho')+' · '+(/edg\//i.test(u)?'Edge':/chrome/i.test(u)?'Chrome':/safari/i.test(u)?'Safari':/firefox/i.test(u)?'Firefox':'navegador');}
+async function avisoReg(){return navigator.serviceWorker.register(SW_AVISO,{scope:'/loja.html'});}
+async function avisoChecar(){
+  const ios=/iphone|ipad/i.test(navigator.userAgent),instalado=window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  let e='sem';
+  if('serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window){
+    if(Notification.permission==='denied')e='bloqueado';
+    else{try{const r=await navigator.serviceWorker.getRegistration('/loja.html');const s=r&&r.active&&r.active.scriptURL.includes(SW_AVISO)?await r.pushManager.getSubscription():null;e=s&&Notification.permission==='granted'?'ligado':'desligado';}catch(x){e='desligado';}}
+  }else if(ios&&!instalado)e='ios';
+  if(st.aviso!==e){st.aviso=e;if(S&&S.token&&S.code&&['inicio','info','mais','projeto'].includes(st.aba))render();}
+}
+async function avisoLigar(){
+  if(st.aviso==='ios'){toast('No iPhone: primeiro coloque o app na tela inicial (Info → 📲) e abra por lá');ir('info');return;}
+  if(st.aviso==='sem'){toast('Este navegador não aceita aviso. Use o Chrome (Android/computador) ou o app na tela inicial (iPhone).');return;}
+  try{
+    const perm=await Notification.requestPermission();
+    if(perm!=='granted'){st.aviso=perm==='denied'?'bloqueado':'desligado';render();toast('Sem permissão: o aparelho não deixou mandar aviso');return;}
+    const reg=await avisoReg();await navigator.serviceWorker.ready;
+    const {chave}=await chamar('app_push_chave');
+    const b=atob(chave.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((chave.length+3)%4)),k=new Uint8Array(b.length);for(let i=0;i<b.length;i++)k[i]=b.charCodeAt(i);
+    let sub=await reg.pushManager.getSubscription();
+    if(sub&&sub.options&&sub.options.applicationServerKey&&btoa(String.fromCharCode(...new Uint8Array(sub.options.applicationServerKey)))!==btoa(b)){await sub.unsubscribe();sub=null;}
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:k});
+    const j=await chamar('app_push_ligar',{sub:sub.toJSON(),aparelho:avisoAparelho()});
+    st.aviso='ligado';render();toast(j.teste?'✅ Aviso ligado! Chegou um aviso de teste?':'✅ Aviso ligado neste aparelho');
+  }catch(e){toast('⚠️ Não consegui ligar o aviso: '+(e.message||e));avisoChecar();}
+}
+async function avisoDesligar(silencioso){
+  try{const r=await navigator.serviceWorker.getRegistration('/loja.html');const s=r&&await r.pushManager.getSubscription();
+    if(s){try{await chamar('app_push_desligar',{endpoint:s.endpoint});}catch(e){}await s.unsubscribe();}}catch(e){}
+  st.aviso='desligado';if(!silencioso){render();toast('Aviso desligado neste aparelho');}
+}
+async function avisoTestar(){
+  try{const r=await navigator.serviceWorker.getRegistration('/loja.html');const s=r&&await r.pushManager.getSubscription();if(!s){avisoChecar();return;}
+    const j=await chamar('app_push_teste',{endpoint:s.endpoint});toast(j.teste?'Aviso de teste enviado 🔔':'⚠️ O aviso não saiu. Desligue e ligue de novo.');}
+  catch(e){toast('⚠️ '+e.message);}
+}
+function avisoFaixa(){
+  if(st.aviso==='ligado'||st.aviso==='sem'||!st.aviso)return '';
+  try{if(localStorage.getItem('floow-aviso-faixa')===String(S.code))return '';}catch(e){}
+  const x=st.aviso==='bloqueado'?'O aviso está bloqueado neste aparelho. Toque para ver como liberar.':st.aviso==='ios'?'No iPhone, coloque o app na tela inicial para receber aviso de pedido.':'Receba um aviso no celular/computador a cada pedido novo, mesmo com o app fechado.';
+  return `<div class="card" style="border-color:var(--brand);display:flex;gap:10px;align-items:center"><div style="font-size:26px">🔔</div><div style="flex:1;min-width:0"><b>Aviso de pedido novo</b><div class="mut">${x}</div></div>
+    <div style="display:flex;flex-direction:column;gap:6px"><button class="btn sm pri" onclick="${st.aviso==='desligado'?'avisoLigar()':"ir('info')"}">${st.aviso==='desligado'?'Ligar':'Ver'}</button><button class="link" style="color:var(--mut);font-size:12px" onclick="try{localStorage.setItem('floow-aviso-faixa','${esc(S.code)}')}catch(e){};render()">Agora não</button></div></div>`;
+}
+function avisoCard(){
+  const e=st.aviso,ios=/iphone|ipad/i.test(navigator.userAgent);
+  const corpo=e==='ligado'?`<div class="mut">✅ Ligado neste aparelho. A cada pedido novo do catálogo, chega uma notificação aqui. Ligue também no computador e nos outros celulares da loja (cada aparelho liga o seu).</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" onclick="avisoTestar()">Mandar aviso de teste</button><button class="btn sm badb" onclick="if(confirm('Desligar o aviso neste aparelho?'))avisoDesligar()">Desligar</button></div>`
+    :e==='bloqueado'?`<div class="mut">O aparelho bloqueou o aviso para este app. Para liberar: ${ios?'Ajustes do iPhone → <b>Notificações</b> → <b>FLOOW APP</b> → Permitir.':'toque no <b>cadeado</b> ao lado do endereço (ou nos 3 pontinhos → Configurações do site) → <b>Notificações → Permitir</b>.'} Depois volte aqui e toque em Ligar.</div><button class="btn sm pri" onclick="avisoLigar()">Ligar</button>`
+    :e==='ios'?`<div class="mut">No iPhone, o aviso só funciona com o app <b>na tela inicial</b>: no Safari toque em <b>Compartilhar</b> → <b>Adicionar à Tela de Início</b>, abra o FLOOW APP por lá e volte aqui.</div>`
+    :e==='sem'?`<div class="mut">Este navegador não aceita aviso. Use o <b>Chrome</b> (Android e computador) ou, no iPhone, o app na tela inicial.</div>`
+    :`<div class="mut">Receba uma notificação a cada pedido novo do catálogo, mesmo com o app fechado. Ligue em cada aparelho: celular e computador.</div><button class="btn sm pri" onclick="avisoLigar()">🔔 Ligar aviso neste aparelho</button>`;
+  return `<div class="card"><b>🔔 Aviso de pedido novo</b>${corpo}</div>`;
+}
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.addEventListener('message',ev=>{const t=ev.data&&ev.data.tipo;if(!S||!S.token||!S.code)return;
+    if(t==='abrir'&&ev.data.tela==='projeto')ir('projeto');
+    else if(t==='abrir'||t==='abrir-pedidos'){st.filtro='novo';st.dados.pedidos=null;ir('pedidos');}
+    else if(t==='projeto-novo'){if(['inicio','projeto','mais'].includes(st.aba))carregar();}
+    else if(t==='pedido-novo'&&!document.querySelector('.sheet')&&['inicio','pedidos'].includes(st.aba)){st.dados.pedidos=null;carregar();}});
+  // mantém o service worker do aviso atualizado (se já foi ligado)
+  navigator.serviceWorker.getRegistration('/loja.html').then(r=>{if(r&&r.active&&r.active.scriptURL.includes(SW_AVISO))r.update().catch(()=>{});}).catch(()=>{});
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')avisoChecar();});
+if(location.hash==='#pedidos'||location.hash==='#projeto'){st.aba=location.hash.slice(1);st.filtro='novo';history.replaceState(null,'',location.pathname);}
+render();if(S&&S.token&&S.code){carregar();avisoChecar();}
 </script>
 </body>
 </html>

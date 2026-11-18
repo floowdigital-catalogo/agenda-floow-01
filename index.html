@@ -946,6 +946,10 @@
     </div>
     <label class="f">📝 Observação</label>
     <textarea class="t" id="fObs" placeholder="Alguma informação sobre a tarefa…" style="min-height:52px;font-size:13px"></textarea>
+    <div id="fCliVeWrap" style="margin-top:8px">
+      <div class="donetoggle" id="fCliVe" onclick="draftCliVe=!cliVeAtual();renderCliVe()"><span class="box" id="fCliVeBox"></span> 👁️ A cliente vê no FLOOW APP (Seu projeto)</div>
+      <div class="empty-hint" style="margin-top:4px">Aparece para clientes com loja no app: título, dia, hora, quem faz e se já foi feito. A observação nunca aparece.</div>
+    </div>
     <div class="donetoggle" id="fDone" onclick="toggleDone()"><span class="box" id="fDoneBox"></span> Marcar como concluído</div>
     <div id="fFixWrap" style="margin-top:8px">
       <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--txt-dim);cursor:pointer"><input type="checkbox" id="fFix" onchange="toggleFixar(this.checked)"> 🔁 Fixar (repetir toda semana)</label>
@@ -1476,6 +1480,7 @@ async function saveData(){
       }
       if(remote)state=mergeStates(remote,state);
       await window.storage.set(STORE_KEY,JSON.stringify(state),true);
+      agendaAvisarPlataforma();
     }catch(e){console.error(e);toast('Erro ao salvar');}
   });
   return saveChain;
@@ -4888,6 +4893,7 @@ function openEv(id,presetDate,presetClient){
   $('#fFixIni').value=rotEv?rotEv.ini:$('#fTime').value;$('#fFixFim').value=rotEv?rotEv.fim:$('#fEnd').value;
   $('#fFixDesde').value=rotEv?(rotEv.desde||$('#fDate').value):$('#fDate').value;
   $('#fFixWrap').style.display=ro?'none':'';
+  draftCliVe=null;$('#fCliVe').style.pointerEvents=ro?'none':'';$('#fCliVe').style.opacity=ro?'.6':'';
   renderFixar();
   renderTypeBtns();renderRespBtns();renderDoneToggle();renderPrio();updateDurHint();updateLocField();
   ['fClient','fDate','fTime','fEnd','fLoc','fMeet','fObs'].forEach(idf=>$('#'+idf).disabled=ro);
@@ -4921,9 +4927,10 @@ function renderFixar(){
   $('#fFix').checked=draftFixar;
   $('#fFixOpts').style.display=draftFixar?'':'none';
   $('#fClientWrap').style.display=draftFixar?'none':''; // tarefa fixa não precisa de cliente
+  renderCliVe();
   $('#fFixDias').innerHTML=ROT_DIAS.map((n,i)=>`<button type="button" class="dembtn ${draftDias.includes(i)?'on':''}" style="padding:6px 10px" onclick="fixDia(${i})">${n}</button>`).join('');
 }
-function pickDemand(id){draftType=id;const dl=respForDemand(id);if(dl.length)draftResp=dl[0].id;draftResps=null;renderTypeBtns();renderRespBtns();updateLocField();
+function pickDemand(id){draftType=id;const dl=respForDemand(id);if(dl.length)draftResp=dl[0].id;draftResps=null;renderTypeBtns();renderRespBtns();updateLocField();renderCliVe();
   const st=$('#fTime').value;if(st){const m=toMin(st)+typeDur(id);$('#fEnd').value=`${pad(Math.floor(m/60)%24)}:${pad(m%60)}`;updateDurHint();}}
 function renderTypeBtns(){$('#fTypes').innerHTML=TYPES_().map(t=>`<button class="typebtn${t.id===draftType?' on':''}" onclick="pickDemand('${t.id}')"><span class="em">${t.em}</span>${t.label}</button>`).join('');}
 function toggleResp(id){
@@ -4989,6 +4996,8 @@ function saveEv(){
   // etapa do projeto mantém o nome dela (ex.: "Alinhamento de 45 dias"), a menos que troquem a demanda
   const title=(evAnt&&evAnt.projeto&&evAnt.type===draftType)?evAnt.title:typeOf(draftType).label;
   const data={clientId:cid,title,type:draftType,date:$('#fDate').value||iso(new Date()),time:$('#fTime').value,end:$('#fEnd').value,loc:typeWantsLoc(draftType)?($('#fLoc').value||'').trim():'',meetLink:typeIsOnline(draftType)?($('#fMeet').value||'').trim():'',resp:resps?resps[0]:draftResp,resps:resps,done:draftDone,priority:draftPrio,obs:($('#fObs').value||'').trim(),equipe:equipe};
+  // 👁️ a cliente vê no FLOOW APP? só grava quando foge do padrão (padrão: tudo, menos tarefas internas)
+  {const ve=cliVeAtual(),padrao=!evInternoPadrao(evAnt,draftType);data.ocultoCliente=ve===padrao?undefined:!ve;}
   const evAtual=editingId?state.events.find(e=>e.id===editingId):null;
   // 🔁 Fixar: vira (ou atualiza) uma tarefa fixa — o gerador cria as dos próximos dias
   if(draftFixar){
@@ -5585,6 +5594,35 @@ async function lojaCall(body){
   if(!j.ok){const e=new Error(j.erro||('Erro '+r.status));e.status=r.status;throw e;}
   return j;
 }
+/* 📅 SEU PROJETO no FLOOW APP: a plataforma lê esta agenda sozinha a cada 5 min. Quando alguém com a senha
+   da FLOOW salva uma mudança nas tarefas, avisa a plataforma para copiar na hora (no máx. 1 vez a cada 40 s). */
+let agendaUltimaFoto='',agendaTimer=null;
+function agendaAvisarPlataforma(){
+  if(!rastSenha())return;
+  const foto=JSON.stringify(state.events||[]);if(foto===agendaUltimaFoto)return;
+  clearTimeout(agendaTimer);agendaTimer=setTimeout(async()=>{agendaUltimaFoto=foto;try{await lojaCall({acao:'adm_agenda_sync'});}catch(e){agendaUltimaFoto='';}},40000);
+}
+/* tarefa que, por padrão, NÃO aparece para a cliente: tarefa fixa, reunião interna da equipe e etapas internas do projeto */
+const ETAPAS_INTERNAS=['cvs','chf','chq'];
+function evInternoPadrao(ev,typeId){
+  if(ev&&ev.rotina)return true;
+  if(typeIsEquipe(typeId))return true;
+  if(ev&&ev.projeto&&ETAPAS_INTERNAS.includes(ev.projeto.etapa))return true;
+  const c=ev&&clientById(ev.clientId),et=c&&c.projeto&&c.projeto.etapas;
+  return !!(et&&ETAPAS_INTERNAS.some(id=>et[id]&&et[id].evId===ev.id));
+}
+let draftCliVe=null; // null = segue o padrão (muda junto com a demanda escolhida)
+function cliVeAtual(){
+  const ev=editingId?state.events.find(e=>e.id===editingId):null;
+  if(draftCliVe!==null)return draftCliVe;
+  if(ev&&typeof ev.ocultoCliente==='boolean')return !ev.ocultoCliente;
+  return !evInternoPadrao(ev,draftType);
+}
+function renderCliVe(){
+  const w=$('#fCliVeWrap');if(!w)return;const v=cliVeAtual();
+  $('#fCliVeBox').textContent=v?'✓':'';$('#fCliVe').classList.toggle('on',v);
+  w.style.display=draftFixar?'none':'';
+}
 async function catSincronizarAtivos(){ // cliente arquivado no Gestão = loja desligada (1x por hora)
   if(!rastSenha()||Date.now()-catAtivosEm<3600e3)return;
   const codes=state.clients.filter(c=>c.status!=='arquivado').map(c=>rastCod(c.code)).filter(Boolean);if(!codes.length)return;
@@ -5617,14 +5655,18 @@ function renderCatalogosInner(){
       <td style="text-align:center">${l.usuarios||0}</td>
       <td><b>${s.pedidos||0}</b> pedidos<div class="empty-hint" style="margin:0">${s.vendas||0} vendas · R$ ${Math.round(s.valor||0).toLocaleString('pt-BR')}</div></td>
       <td>${l.ultimo_pedido?new Date(l.ultimo_pedido).toLocaleDateString('pt-BR'):'<span class="empty-hint" style="margin:0">nenhum</span>'}</td>
-      <td>${l.ativo?'<span style="color:#36d399;font-weight:700">● No ar</span>':`<span style="color:#f2675c;font-weight:700">● Desligado</span><div class="empty-hint" style="margin:0">${esc(l.motivo_off||'')}</div>`}${l.so_catalogo?'<div class="empty-hint" style="margin:0">só catálogo</div>':''}</td>
+      <td>${l.ativo?'<span style="color:#36d399;font-weight:700">● No ar</span>':`<span style="color:#f2675c;font-weight:700">● Desligado</span><div class="empty-hint" style="margin:0">${esc(l.motivo_off||'')}</div>`}${l.so_catalogo?'<div class="empty-hint" style="margin:0">só catálogo</div>':''}
+        ${l.na_plataforma===true?'<div style="color:#36d399;font-size:12px;font-weight:700" title="A página do catálogo já lê da plataforma: pedidos chegam no FLOOW APP">🟢 na plataforma</div>':l.na_plataforma===false?'<div style="color:#f5b83d;font-size:12px;font-weight:700" title="A página ainda lê da planilha do painel: falta o Nathan trocar a linha var API">🟡 ainda na planilha</div>':'<div class="empty-hint" style="margin:0" title="Clique em 🔍 Conferir páginas">⚪ não conferido</div>'}</td>
       <td style="white-space:nowrap"><button class="btn ghost opt-link" onclick="catAbrir('${esc(l.code)}')">✏️ Abrir</button></td></tr>`;};
   const vers=catVersoes||[];
-  w.innerHTML=`<div class="metrics">${card(no.length,'lojas no ar')}${card(off.length,'desligadas',off.length?'#f2675c':'')}${card(sem.ped,'pedidos na semana')}${card(sem.vend,'vendas registradas')}${card('R$ '+Math.round(sem.val).toLocaleString('pt-BR'),'vendido na semana')}${card(parado,'sem pedido há 7 dias',parado?'#f2675c':'')}</div>
+  const naPlat=ls.filter(l=>l.na_plataforma===true).length;
+  w.innerHTML=`<div class="metrics">${card(no.length,'lojas no ar')}${card(naPlat+'/'+ls.length,'já na plataforma',naPlat?'#36d399':'')}${card(off.length,'desligadas',off.length?'#f2675c':'')}${card(sem.ped,'pedidos na semana')}${card(sem.vend,'vendas registradas')}${card('R$ '+Math.round(sem.val).toLocaleString('pt-BR'),'vendido na semana')}${card(parado,'sem pedido há 7 dias',parado?'#f2675c':'')}</div>
     <div class="panel">
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between">
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" onclick="catProcurarForm()">🔎 Procurar e importar todos</button><button class="btn" onclick="catImportarForm()">📥 Importar um catálogo</button>
           <button class="btn" onclick="catVersoesForm()">🧩 Versões e melhorias</button>
+          <button class="btn" id="catConfBtn" onclick="catConferir()" title="Abre a página de cada catálogo e marca 🟢 quem já lê da plataforma e 🟡 quem ainda lê da planilha do painel">🔍 Conferir páginas</button>
+          <button class="btn" id="catProdTodosBtn" onclick="catAtualizarProdutos()" title="Puxa de novo os produtos da planilha do painel de todas as lojas que ainda leem a planilha. Não mexe em playbook, pedido mínimo nem dados da loja.">🔄 Atualizar produtos de todas</button>
           <button class="btn" id="catExcBtn" onclick="catImportarExcursoes()" title="Traz (ou atualiza) as excursões e transportadoras da página do Moda Center para o app dos lojistas">🚌 Atualizar excursões (Moda Center)</button>
           <button class="btn ghost" onclick="catCarregar()">🔄 Atualizar</button></div>
         <span class="empty-hint" style="margin:0">App do lojista: <a href="${esc(LOJA_APP_URL)}" target="_blank" rel="noopener">${esc(LOJA_APP_URL.replace(/^https?:\/\//,''))}</a> · <a href="#" onclick="event.preventDefault();copiarLink('${esc(LOJA_APP_URL)}','app do lojista')">copiar</a></span>
@@ -5655,6 +5697,22 @@ async function catImportar(){
     $('#catForm').innerHTML='';catCarregar();}
   catch(e){toast('⚠️ '+e.message);b.disabled=false;b.textContent='Importar';}
 }
+// 🔄 puxa de novo SÓ os produtos da planilha do painel (antes de trocar a loja para a plataforma).
+// Loja que já lê da plataforma (ou do modelo antigo) é pulada: nada é apagado.
+async function catAtualizarProdutos(codes){
+  const todas=!codes;
+  const ls=(catDados.lojas||[]).filter(l=>l.origem&&l.origem.url&&(todas?/script\.google/.test(l.origem.api||''):codes.includes(l.code)));
+  if(!ls.length){toast('Nenhuma loja lendo a planilha do painel');return;}
+  if(todas&&!confirm(`Atualizar os produtos de ${ls.length} lojas pela planilha do painel?\n\nNão mexe em playbook, pedido mínimo nem dados da loja. Leva uns ${Math.ceil(ls.length*8/60)} min.`))return;
+  const b=$('#catProdTodosBtn');let ok=0,pul=0,err=[];
+  for(let i=0;i<ls.length;i++){const l=ls[i];
+    if(b){b.disabled=true;b.textContent=`🔄 ${i+1}/${ls.length}…`;}else toast(`🔄 Atualizando ${l.nome}…`);
+    try{const j=await lojaCall({acao:'adm_importar',code:l.code,url:l.origem.url,so_produtos:true});ok++;if(!todas)toast(`✅ ${l.nome}: ${j.produtos} produtos`+(j.escondidos?` · ${j.escondidos} saíram da planilha`:''));}
+    catch(e){if(/nada para atualizar/.test(e.message))pul++;else err.push(l.nome+': '+e.message);if(!todas)toast('⚠️ '+e.message);}}
+  if(b){b.disabled=false;b.textContent='🔄 Atualizar produtos de todas';}
+  if(todas)toast(`✅ ${ok} lojas atualizadas`+(pul?` · ${pul} já não leem a planilha`:'')+(err.length?` · ⚠️ ${err.length} com erro: `+err.join(' | '):''));
+  catCarregar();
+}
 async function catAbrir(code){
   const l=(catDados.lojas||[]).find(x=>x.code===code);if(!l)return;catAberta=code;
   const f=$('#catForm');if(!f)return;
@@ -5674,13 +5732,13 @@ async function catAbrir(code){
     <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;margin-top:10px">
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         ${l.ativo?`<button class="btn" style="color:#f2675c" onclick="catLigar('${esc(code)}',false)">⏸ Desligar loja</button>`:`<button class="btn" style="color:#36d399" onclick="catLigar('${esc(code)}',true)">▶ Ligar loja</button>`}
-        ${l.origem&&l.origem.url?`<button class="btn ghost" onclick="$('#catForm').innerHTML='';catImportarForm();$('#catCli').value='${esc(code)}';$('#catUrl').value='${esc(l.origem.url)}'">📥 Importar de novo</button>`:''}
+        ${l.origem&&l.origem.url?`<button class="btn ghost" onclick="$('#catForm').innerHTML='';catImportarForm();$('#catCli').value='${esc(code)}';$('#catUrl').value='${esc(l.origem.url)}'">📥 Importar de novo</button><button class="btn" onclick="catAtualizarProdutos(['${esc(code)}'])" title="Só os produtos da planilha do painel. Não mexe em playbook, pedido mínimo nem dados da loja.">🔄 Atualizar só os produtos</button>`:''}
         <select class="t" style="width:auto" onchange="if(this.value)catAplicarVersao(this.value,{codes:['${esc(code)}']})"><option value="">🧩 Versão: v${esc(l.versao)}</option>${vers.filter(v=>v.versao!==l.versao).map(v=>`<option value="${esc(v.versao)}">Trocar para v${esc(v.versao)} · ${esc(v.titulo)}</option>`).join('')}</select>
       </div>
       <div style="display:flex;gap:8px"><button class="btn ghost" onclick="$('#catForm').innerHTML=''">Fechar</button><button class="btn primary" onclick="catSalvar('${esc(code)}')">Salvar</button></div>
     </div>
     <h3 style="margin-top:16px">📱 Quem entra no app desta loja</h3>
-    ${us.length?us.map(u=>`<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span><b>${esc(u.nome||u.email)}</b> <span class="empty-hint" style="margin:0">${esc(u.email)} · ${esc(u.papel)}</span></span><button class="btn ghost opt-link" style="color:#f2675c" onclick="catUsuarioRemover('${esc(code)}','${esc(u.email)}')">Tirar</button></div>`).join(''):'<div class="empty-hint">Ninguém ainda. Cadastre o e-mail do dono da loja.</div>'}
+    ${us.length?us.map(u=>`<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span><b>${esc(u.nome||u.email)}</b> <span class="empty-hint" style="margin:0">${esc(u.email)} · ${esc(u.papel)}</span></span><span style="display:flex;gap:6px;white-space:nowrap"><button class="btn ghost opt-link" onclick="catBoasVindas('${esc(code)}','${esc(u.email)}','${esc(String(u.nome||'').replace(/[\\']/g,''))}')" title="Copia a mensagem de WhatsApp com o link do app, como entrar, instalar e ligar o aviso de pedido">📋 Boas-vindas</button><button class="btn ghost opt-link" style="color:#f2675c" onclick="catUsuarioRemover('${esc(code)}','${esc(u.email)}')">Tirar</button></span></div>`).join(''):'<div class="empty-hint">Ninguém ainda. Cadastre o e-mail do dono da loja.</div>'}
     <div style="display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto auto;gap:8px;margin-top:8px;align-items:end">
       <label class="ko-f"><span>E-mail</span><input class="t" id="uEmail" placeholder="dono@loja.com"></label>
       <label class="ko-f"><span>Nome</span><input class="t" id="uNome"></label>
@@ -5780,6 +5838,36 @@ async function catLigar(code,ativo){
 async function catUsuarioSalvar(code){
   const email=($('#uEmail').value||'').trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){toast('Digite um e-mail válido');return;}
   try{await lojaCall({acao:'adm_usuario_salvar',code,email,nome:$('#uNome').value.trim(),papel:$('#uPapel').value});toast('✅ Acesso liberado para '+email);catAbrir(code);catCarregar();}catch(e){toast('⚠️ '+e.message);}
+}
+// 📋 mensagem de WhatsApp para a dona começar a usar o FLOOW APP
+function catBoasVindas(code,email,nome){
+  const l=(catDados.lojas||[]).find(x=>x.code===code)||{},pn=String(nome||'').trim().split(/\s+/)[0];
+  const t=`Oi${pn?', '+pn:''}! 💛 Aqui é da FLOOW.
+A partir de agora os pedidos do catálogo da *${l.nome||'sua loja'}* chegam no *FLOOW APP*, o seu painel no celular.
+
+📲 *Como entrar*
+1. Abra: ${LOJA_APP_URL}
+2. Digite o seu e-mail: ${email}
+3. Chega um código no seu e-mail (olhe o spam também). Digite no app e pronto!
+
+🏠 *Coloque na tela inicial*
+• Android (Chrome): 3 pontinhos → *Adicionar à tela inicial* (ou *Instalar app*)
+• iPhone (Safari): botão Compartilhar → *Adicionar à Tela de Início* e abra o app por lá
+
+🔔 *Ligue o aviso de pedido*
+No app, toque em *Ligar* no aviso que aparece no início (ou em Info → Aviso de pedido novo). Assim o celular avisa na hora a cada pedido, mesmo com o app fechado. Faça o mesmo no computador.
+
+No app você também registra suas vendas, edita os produtos do catálogo e acha excursões para as clientes. Qualquer dúvida, é só chamar aqui! 🚀`;
+  const ok=()=>toast('📋 Mensagem de boas-vindas copiada. É só colar no WhatsApp da cliente');
+  if(navigator.clipboard)navigator.clipboard.writeText(t).then(ok).catch(()=>prompt('Copie a mensagem:',t));else prompt('Copie a mensagem:',t);
+}
+// 🔍 abre a página de cada catálogo e marca 🟢 na plataforma / 🟡 ainda na planilha
+async function catConferir(){
+  const b=$('#catConfBtn');if(b){b.disabled=true;b.textContent='🔍 Conferindo… (até 1 min)';}
+  try{const j=await lojaCall({acao:'adm_conferir'});const v=Object.values(j.conferidas||{});
+    toast(`✅ ${v.filter(x=>x===true).length} na plataforma · ${v.filter(x=>x===false).length} ainda na planilha`+(v.filter(x=>x===null).length?` · ${v.filter(x=>x===null).length} página(s) não abriram`:''));catCarregar();}
+  catch(e){toast('⚠️ '+e.message);}
+  if(b){b.disabled=false;b.textContent='🔍 Conferir páginas';}
 }
 async function catUsuarioRemover(code,email){
   if(!confirm('Tirar o acesso de '+email+' ao app desta loja?'))return;

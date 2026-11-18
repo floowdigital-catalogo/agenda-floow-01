@@ -7,15 +7,26 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>FLOOW Loja</title>
+<meta name="apple-mobile-web-app-title" content="FLOOW APP">
+<meta name="application-name" content="FLOOW APP">
+<link rel="manifest" href="/floow-app.webmanifest">
+<link rel="apple-touch-icon" href="/floow-app-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/floow-app-192.png">
+<title>FLOOW APP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
 <style>
-/* FLOOW Loja — app do lojista: pedidos do catálogo (com bipe), vendas, produtos (= o antigo painel),
+/* FLOOW APP — app do lojista: pedidos do catálogo (com bipe), vendas, produtos (= o antigo painel),
    dados da loja e excursões. Fala só com a função loja-api (Supabase floow-rastreio). Nada secreto aqui. */
 :root{--bg:#111317;--card:#1B1E25;--card2:#23272F;--line:#2E333D;--txt:#F2F3F5;--mut:#A3A9B4;--brand:#F5B400;--brand-ink:#1C1500;--ok:#36D399;--ok-bg:#16352B;--bad:#F2675C;--bad-bg:#3A1E1C;--blue:#8FB0FF;--blue-bg:#1D2747;--warn-bg:#2A2410}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
+/* 📱 jeito de app no celular: toque duplo NÃO aproxima (só a pinça, com 2 dedos);
+   campo com letra de 16px+ não faz o iPhone dar zoom sozinho; botão não seleciona texto ao segurar */
+html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{overscroll-behavior-y:none}
+button,.chip,nav.tab,.btn,.ord,.sw{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,select,textarea{font-size:16px}
 body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 Manrope,system-ui,sans-serif}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -98,6 +109,61 @@ nav.tab .bd{position:absolute;top:2px;left:calc(50% + 6px);background:var(--bad)
 .novo-pop .box{background:var(--card);border:2px solid var(--brand);border-radius:22px;padding:22px;max-width:420px;width:100%;display:flex;flex-direction:column;gap:12px;text-align:center}
 .novo-pop h2{margin:0;font-size:24px}
 :focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+
+/* ✨ VISUAL v2 (moderno): superfícies em camadas, topo e menu de vidro, números marcantes, toque com resposta */
+:root{--bg:#0D0F13;--card:#161920;--card2:#1E222B;--line:#2A2F3A;--glass:rgba(22,25,32,.78);--sombra:0 10px 30px rgba(0,0,0,.35)}
+body{font-feature-settings:"tnum" 1,"lnum" 1;letter-spacing:-.005em}
+.app{padding-top:0}
+.top{position:sticky;top:0;z-index:15;padding:calc(12px + env(safe-area-inset-top)) 18px 12px;background:rgba(13,15,19,.8);-webkit-backdrop-filter:saturate(1.6) blur(16px);backdrop-filter:saturate(1.6) blur(16px);border-bottom:1px solid rgba(255,255,255,.04)}
+.top .logo{width:46px;height:46px;border-radius:14px;box-shadow:0 0 0 2px rgba(245,180,0,.25)}
+.top b{font-size:19px;letter-spacing:-.02em}
+.ico-btn{border-radius:14px;background:var(--card2);border:1px solid rgba(255,255,255,.05);transition:transform .12s}
+main{padding:14px 16px 128px;gap:16px}
+.card{border-radius:22px;border:1px solid rgba(255,255,255,.055);box-shadow:inset 0 1px 0 rgba(255,255,255,.03),var(--sombra);padding:18px}
+.mini{border-radius:16px;padding:12px;border:1px solid rgba(255,255,255,.04)}
+.mini b{font-family:'Space Grotesk',Manrope,sans-serif;font-size:21px;letter-spacing:-.02em}
+.big{font-family:'Space Grotesk',Manrope,sans-serif;font-size:40px;letter-spacing:-.035em;font-weight:700}
+.lbl{font-size:11.5px;letter-spacing:.09em}
+.h2{font-size:24px;letter-spacing:-.025em}
+.var{display:inline-flex;align-items:center;gap:2px;font-size:12.5px;padding:3px 8px;border-radius:99px;vertical-align:6px;margin-left:8px}
+.var.up{background:rgba(54,211,153,.12)}.var.dn{background:rgba(242,103,92,.12)}
+.btn,.chip,.ico-btn,.orig button,nav.tab button,.sw,.ord button{transition:transform .12s ease,background-color .15s,border-color .15s}
+.btn:active,.chip:active,.ico-btn:active,.orig button:active,.ord button:active{transform:scale(.96)}
+.btn.pri{box-shadow:0 8px 22px rgba(245,180,0,.22)}
+.btn.big{height:60px;border-radius:18px}
+.chip{border-color:rgba(255,255,255,.08);background:rgba(255,255,255,.02)}
+.chip.on{box-shadow:0 4px 14px rgba(245,180,0,.25)}
+.in{border-radius:16px;background:var(--card2);border-color:rgba(255,255,255,.06)}
+/* menu de baixo flutuante (vidro) */
+nav.tab{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));padding:6px;border-radius:24px;background:var(--glass);-webkit-backdrop-filter:saturate(1.6) blur(18px);backdrop-filter:saturate(1.6) blur(18px);border:1px solid rgba(255,255,255,.07);box-shadow:0 14px 40px rgba(0,0,0,.5)}
+nav.tab .in2{max-width:540px}
+nav.tab button{border-radius:18px;padding:8px 0 7px}
+nav.tab button.on{background:rgba(245,180,0,.14)}
+nav.tab button:active{transform:scale(.94)}
+nav.tab .bd{top:3px;box-shadow:0 0 0 2px #161920}
+/* aviso no topo */
+.toast{top:calc(14px + env(safe-area-inset-top));bottom:auto;border-radius:16px;background:rgba(30,34,43,.95);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.08);animation:tsobe .22s ease}
+@keyframes tsobe{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translate(-50%,0)}}
+/* carregando: blocos animados */
+.sk{border-radius:22px;background:linear-gradient(90deg,#161920 0%,#20242e 50%,#161920 100%);background-size:200% 100%;animation:sk 1.3s ease-in-out infinite}
+@keyframes sk{from{background-position:200% 0}to{background-position:-200% 0}}
+.sheet .box{border-radius:26px 26px 0 0;background:#111318;border-top:1px solid rgba(255,255,255,.07)}
+.sheet{-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.novo-pop .box{border-radius:26px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.login .logo{box-shadow:0 12px 34px rgba(245,180,0,.3)}
+.login h1{font-family:'Space Grotesk',Manrope,sans-serif;font-size:34px;letter-spacing:-.03em}
+/* sub-pastas (Vendas, Site) */
+.segs{display:flex;gap:4px;padding:4px;background:var(--card);border:1px solid rgba(255,255,255,.06);border-radius:16px;overflow-x:auto;scrollbar-width:none}
+.segs::-webkit-scrollbar{display:none}
+.segs button{flex:1;white-space:nowrap;height:40px;padding:0 12px;border:0;border-radius:12px;background:transparent;color:var(--mut);font-weight:700;font-size:13.5px;transition:background-color .15s,color .15s}
+.segs button.on{background:var(--brand);color:var(--brand-ink);box-shadow:0 4px 14px rgba(245,180,0,.25)}
+details.card summary::-webkit-details-marker{display:none}
+/* tour de boas-vindas */
+#tourOv{position:fixed;inset:0;z-index:90}
+.tour-fundo{position:absolute;inset:0;background:rgba(0,0,0,.72)}
+.tour-furo{position:absolute;border-radius:20px;box-shadow:0 0 0 9999px rgba(0,0,0,.72),0 0 0 3px var(--brand);transition:all .25s ease;pointer-events:none}
+.tour-bal{position:absolute;left:16px;right:16px;max-width:520px;margin:0 auto;background:#1B1E25;border:1px solid rgba(245,180,0,.35);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:6px;box-shadow:0 18px 50px rgba(0,0,0,.6);animation:tsobe .2s ease}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -125,6 +191,9 @@ const ICON={
  vender:'<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
  produtos:'<path d="M8 3l-5 4 3 3 2-1v12h8V9l2 1 3-3-5-4c-1 2-3 3-4 3s-3-1-4-3z"/>',
  excursoes:'<rect x="4" y="4" width="16" height="13" rx="3"/><path d="M4 11h16M8 21l1-4M16 21l-1-4"/>',
+ vendas:'<path d="M12 2v20"/><path d="M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
+ site:'<path d="M6 6h15l-1.5 9h-12z"/><path d="M6 6L5 3H2"/><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/>',
+ info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5h.01"/>',
  loja:'<path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9h18"/><path d="M9 20v-6h6v6"/>',
  zap:'<path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/>'};
 const svg=(p,s=22)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
@@ -133,7 +202,7 @@ const svg=(p,s=22)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="n
 let S=null;
 try{S=JSON.parse(localStorage.getItem('floow-loja')||'null');}catch(e){S=null;}
 const salvarS=()=>{try{localStorage.setItem('floow-loja',JSON.stringify(S));}catch(e){}};
-const st={aba:'inicio',dados:{},filtro:'novo',origem:'anuncio',pecas:'',login:{passo:'email',email:''},busca:'',uf:''};
+const st={aba:'inicio',sub:{vendas:'pedidos',site:'produtos'},dados:{},filtro:'novo',origem:'anuncio',pecas:'',login:{passo:'email',email:''},busca:'',uf:'',periodo:30,grafico:'valor',diaSel:null};
 
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2800);}
 
@@ -163,7 +232,7 @@ function telaLogin(){
     <input class="in codigo" id="cod" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="código" aria-label="Código que chegou no e-mail">
     <button class="btn pri big" id="bEnt" onclick="entrar()">Entrar</button>
     <button class="link" onclick="st.login.passo='email';render()">Usar outro e-mail</button></div>`;
-  return `<div class="login"><div class="logo">∞</div><h1>FLOOW Loja</h1>
+  return `<div class="login"><div class="logo" style="width:64px;height:64px;border-radius:16px"><img src="/floow-app-192.png" alt="FLOOW APP"></div><h1>FLOOW APP</h1>
     <div class="mut">Seus pedidos do catálogo, suas vendas e seus produtos num lugar só.</div>
     <label class="f"><span>Seu e-mail</span><input class="in" id="em" type="email" inputmode="email" autocomplete="email" value="${esc(L.email)}" placeholder="voce@email.com"></label>
     <button class="btn pri big" id="bCod" onclick="pedirCodigo()">Receber código</button>
@@ -189,16 +258,25 @@ function escolherLoja(i){const l=st.login.lojas[i];S.code=l.code;S.nome=l.nome;S
 // ── dados ──
 async function carregar(){
   try{
-    if(st.aba==='inicio'){st.dados.inicio=await chamar('app_inicio');avisarNovos(st.dados.inicio.novos);}
-    else if(st.aba==='pedidos'){st.dados.pedidos=(await chamar('app_pedidos',{status:st.filtro})).pedidos;}
-    else if(st.aba==='vender'){st.dados.vendas=(await chamar('app_vendas',{de:somaDias(hoje(),-6)})).vendas;}
-    else if(st.aba==='produtos'){st.dados.produtos=(await chamar('app_produtos')).produtos;}
+    if(st.aba==='inicio'){const [ini,pn]=await Promise.all([chamar('app_inicio'),chamar('app_painel',{dias:st.periodo}).catch(()=>null)]);
+      st.dados.inicio=ini;st.dados.painel=pn;avisarNovos(ini.novos);if(ini.loja&&ini.loja.logo!==S.logo){S.logo=ini.loja.logo||'';salvarS();}}
+    else if(st.aba==='vendas'){const s=st.sub.vendas;
+      if(s==='pedidos')st.dados.pedidos=(await chamar('app_pedidos',{status:st.filtro})).pedidos;
+      else if(s==='registrar')st.dados.vendas=(await chamar('app_vendas',{de:somaDias(hoje(),-6)})).vendas;
+      else if(s==='historico')st.dados.historico=(await chamar('app_vendas',{de:somaDias(hoje(),-89)})).vendas;
+      else if(s==='clientes')st.dados.clientes=(await chamar('app_clientes')).clientes;}
+    else if(st.aba==='site'){const s=st.sub.site;
+      if(s==='produtos')st.dados.produtos=(await chamar('app_produtos')).produtos;
+      else st.dados.loja=(await chamar('app_loja')).loja||{};}
     else if(st.aba==='excursoes'){st.dados.excursoes=(await chamar('app_excursoes',{uf:st.uf})).excursoes;}
     render();
+    if(st.aba==='inicio'&&tourI<0&&st.dados.painel)setTimeout(()=>tourIniciar(false),500); // 1ª vez no app: tour
   }catch(e){toast(e.message);}
 }
 function somaDias(s,n){const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10);}
-function ir(aba){st.aba=aba;render();carregar();window.scrollTo(0,0);}
+// pastas do menu de baixo; dentro de Vendas e Site há sub-pastas
+function ir(aba,sub){st.aba=aba;if(sub)st.sub[aba]=sub;render();carregar();window.scrollTo(0,0);}
+function segs(aba,ls){return `<div class="segs">${ls.map(([k,t])=>`<button class="${st.sub[aba]===k?'on':''}" onclick="ir('${aba}','${k}')">${t}</button>`).join('')}</div>`;}
 
 // ── 🔔 pedido novo: janela + bipe + "(1)" no título (como o painel antigo, para deixar aberto no balcão) ──
 let ultimoVisto=0,somLiberado=false,avisoIniciado=false;
@@ -209,7 +287,7 @@ function bipe(){
   try{const a=new (window.AudioContext||window.webkitAudioContext)();[0,.22,.44].forEach(t=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=880;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.25,a.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+t+.18);o.start(a.currentTime+t);o.stop(a.currentTime+t+.2);});}catch(e){}
 }
 function avisarNovos(novos){
-  const abertos=(novos||[]).length;document.title=abertos?'('+abertos+') FLOOW Loja':'FLOOW Loja';
+  const abertos=(novos||[]).length;document.title=abertos?'('+abertos+') FLOOW APP':'FLOOW APP';
   const maior=(novos||[]).reduce((m,p)=>Math.max(m,Number(p.id)||0),0);
   if(!avisoIniciado){avisoIniciado=true;if(maior>ultimoVisto){ultimoVisto=maior;try{localStorage.setItem('floow-loja-ult',String(maior));}catch(e){}}return;} // ao abrir o app: os que já estavam abertos não bipam
   if(maior>ultimoVisto){
@@ -219,7 +297,7 @@ function avisarNovos(novos){
     el.innerHTML=`<div class="box"><div style="font-size:40px">🛍️</div><h2>Pedido novo!</h2>
       <div><b>${esc(p.cliente_nome||'Cliente')}</b>${p.cidade?' · '+esc(p.cidade)+(p.uf?'/'+esc(p.uf):''):''}</div>
       <div class="big" style="font-size:26px">${brl(p.total)} <span class="mut">· ${p.pecas} peças</span></div>
-      <button class="btn pri big" onclick="this.closest('.novo-pop').remove();st.filtro='novo';ir('pedidos')">Ver pedido</button>
+      <button class="btn pri big" onclick="this.closest('.novo-pop').remove();st.filtro='novo';ir('vendas','pedidos')">Ver pedido</button>
       <button class="link" onclick="this.closest('.novo-pop').remove()">Fechar</button></div>`;
     document.body.appendChild(el);
   }
@@ -248,27 +326,67 @@ function cardPedido(p,completo){
 async function decidir(id,status){
   try{await chamar('app_pedido_decidir',{id,status});toast(status==='venda'?'✓ Venda registrada':'Marcado: não fechou');carregar();}catch(e){toast(e.message);}
 }
+// ── 📊 PAINEL da página inicial ──
+const varPct=(a,b)=>b>0?Math.round((a-b)/b*100):null;
+const varHTML=v=>v==null?'':`<span class="var ${v>=0?'up':'dn'}">${v>=0?'▲':'▼'} ${Math.abs(v)}%</span>`;
+function graficoDias(pn){
+  const ds=pn.dias,k=st.grafico,vals=ds.map(x=>k==='valor'?x.valor:k==='vendas'?x.vendas:x.pedidos),max=Math.max(1,...vals);
+  // escala "redonda" para as linhas de referência
+  const pass=[1,1.2,1.5,2,2.5,3,4,5,6,8,10].map(m=>m*Math.pow(10,Math.floor(Math.log10(max))));
+  const topo=pass.find(t=>t>=max)||max,W=340,H=150,padL=0,padB=18,gap=ds.length>40?1:2,bw=(W-padL)/ds.length;
+  const y=v=>H-padB-(v/topo)*(H-padB-8);
+  const fmt=v=>k==='valor'?(v>=1000?'R$ '+(v/1000).toLocaleString('pt-BR',{maximumFractionDigits:1})+' mil':'R$ '+Math.round(v)):String(v);
+  const hoje_=hoje();
+  const barras=ds.map((x,i)=>{const v=vals[i],h=Math.max(0,(H-padB)-y(v)),xx=padL+i*bw+gap/2,w=Math.max(1,bw-gap),sel=st.diaSel===x.d;
+    const cor=sel?'#FFD45C':x.d===hoje_?'#F5B400':'#C99400';
+    return `<g data-d="${x.d}" style="cursor:pointer"><rect x="${xx}" y="0" width="${w}" height="${H-padB}" fill="transparent"/>${v>0?`<rect x="${xx}" y="${y(v)}" width="${w}" height="${h}" rx="${Math.min(4,w/2)}" fill="${cor}"/>`:`<rect x="${xx}" y="${H-padB-1}" width="${w}" height="1" fill="#2E333D"/>`}</g>`;}).join('');
+  const linhas=[.5,1].map(f=>`<line x1="0" x2="${W}" y1="${y(topo*f)}" y2="${y(topo*f)}" stroke="#2E333D" stroke-dasharray="3 4"/>${f===1?`<text x="${W}" y="${y(topo*f)-4}" text-anchor="end" fill="#A3A9B4" font-size="10">${fmt(topo*f)}</text>`:''}`).join('');
+  const rot=[0,Math.floor(ds.length/2),ds.length-1].map(i=>`<text x="${padL+i*bw+bw/2}" y="${H-4}" text-anchor="${i===0?'start':i===ds.length-1?'end':'middle'}" fill="#A3A9B4" font-size="10">${ddmm(ds[i].d)}</text>`).join('');
+  const sel=ds.find(x=>x.d===st.diaSel);
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Gráfico por dia" style="display:block;overflow:visible" onclick="const g=event.target.closest('[data-d]');if(g){st.diaSel=st.diaSel===g.dataset.d?null:g.dataset.d;render();}">${linhas}${barras}${rot}</svg>
+    <div class="mut" style="min-height:20px">${sel?`<b style="color:var(--txt)">${ddmm(sel.d)}</b> · ${brl(sel.valor)} · ${sel.vendas} venda${sel.vendas===1?'':'s'} · ${sel.pedidos} pedido${sel.pedidos===1?'':'s'} no catálogo`:'Toque numa barra para ver o dia.'}</div>`;
+}
+function barrasLista(itens,rotulo,valor,fmt){ // barras horizontais simples (uma cor só: tamanho = quantidade)
+  const max=Math.max(1,...itens.map(valor));
+  return itens.map(x=>`<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center">
+    <span style="font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${rotulo(x)}</span><b style="font-size:13.5px">${fmt(x)}</b>
+    <div style="grid-column:1/-1;height:8px;background:var(--card2);border-radius:99px;overflow:hidden"><div style="height:100%;width:${Math.max(3,valor(x)/max*100)}%;background:#C99400;border-radius:99px"></div></div></div>`).join('');
+}
 function telaInicio(){
-  const d=st.dados.inicio;if(!d)return '<div class="vazio">Carregando…</div>';
-  const r=d.resumo||{valor:0,vendas:0,pecas:0,pedidos:0,origens:{}},a=d.anterior;
-  const v=a&&a.valor>0?Math.round((r.valor-a.valor)/a.valor*100):null;
-  const ori=Object.entries(r.origens||{}).sort((x,y)=>y[1]-x[1]).map(([o,n])=>`${origNome(o).replace(/^\S+ /,'').toLowerCase()} ${n}`).join(' · ');
-  return `<div class="card">
-      <div class="row"><span class="lbl">Esta semana</span><span class="mut">${ddmm(d.semana)} a ${ddmm(somaDias(d.semana,6))}</span></div>
-      <div class="big">${brl0(r.valor)}${v!=null?`<span class="var ${v>=0?'up':'dn'}">${v>=0?'▲':'▼'} ${Math.abs(v)}%</span>`:''}</div>
-      <div class="grid3"><div class="mini"><b>${r.vendas}</b><span>vendas</span></div><div class="mini"><b>${r.pecas}</b><span>peças</span></div><div class="mini"><b>${r.pedidos||0}</b><span>pedidos no catálogo</span></div></div>
-      ${ori?`<div class="mut">De onde vieram: ${esc(ori)}</div>`:'<div class="mut">Registre suas vendas para ver de onde elas vêm.</div>'}
-    </div>
-    <button class="btn pri big" onclick="ir('vender')">${svg('<path d="M12 5v14M5 12h14"/>',22)} Registrar venda</button>
-    <div class="row" style="align-items:center"><span style="font-weight:800;font-size:16px">Novos pedidos do catálogo</span>${d.novos.length?`<button class="link" onclick="st.filtro='novo';ir('pedidos')">Ver todos</button>`:''}</div>
-    ${d.novos.length?d.novos.slice(0,3).map(p=>cardPedido(Object.assign({status:'novo'},p),false)).join(''):'<div class="vazio">Nenhum pedido novo. Deixe o app aberto: quando chegar um pedido pelo catálogo, ele avisa com um bipe.</div>'}`;
+  const d=st.dados.inicio,pn=st.dados.painel;if(!d)return '<div class="sk" style="height:210px"></div><div class="sk" style="height:60px"></div><div class="sk" style="height:180px"></div>';
+  const per=(k,t)=>`<button class="chip${st.periodo===k?' on':''}" onclick="st.periodo=${k};st.diaSel=null;st.dados.painel=null;render();carregar()">${t}</button>`;
+  const tg=(k,t)=>`<button class="chip${st.grafico===k?' on':''}" style="height:32px;font-size:12.5px" onclick="st.grafico='${k}';render()">${t}</button>`;
+  let painel='<div class="sk" style="height:210px"></div>',resto='';
+  if(pn){
+    const t=pn.total,a=pn.anterior,conv=t.pedidos?Math.round(t.pedidos_venda/t.pedidos*100):null;
+    const kpi=(v,l,extra)=>`<div class="mini"><b>${v}</b><span>${l}</span>${extra||''}</div>`;
+    painel=`<div class="card" data-tour="resumo">
+        <div class="row"><span class="lbl">Vendido · ${st.periodo} dias</span><span class="mut">${ddmm(pn.de)} a ${ddmm(pn.ate)}</span></div>
+        <div class="big">${brl0(t.valor)}${varHTML(varPct(t.valor,a.valor))}</div>
+        <div class="mut">Período anterior: ${brl0(a.valor)}</div>
+        <div class="grid3">${kpi(t.vendas,'vendas',varHTML(varPct(t.vendas,a.vendas)))}${kpi(t.pecas,'peças')}${kpi(t.ticket?brl0(t.ticket):'—','ticket médio')}</div>
+        <div class="grid3" style="grid-template-columns:repeat(2,minmax(0,1fr))">${kpi(t.pedidos,'pedidos no catálogo',varHTML(varPct(t.pedidos,a.pedidos)))}${kpi(conv!=null?conv+'%':'—','pedidos que viraram venda')}</div>
+      </div>`;
+    resto=`<div class="card" data-tour="grafico"><div class="row" style="align-items:center"><span class="lbl">Por dia</span><div class="chips" style="gap:6px">${tg('valor','R$')}${tg('vendas','Vendas')}${tg('pedidos','Pedidos')}</div></div>${graficoDias(pn)}</div>
+      ${pn.origens.length?`<div class="card"><span class="lbl">De onde vieram as vendas</span>${barrasLista(pn.origens,x=>esc(origNome(x.origem)),x=>x.valor,x=>`${brl0(x.valor)} <span class="mut">· ${x.n}</span>`)}</div>`:''}
+      ${pn.produtos.length?`<div class="card"><span class="lbl">Mais pedidos no catálogo</span>${barrasLista(pn.produtos,x=>esc(x.nome),x=>x.qtd,x=>`${x.qtd} pç`)}</div>`:''}
+      ${pn.cidades.length?`<div class="card"><span class="lbl">Cidades que mais pedem</span>${barrasLista(pn.cidades,x=>esc(x.cidade),x=>x.n,x=>`${x.n} pedido${x.n===1?'':'s'}`)}</div>`:''}
+      ${!t.vendas&&!t.pedidos?'<div class="mut" style="text-align:center">Ainda sem movimento neste período. Registre suas vendas e marque os pedidos do catálogo para o painel se encher.</div>':''}`;
+  }
+  // ordem: resumo → registrar venda → pedidos novos (o que pede ação) → gráficos
+  return `<div class="chips" data-tour="periodo">${per(7,'7 dias')}${per(30,'30 dias')}${per(90,'90 dias')}</div>
+    ${painel}
+    <button class="btn pri big" data-tour="registrar" onclick="ir('vendas','registrar')">${svg('<path d="M12 5v14M5 12h14"/>',22)} Registrar venda</button>
+    ${d.novos.length?`<div class="row" style="align-items:center"><span style="font-weight:800;font-size:16px">🛍️ Pedidos novos (${d.novos.length})</span><button class="link" onclick="st.filtro='novo';ir('vendas','pedidos')">Ver todos</button></div>
+      ${d.novos.slice(0,3).map(p=>cardPedido(Object.assign({status:'novo'},p),false)).join('')}`:'<div class="mut" style="text-align:center">Nenhum pedido novo agora. Deixe o app aberto: quando chegar um pedido pelo catálogo, ele avisa com um bipe.</div>'}
+    ${resto}`;
 }
 function telaPedidos(){
   const ls=st.dados.pedidos;
   const chip=(k,t)=>`<button class="chip${st.filtro===k?' on':''}" onclick="st.filtro='${k}';st.dados.pedidos=null;render();carregar()">${t}</button>`;
   return `<div class="h2">Pedidos do catálogo</div>
     <div class="chips">${chip('novo','Em aberto')}${chip('venda','Viraram venda')}${chip('nao','Não fecharam')}</div>
-    ${!ls?'<div class="vazio">Carregando…</div>':ls.length?ls.map(p=>cardPedido(p,true)).join(''):'<div class="vazio">Nenhum pedido aqui.</div>'}
+    ${!ls?'<div class="sk" style="height:96px"></div><div class="sk" style="height:96px"></div><div class="sk" style="height:96px"></div>':ls.length?ls.map(p=>cardPedido(p,true)).join(''):'<div class="vazio">Nenhum pedido aqui.</div>'}
     <div class="mut">Ao marcar <b style="color:var(--txt)">Virou venda</b>, a venda entra no seu resumo, na planilha Comercial e no relatório da FLOOW.</div>`;
 }
 function telaVender(){
@@ -304,7 +422,7 @@ async function apagarVenda(id){
 function telaProdutos(){
   const ls=st.dados.produtos;
   return `<div class="row" style="align-items:center"><div class="h2">Produtos ${ls?`<span class="mut">· ${ls.length}</span>`:''}</div><button class="btn pri" onclick="editarProduto()">+ Nova peça</button></div>
-    ${!ls?'<div class="vazio">Carregando…</div>':ls.length?ls.map((p,i)=>{const x=p.extra||{};return `<div class="card prod"${p.ativo?'':' style="opacity:.55"'}>
+    ${!ls?'<div class="sk" style="height:96px"></div><div class="sk" style="height:96px"></div><div class="sk" style="height:96px"></div>':ls.length?ls.map((p,i)=>{const x=p.extra||{};return `<div class="card prod"${p.ativo?'':' style="opacity:.55"'}>
       ${p.fotos&&p.fotos[0]?`<img src="${esc(p.fotos[0])}" alt="" loading="lazy">`:'<div class="ph"></div>'}
       <button style="all:unset;cursor:pointer;min-width:0" onclick="editarProduto(${i})"><b style="display:block">${esc(p.nome)}</b>
         <span class="mut">${p.preco!=null?brl(p.preco):'sem preço'}${(p.tamanhos||[]).length?' · '+esc(p.tamanhos.join(', ')):''}</span>
@@ -412,36 +530,185 @@ async function abrirLoja(){
 }
 
 const UFS=['','AC','AL','AM','AP','BA','CE','DF','ES','GO','MA','MG','MS','MT','PA','PB','PE','PI','PR','RJ','RN','RO','RR','RS','SC','SE','SP','TO'];
+const semAcento=s=>String(s==null?'':s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+function copiar(txt,ok){
+  try{navigator.clipboard.writeText(txt).then(()=>toast(ok||'Copiado'),()=>prompt('Copie:',txt));}catch(e){prompt('Copie:',txt);}
+}
+// 🚌 EXCURSÕES (base do Moda Center + indicações aprovadas)
+function msgExcursao(e){
+  const fones=(e.telefones&&e.telefones.length?e.telefones.map(t=>t.fone):[e.contato]).filter(Boolean).join(' · ');
+  return `🚌 *${e.nome}*\n📍 Sai de: ${[e.cidade,e.uf].filter(Boolean).join(' - ')}\n🅿️ Embarque: ${e.local_embarque||'Moda Center'}${(e.destinos||[]).length?`\n🛣️ Rota: ${e.destinos.join(', ')}`:''}${fones?`\n📞 Contato: ${fones}`:''}`;
+}
 function telaExcursoes(){
-  const ls=st.dados.excursoes,b=st.busca.toLowerCase();
-  const f=ls?ls.filter(e=>!b||[e.nome,...(e.destinos||[])].some(x=>String(x).toLowerCase().includes(b))):null;
+  const ls=st.dados.excursoes,b=semAcento(st.busca);
+  const f=ls?ls.filter(e=>!b||[e.nome,e.cidade,...(e.destinos||[])].some(x=>semAcento(x).includes(b))):null;
+  const mostra=f?f.slice(0,60):null;
   return `<div class="h2">Excursões</div>
     <div style="display:grid;grid-template-columns:1fr 96px;gap:8px">
-      <input class="in" id="xBusca" placeholder="Cidade ou nome da excursão" value="${esc(st.busca)}" oninput="st.busca=this.value;const p=this.selectionStart;render();const e=$('#xBusca');e.focus();e.setSelectionRange(p,p)" aria-label="Buscar excursão">
-      <select class="in" aria-label="Estado" onchange="st.uf=this.value;carregar()">${UFS.map(u=>`<option value="${u}" ${u===st.uf?'selected':''}>${u||'UF'}</option>`).join('')}</select></div>
-    ${!f?'<div class="vazio">Carregando…</div>':f.length?f.map(e=>{const wa=String(e.contato||'').replace(/\D/g,'');return `<div class="card">
+      <input class="in" id="xBusca" placeholder="Cidade da cliente (ex.: Feira de Santana)" value="${esc(st.busca)}" oninput="st.busca=this.value;const p=this.selectionStart;render();const e=$('#xBusca');e.focus();e.setSelectionRange(p,p)" aria-label="Buscar excursão">
+      <select class="in" aria-label="Estado" onchange="st.uf=this.value;st.dados.excursoes=null;render();carregar()">${UFS.map(u=>`<option value="${u}" ${u===st.uf?'selected':''}>${u||'UF'}</option>`).join('')}</select></div>
+    ${f?`<div class="mut">${f.length} ${f.length===1?'excursão':'excursões'}${f.length>60?' · mostrando 60, refine a busca':''}</div>`:''}
+    ${!f?'<div class="sk" style="height:110px"></div><div class="sk" style="height:110px"></div><div class="sk" style="height:110px"></div>':mostra.length?mostra.map((e,i)=>{const wa=String(e.contato||'').replace(/\D/g,'');return `<div class="card">
       <div class="row"><b>${esc(e.nome)}</b>${e.uf?`<span class="tag exc">${esc(e.uf)}</span>`:''}</div>
-      ${(e.destinos||[]).length?`<div class="mut">Atende: ${esc(e.destinos.join(', '))}</div>`:''}
-      ${e.dias_saida?`<div>🗓️ Sai: <b>${esc(e.dias_saida)}</b></div>`:''}${e.local_embarque?`<div class="mut">📍 ${esc(e.local_embarque)}</div>`:''}
-      ${wa?`<a class="btn" style="color:var(--ok)" href="https://wa.me/${wa.length<=11?'55'+wa:wa}" target="_blank" rel="noopener">Chamar no WhatsApp</a>`:''}</div>`;}).join('')
-      :'<div class="vazio">Nenhuma excursão encontrada. A FLOOW está montando essa lista.</div>'}`;
+      ${e.cidade?`<div>📍 Sai de <b>${esc(e.cidade)}</b></div>`:''}
+      ${e.local_embarque?`<div class="mut">🅿️ ${esc(e.local_embarque)}</div>`:''}
+      ${(e.destinos||[]).length?`<div class="mut">🛣️ ${esc(e.destinos.slice(0,12).join(' · '))}${e.destinos.length>12?' · …':''}</div>`:''}
+      ${e.dias_saida?`<div>🗓️ Sai: <b>${esc(e.dias_saida)}</b></div>`:''}
+      <div class="acts"><button class="btn" onclick="copiar(msgExcursao(st.__exc[${i}]),'✓ Copiado: cole na conversa da cliente')">📋 Enviar p/ cliente</button>
+        ${wa?`<a class="btn" style="color:var(--ok)" href="https://wa.me/${wa.length<=11?'55'+wa:wa}" target="_blank" rel="noopener">${svg(ICON.zap,18)} Chamar</a>`:'<span></span>'}</div></div>`;}).join('')
+      :'<div class="vazio">Nenhuma excursão encontrada para essa busca.</div>'}
+    <button class="btn" onclick="indicarExcursao()">+ Indicar uma excursão que não está aqui</button>`;
+}
+function indicarExcursao(){
+  const el=document.createElement('div');el.className='sheet';el.onclick=e=>{if(e.target===el)el.remove();};
+  el.innerHTML=`<div class="box"><div class="barra"><div class="h2">Indicar excursão</div><button class="btn sm" onclick="this.closest('.sheet').remove()">Fechar</button></div>
+    <div class="mut">A FLOOW confere e coloca na lista de todos.</div>
+    <label class="f"><span>Nome da excursão</span><input class="in" id="iNome"></label>
+    <div style="display:grid;grid-template-columns:1fr 96px;gap:8px"><label class="f"><span>Cidade de onde sai</span><input class="in" id="iCid"></label>
+      <label class="f"><span>UF</span><select class="in" id="iUf">${UFS.map(u=>`<option>${u}</option>`).join('')}</select></label></div>
+    <label class="f"><span>WhatsApp</span><input class="in" id="iZap" inputmode="tel"></label>
+    <label class="f"><span>Observação (dias de saída, rota…)</span><textarea class="in" id="iObs"></textarea></label>
+    <button class="btn pri big" id="iOk">Enviar indicação</button></div>`;
+  document.body.appendChild(el);
+  $('#iOk').onclick=async()=>{const x={nome:$('#iNome').value,cidade:$('#iCid').value,uf:$('#iUf').value,contato:$('#iZap').value,obs:$('#iObs').value};
+    if(!x.nome.trim()){toast('Diga o nome da excursão');return;}
+    try{await chamar('app_excursao_indicar',{excursao:x});el.remove();toast('✓ Obrigado! A FLOOW vai conferir');}catch(e){toast(e.message);}};
+}
+
+// 💰 VENDAS (pasta): pedidos · registrar · histórico · clientes
+function telaVendas(){
+  const s=st.sub.vendas;
+  const corpo=s==='pedidos'?telaPedidos():s==='registrar'?telaVender():s==='historico'?telaHistorico():telaClientes();
+  return segs('vendas',[['pedidos','Pedidos'],['registrar','Registrar'],['historico','Histórico'],['clientes','Clientes']])+corpo;
+}
+function telaHistorico(){
+  const vs=st.dados.historico;if(!vs)return '<div class="sk" style="height:220px"></div>';
+  const tot=vs.reduce((a,v)=>a+(Number(v.valor)||0),0);
+  const porDia={};vs.forEach(v=>{(porDia[v.data]=porDia[v.data]||[]).push(v);});
+  return `<div class="card"><span class="lbl">Últimos 90 dias</span><div class="big" style="font-size:30px">${brl0(tot)}</div><div class="mut">${vs.length} venda${vs.length===1?'':'s'} registradas</div></div>
+    ${Object.keys(porDia).sort().reverse().map(d=>`<div class="card"><div class="row"><b>${ddmm(d)}</b><span class="mut">${brl(porDia[d].reduce((a,v)=>a+(Number(v.valor)||0),0))}</span></div>
+      ${porDia[d].map(v=>`<div class="venda"><div><b>${brl(v.valor)}</b>${v.pecas?` · ${v.pecas} pç`:''}<div class="mut">${esc(origNome(v.origem))}${v.cliente?' · '+esc(v.cliente):''}</div></div></div>`).join('')}</div>`).join('')||'<div class="vazio">Nenhuma venda registrada nos últimos 90 dias.</div>'}`;
+}
+function telaClientes(){
+  const ls=st.dados.clientes;if(!ls)return '<div class="sk" style="height:110px"></div><div class="sk" style="height:110px"></div>';
+  if(!ls.length)return '<div class="vazio">Ainda não há clientes. Eles aparecem aqui quando alguém faz pedido pelo seu catálogo.</div>';
+  const sumidos=ls.filter(c=>c.vendas&&c.dias>=30).length;
+  return `<div class="mut">${ls.length} cliente${ls.length===1?'':'s'} no último ano${sumidos?` · <b style="color:var(--brand)">${sumidos} compraram e sumiram há 30+ dias</b>`:''}</div>
+    ${ls.map(c=>{let wa=String(c.whats||'').replace(/\D/g,'');if(wa&&wa.length<=11)wa='55'+wa;
+      const msg=`Oi, ${String(c.nome).split(' ')[0]}! Tudo bem? Aqui é da ${S.nome}. Chegaram novidades que têm a sua cara 😍 Quer que eu te mande as fotos?`;
+      return `<div class="card"><div class="row"><div style="min-width:0"><b>${esc(c.nome)}</b><div class="mut">${esc(c.cidade||'')}${c.cidade?' · ':''}último pedido há ${c.dias} dia${c.dias===1?'':'s'}</div></div>
+        <div style="text-align:right;flex:none"><b>${brl0(c.total)}</b><div class="mut">${c.vendas}/${c.pedidos} viraram venda</div></div></div>
+        ${c.vendas&&c.dias>=30?'<span class="tag exc">⏰ comprou e sumiu: chame de novo</span>':''}
+        ${wa.length>=12?`<a class="btn" style="color:var(--ok)" href="https://wa.me/${wa}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${svg(ICON.zap,18)} Chamar no WhatsApp</a>`:''}</div>`;}).join('')}`;
+}
+
+// 🛒 SITE (pasta): produtos · compartilhar · dados da loja
+function telaSite(){
+  const s=st.sub.site;
+  const corpo=s==='produtos'?telaProdutos():s==='compartilhar'?telaCompartilhar():telaDados();
+  return segs('site',[['produtos','Produtos'],['compartilhar','Compartilhar'],['dados','Dados da loja']])+corpo;
+}
+function linkCatalogo(){const l=st.dados.loja||{};return CATALOGO_BASE+(l.slug||S.slug||'')+'/';}
+function telaCompartilhar(){
+  const link=linkCatalogo();
+  const msgs=[['Para clientes novas',`Olá! 😍 Conheça a coleção da ${S.nome} no atacado: escolha as peças, monte seu pedido e mande direto no nosso WhatsApp 👉 ${link}`],
+    ['Novidades',`Chegou novidade na ${S.nome}! 🔥 Veja as peças novas e garanta as suas antes de esgotar: ${link}`],
+    ['Bio do Instagram',`🛍️ Catálogo atacado · pedido pelo WhatsApp 👇\n${link}`]];
+  return `<div class="card"><span class="lbl">Seu catálogo</span><b style="word-break:break-all">${esc(link)}</b>
+      <div class="acts"><a class="btn" href="${esc(link)}" target="_blank" rel="noopener">👀 Abrir</a><button class="btn pri" onclick="copiar('${esc(link)}','✓ Link copiado')">📋 Copiar link</button></div></div>
+    ${msgs.map(([t,m],i)=>`<div class="card"><span class="lbl">${t}</span><div style="white-space:pre-line;font-size:14px">${esc(m)}</div>
+      <button class="btn" onclick="copiar(st.__msgs[${i}],'✓ Mensagem copiada')">📋 Copiar mensagem</button></div>`).join('')}`;
+}
+function telaDados(){
+  const l=st.dados.loja;if(!l)return '<div class="sk" style="height:300px"></div>';
+  const c=l.config||{};
+  setTimeout(()=>{const b=$('#lSalvar');if(!b)return;b.onclick=async()=>{const min=Number($('#lMin').value.replace(/[^\d.,]/g,'').replace(',','.'))||0;
+    const dados={whatsapp:$('#lZap').value,local:$('#lLocal').value,instagram:$('#lInsta').value};if(c.min_valor>0)dados.min_valor=min;else dados.min_pecas=min;
+    b.disabled=true;try{await chamar('app_loja_salvar',{loja:dados});toast('✓ Dados da loja salvos');st.dados.loja=null;carregar();}catch(e){toast(e.message);b.disabled=false;}};},0);
+  return `<div class="card">
+    <label class="f"><span>WhatsApp que recebe os pedidos</span><input class="in" id="lZap" inputmode="tel" value="${esc(c.whatsapp||'')}" placeholder="5581999999999"></label>
+    <label class="f"><span>Pedido mínimo (${c.min_valor>0?'em reais':'em peças'})</span><input class="in" id="lMin" inputmode="numeric" value="${esc(c.min_valor>0?c.min_valor:(c.min_pecas||''))}"></label>
+    <label class="f"><span>Endereço (aparece no rodapé do catálogo)</span><input class="in" id="lLocal" value="${esc(c.local||'')}"></label>
+    <label class="f"><span>Instagram (sem @)</span><input class="in" id="lInsta" value="${esc(c.instagram||'')}"></label>
+    <button class="btn pri big" id="lSalvar">Salvar</button></div>`;
+}
+function abrirLoja(){ir('site','dados');}
+
+// ℹ️ INFORMAÇÕES
+function telaInfo(){
+  const ios=/iphone|ipad/i.test(navigator.userAgent);
+  const instalado=window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches;
+  const dica=(t,x)=>`<details class="card"><summary style="cursor:pointer;font-weight:800;list-style:none">${t}</summary><div class="mut" style="margin-top:8px;line-height:1.6">${x}</div></details>`;
+  return `<div class="h2">Informações</div>
+    <div class="card"><div class="row" style="align-items:center"><div style="min-width:0"><b>${esc(S.nome)}</b><div class="mut" style="word-break:break-all">${esc(S.email||'')}</div></div><button class="btn sm badb" onclick="if(confirm('Sair do app neste aparelho?'))sair()">Sair</button></div></div>
+    ${instalado?'':dica('📲 Colocar o app na tela inicial',ios?'No Safari: toque em <b>Compartilhar</b> (o quadrado com a seta) → <b>Adicionar à Tela de Início</b> → <b>Adicionar</b>.':'No Chrome: toque nos <b>3 pontinhos</b> → <b>Adicionar à tela inicial</b> (ou <b>Instalar app</b>).')}
+    ${dica('🛍️ Pedidos do catálogo','Quando uma cliente envia um pedido pelo seu catálogo, ele aparece em <b>Vendas → Pedidos</b> e o app avisa com um bipe (com o app aberto). Confirme pelo WhatsApp e marque <b>Virou venda</b> ou <b>Não fechou</b>.')}
+    ${dica('💰 Registrar venda','Vendeu fora do catálogo (WhatsApp, loja, excursão)? Registre em <b>Vendas → Registrar</b>. Leva 10 segundos e vai para o seu painel e para a planilha da FLOOW.')}
+    ${dica('👗 Produtos','Em <b>Site → Produtos</b> você cadastra peças, fotos, cores e tamanhos e marca o que esgotou. Muda no catálogo na hora.')}
+    ${dica('🚌 Excursões','Busque pela cidade da cliente e toque em <b>Enviar p/ cliente</b>: a mensagem com embarque, rota e contato é copiada para você colar na conversa.')}
+    <button class="btn" onclick="tourIniciar(true)">🧭 Ver o tour de novo</button>
+    <div class="mut" style="text-align:center">FLOOW APP · feito pela FLOOW Digital 💛</div>`;
 }
 function render(){
   const a=$('#app');
   if(!S||!S.token||!S.code){a.innerHTML=telaLogin();return;}
   const ini=(S.nome||'?').split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();
   const novos=st.dados.inicio?st.dados.inicio.novos.length:0;
-  const tela={inicio:telaInicio,pedidos:telaPedidos,vender:telaVender,produtos:telaProdutos,excursoes:telaExcursoes}[st.aba]();
-  a.innerHTML=`<header class="top"><div class="logo">${esc(ini)}</div><div class="n"><small>${saud()} 👋</small><b>${esc(S.nome)}</b></div>
-      <button class="ico-btn" onclick="abrirLoja()" aria-label="Minha loja" title="Minha loja">${svg(ICON.loja,22)}</button></header>
+  // listas usadas pelos botões "copiar" (texto longo não vai dentro do onclick)
+  if(st.aba==='excursoes'&&st.dados.excursoes){const b=semAcento(st.busca);st.__exc=st.dados.excursoes.filter(e=>!b||[e.nome,e.cidade,...(e.destinos||[])].some(x=>semAcento(x).includes(b))).slice(0,60);}
+  if(st.aba==='site'&&st.sub.site==='compartilhar'){const link=linkCatalogo();st.__msgs=[`Olá! 😍 Conheça a coleção da ${S.nome} no atacado: escolha as peças, monte seu pedido e mande direto no nosso WhatsApp 👉 ${link}`,`Chegou novidade na ${S.nome}! 🔥 Veja as peças novas e garanta as suas antes de esgotar: ${link}`,`🛍️ Catálogo atacado · pedido pelo WhatsApp 👇\n${link}`];}
+  const tela={inicio:telaInicio,vendas:telaVendas,site:telaSite,excursoes:telaExcursoes,info:telaInfo}[st.aba]();
+  a.innerHTML=`<header class="top"><div class="logo">${S.logo?`<img src="${esc(S.logo)}" alt="">`:esc(ini)}</div><div class="n"><small>${saud()} 👋</small><b>${esc(S.nome)}</b></div>
+      <button class="ico-btn" data-tour="compartilhar" onclick="ir('site','compartilhar')" aria-label="Compartilhar catálogo" title="Compartilhar catálogo">${svg('<path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/>',22)}</button></header>
     <main>${tela}</main>
-    <nav class="tab" aria-label="Menu"><div class="in2">${[['inicio','Início'],['pedidos','Pedidos'],['vender','Vender'],['produtos','Produtos'],['excursoes','Excursões']].map(([k,t])=>
-      `<button class="${st.aba===k?'on':''}" onclick="ir('${k}')">${svg(ICON[k])}${t}${k==='pedidos'&&novos?`<span class="bd">${novos}</span>`:''}</button>`).join('')}</div></nav>`;
+    <nav class="tab" aria-label="Menu"><div class="in2">${[['inicio','Início'],['vendas','Vendas'],['site','Site'],['excursoes','Excursões'],['info','Info']].map(([k,t])=>
+      `<button class="${st.aba===k?'on':''}" data-tour="tab-${k}" onclick="ir('${k}')">${svg(ICON[k])}${t}${k==='vendas'&&novos?`<span class="bd">${novos}</span>`:''}</button>`).join('')}</div></nav>`;
 }
 function saud(){const h=new Date().getHours();return h<12?'Bom dia':h<18?'Boa tarde':'Boa noite';}
+
+// 🧭 TOUR de boas-vindas: na 1ª vez, destaca cada parte do app e explica para que serve
+const TOUR=[
+  {alvo:null,t:'Bem-vinda ao FLOOW APP! 💛',x:'Em 1 minuto a gente te mostra onde fica cada coisa. Toque em <b>Próximo</b>.'},
+  {alvo:'resumo',t:'Seu painel',x:'Quanto você vendeu no período, quantas vendas, peças, ticket médio e quantos pedidos chegaram pelo catálogo. As setinhas comparam com o período anterior.'},
+  {alvo:'periodo',t:'Escolha o período',x:'Veja os números dos últimos <b>7, 30 ou 90 dias</b>.'},
+  {alvo:'registrar',t:'Registrar venda',x:'Vendeu pelo WhatsApp, na loja ou na excursão? Registre aqui em 10 segundos. É isso que deixa o seu painel e o relatório da FLOOW certinhos.'},
+  {alvo:'grafico',t:'Gráficos',x:'Vendas por dia, de onde vieram as clientes, os produtos mais pedidos e as cidades que mais compram. Toque numa barra para ver o dia.'},
+  {alvo:'tab-vendas',t:'Vendas',x:'Os <b>pedidos do catálogo</b> chegam aqui (com bipe, se o app estiver aberto). Também tem o <b>histórico</b> e seus <b>clientes</b>, com quem comprou e sumiu.'},
+  {alvo:'tab-site',t:'Site',x:'Seu catálogo: cadastre <b>produtos</b>, fotos, cores e tamanhos, marque o que esgotou e mude os <b>dados da loja</b>. Muda no catálogo na hora.'},
+  {alvo:'tab-excursoes',t:'Excursões',x:'Mais de 300 excursões do Moda Center. Busque pela cidade da cliente e envie as informações com um toque.'},
+  {alvo:'compartilhar',t:'Compartilhar',x:'Copie o link do seu catálogo e mensagens prontas para mandar às clientes e colocar no Instagram.'},
+  {alvo:'tab-info',t:'Informações',x:'Dicas de uso, como colocar o app na tela inicial e sair da conta. Dá para rever este tour lá. Bom trabalho! 🚀'},
+];
+let tourI=-1;
+function tourIniciar(forcar){
+  if(!forcar){try{if(localStorage.getItem('floow-app-tour-v1'))return;}catch(e){}}
+  if(st.aba!=='inicio'){st.aba='inicio';render();carregar();}
+  tourI=0;setTimeout(tourPintar,350);
+}
+function tourFim(){tourI=-1;const o=$('#tourOv');if(o)o.remove();try{localStorage.setItem('floow-app-tour-v1','1');}catch(e){}}
+function tourPintar(){
+  let o=$('#tourOv');if(tourI<0){if(o)o.remove();return;}
+  const p=TOUR[tourI],el=p.alvo?document.querySelector('[data-tour="'+p.alvo+'"]'):null;
+  if(p.alvo&&!el){tourI++;if(tourI>=TOUR.length)return tourFim();return tourPintar();} // parte que ainda não apareceu: pula
+  if(!o){o=document.createElement('div');o.id='tourOv';document.body.appendChild(o);}
+  if(el)el.scrollIntoView({block:'center',behavior:'instant'});
+  const r=el?el.getBoundingClientRect():null,pad=8,ultimo=tourI===TOUR.length-1;
+  const furo=r?`<div class="tour-furo" style="top:${r.top-pad}px;left:${r.left-pad}px;width:${r.width+pad*2}px;height:${r.height+pad*2}px"></div>`:'<div class="tour-fundo"></div>';
+  // balão abaixo do destaque (ou acima, se não couber)
+  const vh=window.innerHeight,emCima=r&&(r.bottom+200>vh);
+  const pos=!r?'top:50%;transform:translateY(-50%)':emCima?`bottom:${vh-r.top+pad+12}px`:`top:${r.bottom+pad+12}px`;
+  o.innerHTML=`${furo}<div class="tour-bal" style="${pos}">
+    <div class="dica" style="color:var(--brand);font-weight:800">${tourI+1} de ${TOUR.length}</div>
+    <div style="font-weight:800;font-size:18px">${p.t}</div><div style="line-height:1.5;color:#C9CED6">${p.x}</div>
+    <div style="display:flex;gap:8px;justify-content:space-between;align-items:center;margin-top:4px">
+      <button class="link" style="color:var(--mut)" onclick="tourFim()">${ultimo?'':'Pular'}</button>
+      <div style="display:flex;gap:8px">${tourI?'<button class="btn sm" onclick="tourI--;tourPintar()">Voltar</button>':''}
+      <button class="btn sm pri" onclick="${ultimo?'tourFim()':'tourI++;tourPintar()'}">${ultimo?'Começar ✓':'Próximo'}</button></div></div></div>`;
+}
+window.addEventListener('resize',()=>{if(tourI>=0)tourPintar();});
 // confere pedidos novos a cada 30 s com o app aberto (bipe), sem atrapalhar quem está editando
 setInterval(async()=>{
-  if(!S||!S.token||!S.code||document.visibilityState!=='visible'||document.querySelector('.sheet'))return;
+  if(!S||!S.token||!S.code||document.visibilityState!=='visible'||document.querySelector('.sheet')||tourI>=0)return;
   try{const d=await chamar('app_inicio');st.dados.inicio=d;avisarNovos(d.novos);if(st.aba==='inicio')render();}catch(e){}
 },30000);
 render();if(S&&S.token&&S.code)carregar();

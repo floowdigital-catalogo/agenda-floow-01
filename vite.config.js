@@ -29,8 +29,12 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
+        // o FLOOW APP (loja.html) e a página Conectar são sites À PARTE: o cache do Gestão não guarda
+        // cópia deles (senão o lojista ficava preso numa versão velha do app)
+        globIgnores: ['**/loja.html', '**/conectar.html', '**/floow-app*'],
         // permite que a página funcione offline (cache do app shell)
-        navigateFallback: '/index.html'
+        navigateFallback: '/index.html',
+        navigateFallbackDenylist: [/^\/loja\.html/, /^\/conectar\.html/, /^\/floow-app/]
       },
       devOptions: {
         // Service worker desligado em `npm run dev` para evitar cache agressivo.

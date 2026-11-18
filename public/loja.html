@@ -264,7 +264,8 @@ async function carregar(){
       if(s==='pedidos')st.dados.pedidos=(await chamar('app_pedidos',{status:st.filtro})).pedidos;
       else if(s==='registrar')st.dados.vendas=(await chamar('app_vendas',{de:somaDias(hoje(),-6)})).vendas;
       else if(s==='historico')st.dados.historico=(await chamar('app_vendas',{de:somaDias(hoje(),-89)})).vendas;
-      else if(s==='clientes')st.dados.clientes=(await chamar('app_clientes')).clientes;}
+      else if(s==='clientes')st.dados.clientes=(await chamar('app_clientes')).clientes;
+      else if(s==='playbook')st.dados.loja=(await chamar('app_loja')).loja||{};}
     else if(st.aba==='site'){const s=st.sub.site;
       if(s==='produtos')st.dados.produtos=(await chamar('app_produtos')).produtos;
       else st.dados.loja=(await chamar('app_loja')).loja||{};}
@@ -575,11 +576,113 @@ function indicarExcursao(){
     try{await chamar('app_excursao_indicar',{excursao:x});el.remove();toast('✓ Obrigado! A FLOOW vai conferir');}catch(e){toast(e.message);}};
 }
 
-// 💰 VENDAS (pasta): pedidos · registrar · histórico · clientes
+// 💰 VENDAS (pasta): pedidos · registrar · histórico · clientes · playbook
 function telaVendas(){
   const s=st.sub.vendas;
-  const corpo=s==='pedidos'?telaPedidos():s==='registrar'?telaVender():s==='historico'?telaHistorico():telaClientes();
-  return segs('vendas',[['pedidos','Pedidos'],['registrar','Registrar'],['historico','Histórico'],['clientes','Clientes']])+corpo;
+  const corpo=s==='pedidos'?telaPedidos():s==='registrar'?telaVender():s==='historico'?telaHistorico():s==='playbook'?telaPlaybook():telaClientes();
+  return segs('vendas',[['pedidos','Pedidos'],['registrar','Registrar'],['playbook','📖 Playbook'],['clientes','Clientes'],['historico','Histórico']])+corpo;
+}
+
+// 📖 PLAYBOOK DE VENDAS NO WHATSAPP (o da FLOOW: 8 mensagens, objeções, follow-up, etiquetas).
+// O lojista preenche os dados da loja UMA vez; as mensagens saem prontas, sem colchetes.
+const PB_CAMPOS=[['vendedor','Seu nome (quem atende)','Ex.: Carla'],['segmento','Segmento','Ex.: moda fitness'],['anos','Há quantos anos no mercado','Ex.: 8'],['cidade','Onde fica a confecção','Ex.: Santa Cruz do Capibaribe - PE'],
+  ['revendedores','Quantos revendedores atende','Ex.: centenas de / +500'],['p1','Produto campeão 1','Ex.: conjuntos'],['p2','Produto campeão 2','Ex.: leggings'],['p3','Produto campeão 3','Ex.: tops'],['p4','Produto campeão 4','Ex.: shorts'],
+  ['diferencial','Diferencial do produto (benefício para a loja)','Ex.: o tecido não desbota e veste bem do P ao GG'],['envio1','Forma de envio 1','Ex.: excursões'],['envio2','Forma de envio 2','Ex.: transportadora'],['envio3','Forma de envio 3','Ex.: Correios'],['pix','Chave Pix','CNPJ, telefone ou e-mail'],
+  ['pagamento','Outras formas de pagamento (opcional)','Ex.: cartão em até 3x, boleto'],['beneficio','Benefício na 1ª compra (opcional)','Ex.: frete grátis acima de 20 peças'],['duvida','Dúvida mais frequente antes de fechar (opcional)','Ex.: o tecido desbota?'],['duvida_resp','Resposta para essa dúvida (opcional)','Ex.: Não desbota: usamos tecido com tingimento de qualidade…']];
+const PB_ETAPAS=[
+ {n:1,t:'Abordagem',em:'👋',obj:'Abrir, apresentar a confecção e já dar a política (pedido mínimo).',
+  m:'Olá, tudo bem? 💛\nMe chamo {vendedor}, sou consultor(a) comercial da {loja} — confecção especializada em {segmento} há {anos} anos.\nFicamos em {cidade} e enviamos para todo o Brasil. 🚚\nO pedido mínimo na primeira compra é de apenas {minimo}, e eu vou te ajudar a escolher os modelos que mais vendem pra você lucrar na revenda. 💰'},
+ {n:2,t:'Qualificação',em:'🔍',obj:'Saber se é lojista (revende) ou consumidor (uso próprio).',tag:'QUALIFICADO ou VAREJISTA',
+  m:'{nome}, pra você não perder tempo, vou personalizar o seu atendimento. Me responde uma coisa rapidinho:\nVocê busca nossos produtos para revender ou para uso próprio?',
+  dica:'Se for uso próprio (VAREJISTA): siga o mesmo fluxo, mas fale de conforto, caimento e tamanho, em vez de margem e revenda.'},
+ {n:3,t:'Interesse',em:'🎯',obj:'Descobrir o produto ANTES de mandar o catálogo, para não perder o controle da conversa.',tag:'INTERESSADO',
+  m:'Perfeito! Nós atendemos {revendedores} revendedores em todo o Brasil. 🇧🇷\nPra eu já te mostrar o que mais vende e não te encher de foto de tudo, me conta rapidinho:\nQual tipo de peça mais sai aí na sua loja? {p1}, {p2}, {p3} ou {p4}?',
+  dica:'Se você manda o catálogo cheio primeiro, a cliente sai do chat "pra olhar" e some.'},
+ {n:4,t:'Valor',em:'💎',obj:'Mostrar o diferencial + escassez real (só aqui, uma vez).',
+  m:'Maravilha, {nome}! O {produto} é o mais disputado aqui — o estoque dele tá limitado essa semana.\nE ele sai muito porque {diferencial}. Pra revenda é lucro certo. 💰',
+  dica:'Escassez só uma vez por conversa, e só quando for verdade.'},
+ {n:5,t:'Catálogo',em:'📸',obj:'Mandar o link já direcionado ao que ela pediu + uma chamada para voltar.',tag:'CATÁLOGO ENVIADO',
+  m:'Ótima escolha! {produto} é um dos campeões de venda aqui. 🔥\nVou te mandar nosso catálogo completo, com as novidades e modelos exclusivos — dá uma olhada principalmente nos modelos de {produto}:\n👉 {catalogo}\nQuando der uma olhada, me fala quais chamaram mais sua atenção que eu já te passo as condições e separo pra você! 👇',
+  dica:'A última frase é o que traz a cliente de volta do catálogo.'},
+ {n:6,t:'Monte o pedido',em:'🛒',obj:'Fazer ela dizer as quantidades e a cidade ao mesmo tempo.',
+  m:'Show! Pra eu já garantir os modelos e tamanhos com o seu nome, me fala quantas peças de cada você quer que eu monto seu pedido e te passo o total certinho. ✍️\nE aproveita e me diz qual a sua cidade — enquanto você escolhe, eu já verifico a melhor forma de envio pra você. 📍'},
+ {n:7,t:'Envio',em:'🚚',obj:'Dar segurança mostrando que você já entrega na cidade dela.',
+  m:'Que coisa boa, {nome}! Nós já atendemos vários lojistas aí de {cidade_cliente}. 🙌\nEnviamos toda semana por {envio1}, {envio2} e {envio3}...\nVocê já conhece / usa alguma delas?',
+  dica:'Envia por excursão? Use a aba 🚌 Excursões: busque a cidade da cliente e mande a excursão certa.'},
+ {n:8,t:'Pagamento',em:'🤝',obj:'Confirmar o total e receber o Pix com o comprovante.',tag:'PEDIDO FEITO → CLIENTE',
+  m:'Fechado, {nome}! Seu pedido ficou assim: ✍️\n• (produto) — (qtd) peças\nTotal: (X) peças — R$ (valor)\nJá estou separando tudo aqui com o seu nome pra garantir os modelos e tamanhos. 📦\nPra confirmar e já programar o seu envio, a chave Pix é:\n📲 {pix}\nAssim que fizer, me manda o comprovante que eu confirmo seu pedido e te passo os detalhes do envio! 🚀',
+  dica:'Troque (produto), (qtd) e (valor) pelos itens do pedido antes de enviar.'},
+];
+const PB_OBJ=[
+ ['"Tá caro."','Entendo, {nome}, é normal querer garantir uma boa margem! 💛\nOlha só: essas peças têm giro rápido — em poucas semanas elas já se pagam e ainda sobra lucro na sua loja.\nQual valor faria sentido pra você começar hoje?'],
+ ['"Não conheço a marca."','Super entendo a cautela, {nome} — é atitude de quem cuida do negócio. 👊\nPor isso o mínimo da primeira compra é só {minimo}: você testa, vê a qualidade e o giro na prática, e depois recompra com tranquilidade.\nQuer começar com uma grade pequena pra sentir a qualidade?'],
+ ['"Vou pensar / depois eu vejo."','Claro, {nome}! 😊 Só te aviso que a grade que você gostou está com estoque baixo — saíram mais pedidos dela hoje.\nO que falta pra você se sentir seguro(a) em garantir agora?'],
+ ['"E o frete, fica caro?"','Depende da sua cidade, mas temos formas de envio que saem bem em conta. 🚚\nMe confirma sua cidade que eu já te falo a melhor forma de envio e o valor exato.'],
+];
+const PB_FOLLOW=[
+ ['2h sem resposta','amigável','Oi, {nome}! Ficou com alguma dúvida? 😊 Seu pedido continua separado aqui com o seu nome.'],
+ ['No dia seguinte','urgente','Bom dia, {nome}! O estoque das peças que você escolheu está baixando — consigo segurar o seu pedido só até hoje. Vamos fechar? 📦'],
+ ['48h depois','empático','{nome}, aconteceu algum imprevisto? Se quiser, posso ajustar o pedido pra você (quantidade, modelos ou tamanhos). Me fala! 💛'],
+ ['7 dias depois','novo ângulo','Oi, {nome}! Chegou coleção nova aqui na {loja} 🔥 Quer ver antes de todo mundo? 👉 {catalogo}'],
+];
+const PB_TAGS=[['QUALIFICADO','Confirmou que é pra revender (lojista / sacoleira)'],['VAREJISTA','Compra para uso próprio'],['INTERESSADO','Disse qual produto procura'],['CATÁLOGO ENVIADO','Recebeu o link do catálogo'],['PEDIDO FEITO','Confirmou itens, aguarda pagamento'],['CLIENTE','Pagou: pós-venda e recompra']];
+// mensagem da etapa: a reescrita pela FLOOW para esta loja (se houver) ou o modelo; + benefício / outras formas de pagamento
+function pbEtapaTpl(i){const pb=((st.dados.loja||{}).config||{}).playbook||{},aj=(pb.msgs||{})[i+1];if(aj)return aj;let m=PB_ETAPAS[i].m;
+  if(i===0&&String(pb.beneficio||'').trim())m+='\n🎁 Na primeira compra: {beneficio}';
+  if(i===7&&String(pb.pagamento||'').trim())m+='\nSe preferir, também aceitamos: {pagamento}.';
+  return m;}
+// objeções: as 4 do modelo + a dúvida mais frequente desta loja (vem do kick-off / ajustada pela FLOOW)
+function pbObjs(){const pb=((st.dados.loja||{}).config||{}).playbook||{},ls=PB_OBJ.slice();
+  if(String(pb.duvida||'').trim()&&String(pb.duvida_resp||'').trim())ls.unshift(['"'+pb.duvida.replace(/^["]|["]$/g,'')+'"','{duvida_resp}\nFicou alguma dúvida, {nome}? Posso separar as peças pra você?']);
+  return ls;}
+function pbVars(){
+  const l=st.dados.loja||{},c=l.config||{},pb=c.playbook||{},cv=st.pbConv||{};
+  const min=c.min_valor>0?('R$ '+Number(c.min_valor).toLocaleString('pt-BR')):(c.min_pecas?c.min_pecas+' peças':'');
+  return Object.assign({},pb,{loja:l.nome||S.nome,minimo:min,catalogo:linkCatalogo(),nome:cv.nome,produto:cv.produto,cidade_cliente:cv.cidade});
+}
+// troca {campo}; o que faltar vira [campo] (destacado na tela, e o app avisa antes de copiar)
+const PB_ROT={vendedor:'seu nome',segmento:'segmento',anos:'anos',cidade:'cidade da confecção',revendedores:'nº de revendedores',p1:'produto 1',p2:'produto 2',p3:'produto 3',p4:'produto 4',diferencial:'diferencial',envio1:'envio 1',envio2:'envio 2',envio3:'envio 3',pix:'chave Pix',pagamento:'formas de pagamento',beneficio:'benefício',duvida_resp:'resposta da dúvida',minimo:'pedido mínimo',nome:'nome da cliente',produto:'produto que ela citou',cidade_cliente:'cidade da cliente',loja:'loja',catalogo:'link do catálogo'};
+function pbMontar(tpl){const v=pbVars();return tpl.replace(/\{(\w+)\}/g,(_,k)=>String(v[k]||'').trim()||'['+(PB_ROT[k]||k)+']');}
+function pbCopiar(tpl){const t=pbMontar(tpl);if(/\[[^\]]+\]/.test(t)&&!confirm('Ainda tem campo em branco entre [colchetes]. Copiar mesmo assim?\n\nDica: preencha os dados da loja (aba ⚙️ Meus dados) e o nome da cliente no topo.'))return;copiar(t,'✓ Mensagem copiada: cole no WhatsApp');}
+function pbMsgHTML(tpl,i,lista){return `<div style="white-space:pre-line;font-size:14px;line-height:1.5;background:var(--card2);border-radius:14px;padding:12px">${esc(pbMontar(tpl)).replace(/\[([^\]]+)\]/g,'<span style="background:rgba(245,180,0,.18);color:var(--brand);border-radius:6px;padding:0 4px">[$1]</span>')}</div>
+  <button class="btn" onclick="pbCopiar(${lista==='PB_ETAPAS'?'pbEtapaTpl('+i+')':lista==='PB_OBJ'?'pbObjs()['+i+'][1]':'PB_FOLLOW['+i+'][2]'})">📋 Copiar mensagem</button>`;}
+function telaPlaybook(){
+  if(!st.dados.loja)return '<div class="sk" style="height:200px"></div><div class="sk" style="height:200px"></div>';
+  const a=st.pbAba||'mensagens',cv=st.pbConv||(st.pbConv={nome:'',produto:'',cidade:''});
+  const pb=(st.dados.loja.config||{}).playbook||{},falta=PB_CAMPOS.slice(0,14).filter(([k])=>!String(pb[k]||'').trim()).length; // os 4 últimos são opcionais
+  const sub=(k,t)=>`<button class="chip${a===k?' on':''}" style="height:34px;font-size:12.5px" onclick="st.pbAba='${k}';render()">${t}</button>`;
+  const conversa=`<div class="card" style="gap:8px"><span class="lbl">Conversa de agora</span>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <input class="in" style="height:44px" placeholder="Nome da cliente" value="${esc(cv.nome)}" oninput="st.pbConv.nome=this.value" onchange="render()">
+      <input class="in" style="height:44px" placeholder="Cidade da cliente" value="${esc(cv.cidade)}" oninput="st.pbConv.cidade=this.value" onchange="render()"></div>
+    <input class="in" style="height:44px" placeholder="Produto que ela citou (msg 3)" value="${esc(cv.produto)}" oninput="st.pbConv.produto=this.value" onchange="render()">
+    <div class="dica">As mensagens se preenchem sozinhas com esses dados.</div></div>`;
+  let corpo='';
+  if(a==='mensagens')corpo=`${falta?`<button class="card" style="all:unset;cursor:pointer;display:block;background:var(--warn-bg);border-radius:18px;padding:14px;color:var(--brand);font-weight:700" onclick="st.pbAba='dados';render()">⚙️ ${falta===1?'Falta 1 dado':'Faltam '+falta+' dados'} da sua loja para as mensagens saírem completas. Toque para preencher.</button>`:''}
+    ${conversa}
+    <div class="mut">A ordem importa: cada mensagem prepara a próxima. <b style="color:var(--txt)">Termine sempre com UMA pergunta.</b></div>
+    ${PB_ETAPAS.map((e,i)=>`<details class="card"${i===0?' open':''}><summary style="cursor:pointer;list-style:none;display:flex;gap:10px;align-items:center">
+        <span style="width:30px;height:30px;border-radius:10px;background:var(--brand);color:var(--brand-ink);display:flex;align-items:center;justify-content:center;font-weight:800;flex:none">${e.n}</span>
+        <b style="flex:1">${e.em} ${e.t}</b>${e.tag?`<span class="tag exc" style="font-size:10.5px">${esc(e.tag)}</span>`:''}</summary>
+      <div class="mut">🎯 ${esc(e.obj)}</div>${pbMsgHTML(pbEtapaTpl(i),i,'PB_ETAPAS')}${(((st.dados.loja||{}).config||{}).playbook||{}).msgs&&((st.dados.loja.config.playbook.msgs)[i+1])?'<div class="dica">✏️ Mensagem ajustada pela FLOOW para a sua loja.</div>':''}${e.dica?`<div class="dica">💡 ${esc(e.dica)}</div>`:''}</details>`).join('')}`;
+  else if(a==='objecoes')corpo=`${conversa}<div class="mut">Objeção não é "não": é pedido de segurança. Concorde, responda e termine com uma pergunta. <b style="color:var(--txt)">Nunca dê desconto na hora</b>: diga "deixa eu ver o que consigo fazer por você".</div>
+    ${pbObjs().map((o,i)=>`<div class="card"><b>❌ ${esc(o[0])}</b>${pbMsgHTML(o[1],i,'PB_OBJ')}</div>`).join('')}`;
+  else if(a==='followup')corpo=`${conversa}<div class="mut">Cliente sumiu? Não suma você também. Use na ordem:</div>
+    ${PB_FOLLOW.map((f,i)=>`<div class="card"><div class="row"><b>⏰ ${esc(f[0])}</b><span class="tag">${esc(f[1])}</span></div>${pbMsgHTML(f[2],i,'PB_FOLLOW')}</div>`).join('')}
+    <button class="btn" onclick="ir('vendas','pedidos')">🛍️ Ver pedidos em aberto</button>`;
+  else if(a==='etiquetas')corpo=`<div class="card"><span class="lbl">As 6 etiquetas do WhatsApp Business</span><div class="mut">A etiqueta mostra em que etapa cada cliente parou. Atualize no fim de cada conversa: leva 3 segundos.</div>
+      ${PB_TAGS.map(([t,d])=>`<div class="venda"><b>${t}</b><span class="mut" style="text-align:right">${d}</span></div>`).join('')}</div>
+    <div class="card"><b>Como criar</b><div class="mut" style="line-height:1.6">Android: Menu → Etiquetas → +<br>iPhone: Configurações da Empresa → Etiquetas<br>Na conversa: 3 pontinhos → Etiquetar conversa.</div></div>
+    <div class="card"><b>⚡ Atalho que economiza tempo</b><div class="mut" style="line-height:1.6">Em Ferramentas Comerciais → <b>Respostas Rápidas</b>, salve cada mensagem com um atalho (ex.: /oi, /catalogo, /pix). Na conversa, digite "/" e a mensagem aparece pronta.</div></div>
+    <div class="card"><b>📌 Os 3 hábitos que mais vendem</b><div class="mut" style="line-height:1.7">1) Responder em até <b>5 minutos</b>.<br>2) Terminar toda mensagem com <b>uma pergunta</b>.<br>3) Atualizar a <b>etiqueta</b> ao fim de cada conversa.</div></div>`;
+  else{ // dados da loja para o playbook
+    setTimeout(()=>{const b=$('#pbSalvar');if(!b)return;b.onclick=async()=>{const pbn={};PB_CAMPOS.forEach(([k])=>{const el=$('#pb_'+k);pbn[k]=el?el.value.trim():'';});
+      b.disabled=true;try{await chamar('app_loja_salvar',{loja:{playbook:pbn}});toast('✓ Dados salvos: as mensagens já saem completas');st.dados.loja.config=Object.assign({},st.dados.loja.config,{playbook:pbn});st.pbAba='mensagens';render();}catch(e){toast(e.message);b.disabled=false;}};},0);
+    corpo=`<div class="card"><span class="lbl">Preencha uma vez</span><div class="mut">Esses dados entram sozinhos nas mensagens. O pedido mínimo e o link do catálogo já vêm da sua loja.</div>
+      ${PB_CAMPOS.map(([k,l,ph])=>`<label class="f"><span>${esc(l)}</span>${k==='diferencial'?`<textarea class="in" id="pb_${k}" placeholder="${esc(ph)}">${esc(pb[k]||'')}</textarea>`:`<input class="in" id="pb_${k}" placeholder="${esc(ph)}" value="${esc(pb[k]||'')}">`}</label>`).join('')}
+      <button class="btn pri big" id="pbSalvar">Salvar</button></div>`;
+  }
+  return `<div class="chips" style="gap:6px">${sub('mensagens','💬 8 Mensagens')}${sub('objecoes','🛟 Objeções')}${sub('followup','⏰ Follow-up')}${sub('etiquetas','🏷️ Etiquetas')}${sub('dados','⚙️ Meus dados')}</div>${corpo}`;
 }
 function telaHistorico(){
   const vs=st.dados.historico;if(!vs)return '<div class="sk" style="height:220px"></div>';

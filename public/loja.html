@@ -519,14 +519,14 @@ async function abrirLoja(){
     <div class="barra"><div class="h2">Minha loja</div><button class="btn sm" onclick="this.closest('.sheet').remove()">Fechar</button></div>
     <a class="btn" href="${esc(link)}" target="_blank" rel="noopener">🛒 Ver meu catálogo</a>
     <label class="f"><span>WhatsApp que recebe os pedidos</span><input class="in" id="lZap" inputmode="tel" value="${esc(c.whatsapp||'')}" placeholder="5581999999999"></label>
-    <label class="f"><span>Pedido mínimo (${c.min_valor>0?'em reais':'em peças'})</span><input class="in" id="lMin" inputmode="numeric" value="${esc(c.min_valor>0?c.min_valor:(c.min_pecas||''))}"></label>
+    <div class="row"><label class="f" style="flex:1"><span>Pedido mínimo em peças</span><input class="in" id="lMin" inputmode="numeric" value="${esc(c.min_pecas||'')}" placeholder="0 = sem"></label><label class="f" style="flex:1"><span>Pedido mínimo em R$</span><input class="in" id="lMinV" inputmode="decimal" value="${esc(c.min_valor||'')}" placeholder="0 = sem"></label></div><div class="dica">Com os dois preenchidos, vale o que a cliente atingir primeiro.</div>
     <label class="f"><span>Endereço (aparece no rodapé do catálogo)</span><input class="in" id="lLocal" value="${esc(c.local||'')}"></label>
     <label class="f"><span>Instagram (sem @)</span><input class="in" id="lInsta" value="${esc(c.instagram||'')}"></label>
     <button class="btn pri big" id="lSalvar">Salvar</button>
     <div class="card"><div class="row" style="align-items:center"><div><b>${esc(S.email||'')}</b><div class="dica">Entrou neste aparelho</div></div><button class="btn sm badb" onclick="if(confirm('Sair do app neste aparelho?'))sair()">Sair</button></div></div>
   </div>`;
-  $('#lSalvar').onclick=async()=>{const min=Number($('#lMin').value.replace(/[^\d.,]/g,'').replace(',','.'))||0;
-    const dados={whatsapp:$('#lZap').value,local:$('#lLocal').value,instagram:$('#lInsta').value};if(c.min_valor>0)dados.min_valor=min;else dados.min_pecas=min;
+  $('#lSalvar').onclick=async()=>{const num=s=>Number(String(s).replace(/[^\d.,]/g,'').replace(',','.'))||0;
+    const dados={whatsapp:$('#lZap').value,local:$('#lLocal').value,instagram:$('#lInsta').value};dados.min_pecas=Math.round(num($('#lMin').value));dados.min_valor=num($('#lMinV').value);
     $('#lSalvar').disabled=true;try{await chamar('app_loja_salvar',{loja:dados});toast('✓ Dados da loja salvos');el.remove();}catch(e){toast(e.message);$('#lSalvar').disabled=false;}};
 }
 
@@ -637,7 +637,7 @@ function pbObjs(){const pb=((st.dados.loja||{}).config||{}).playbook||{},ls=PB_O
   return ls;}
 function pbVars(){
   const l=st.dados.loja||{},c=l.config||{},pb=c.playbook||{},cv=st.pbConv||{};
-  const min=c.min_valor>0?('R$ '+Number(c.min_valor).toLocaleString('pt-BR')):(c.min_pecas?c.min_pecas+' peças':'');
+  const min=[c.min_valor>0?'R$ '+Number(c.min_valor).toLocaleString('pt-BR'):'',c.min_pecas>0?c.min_pecas+' peças':''].filter(Boolean).join(' ou ');
   return Object.assign({},pb,{loja:l.nome||S.nome,minimo:min,catalogo:linkCatalogo(),nome:cv.nome,produto:cv.produto,cidade_cliente:cv.cidade});
 }
 // troca {campo}; o que faltar vira [campo] (destacado na tela, e o app avisa antes de copiar)
@@ -725,12 +725,12 @@ function telaCompartilhar(){
 function telaDados(){
   const l=st.dados.loja;if(!l)return '<div class="sk" style="height:300px"></div>';
   const c=l.config||{};
-  setTimeout(()=>{const b=$('#lSalvar');if(!b)return;b.onclick=async()=>{const min=Number($('#lMin').value.replace(/[^\d.,]/g,'').replace(',','.'))||0;
-    const dados={whatsapp:$('#lZap').value,local:$('#lLocal').value,instagram:$('#lInsta').value};if(c.min_valor>0)dados.min_valor=min;else dados.min_pecas=min;
+  setTimeout(()=>{const b=$('#lSalvar');if(!b)return;b.onclick=async()=>{const num=s=>Number(String(s).replace(/[^\d.,]/g,'').replace(',','.'))||0;
+    const dados={whatsapp:$('#lZap').value,local:$('#lLocal').value,instagram:$('#lInsta').value};dados.min_pecas=Math.round(num($('#lMin').value));dados.min_valor=num($('#lMinV').value);
     b.disabled=true;try{await chamar('app_loja_salvar',{loja:dados});toast('✓ Dados da loja salvos');st.dados.loja=null;carregar();}catch(e){toast(e.message);b.disabled=false;}};},0);
   return `<div class="card">
     <label class="f"><span>WhatsApp que recebe os pedidos</span><input class="in" id="lZap" inputmode="tel" value="${esc(c.whatsapp||'')}" placeholder="5581999999999"></label>
-    <label class="f"><span>Pedido mínimo (${c.min_valor>0?'em reais':'em peças'})</span><input class="in" id="lMin" inputmode="numeric" value="${esc(c.min_valor>0?c.min_valor:(c.min_pecas||''))}"></label>
+    <div class="row"><label class="f" style="flex:1"><span>Pedido mínimo em peças</span><input class="in" id="lMin" inputmode="numeric" value="${esc(c.min_pecas||'')}" placeholder="0 = sem"></label><label class="f" style="flex:1"><span>Pedido mínimo em R$</span><input class="in" id="lMinV" inputmode="decimal" value="${esc(c.min_valor||'')}" placeholder="0 = sem"></label></div><div class="dica">Com os dois preenchidos, vale o que a cliente atingir primeiro.</div>
     <label class="f"><span>Endereço (aparece no rodapé do catálogo)</span><input class="in" id="lLocal" value="${esc(c.local||'')}"></label>
     <label class="f"><span>Instagram (sem @)</span><input class="in" id="lInsta" value="${esc(c.instagram||'')}"></label>
     <button class="btn pri big" id="lSalvar">Salvar</button></div>`;

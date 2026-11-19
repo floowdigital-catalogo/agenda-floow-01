@@ -1649,6 +1649,7 @@ function render(){
   const lemHoje=meusLembretes().filter(l=>!l.feito&&String(l.quando).slice(0,10)<=iso(new Date())).length;
   const minha=`<button class="snav" onclick="abrirMinhaArea()"><span class="snav-ic">${NAV_ICONS.minha}</span><span class="snav-tx">Minha área</span>${lemHoje?`<span class="snav-badge">${lemHoje}</span>`:''}</button>`;
   lemIniciar();
+  rastVigiaIniciar(); // 📵 vigia os WhatsApp do Rastreio (avisa quando um cai)
   atalhosAutomatico(); // puxa sozinho os atalhos do Drive que faltam (1x por dia, só admin/CS com Google conectado)
   if(canManage()){
     const full=isAdmin(); // só admin vê Horas, Financeiro e Config
@@ -1659,7 +1660,7 @@ function render(){
     const sec=t=>`<div class="snav-sec">${t}</div>`;
     if(side)side.innerHTML=minha+item('dash','📊','Painel')+item('cal','📅','Calendário')
       +sec('Operação')+item('tasks','✅','Tarefas')+item('deliver','📦','Entregas')+item('otim','📈','Otimizações')+item('relacao','🤝','Relacionamento')
-      +sec('Análise')+item('resultados','📊','Resultados')+item('rastreio','📲','Rastreio')+item('robo','🤖','Robô')
+      +sec('Análise')+item('resultados','📊','Resultados')+item('rastreio','📲','Rastreio',rastCaidosN)+item('robo','🤖','Robô')
       +sec('Gestão')+item('clients','👥','Clientes',full?state.clients.filter(c=>c.status!=='arquivado'&&!clientInterno(c)).length:0)+item('catalogos','🛒','Catálogos')+item('pastas','📂','Pastas')
       +(full?item('horas','⏱️','Horas'):'')+(full?item('config','⚙️','Config'):'');
     app.insertAdjacentHTML('beforeend',paginaCab(tab));
@@ -5630,7 +5631,7 @@ async function catSincronizarAtivos(){ // cliente arquivado no Gestão = loja de
 }
 async function catCarregar(){
   if(!rastSenha())return;catCarregando=true;catErro='';renderCatalogosInner();
-  try{await catSincronizarAtivos();const [l,v]=await Promise.all([lojaCall({acao:'adm_lojas'}),lojaCall({acao:'adm_versoes'})]);catDados=l;catVersoes=v.versoes||[];}
+  try{await catSincronizarAtivos();const [l,v]=await Promise.all([lojaCall({acao:'adm_lojas'}),lojaCall({acao:'adm_versoes'}),catExcCarregar()]);catDados=l;catVersoes=v.versoes||[];}
   catch(e){catErro=e.message;}
   catCarregando=false;renderCatalogosInner();
 }
@@ -5664,6 +5665,8 @@ function renderCatalogosInner(){
     <div class="panel">
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between">
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" onclick="catProcurarForm()">🔎 Procurar e importar todos</button><button class="btn" onclick="catImportarForm()">📥 Importar um catálogo</button>
+          <button class="btn" onclick="catNovaForm()" title="Cria a loja no FLOOW APP para um cliente que ainda não tem catálogo (vendas, Seu projeto, playbook e relatórios já funcionam)">➕ Nova loja (sem catálogo)</button>
+          <button class="btn${catExcPend.length?' primary':''}" onclick="catExcIndicadas()" title="Excursões que as donas indicaram pelo app">🚌 Excursões indicadas${catExcPend.length?` (${catExcPend.length})`:''}</button>
           <button class="btn" onclick="catVersoesForm()">🧩 Versões e melhorias</button>
           <button class="btn" id="catConfBtn" onclick="catConferir()" title="Abre a página de cada catálogo e marca 🟢 quem já lê da plataforma e 🟡 quem ainda lê da planilha do painel">🔍 Conferir páginas</button>
           <button class="btn" id="catProdTodosBtn" onclick="catAtualizarProdutos()" title="Puxa de novo os produtos da planilha do painel de todas as lojas que ainda leem a planilha. Não mexe em playbook, pedido mínimo nem dados da loja.">🔄 Atualizar produtos de todas</button>
@@ -5686,6 +5689,61 @@ function catImportarForm(){
       <label class="ko-f"><span>Cliente</span><select class="t" id="catCli"><option value="">— escolha —</option>${cls.map(c=>`<option value="${esc(rastCod(c.code))}">#${esc(c.code)} ${esc(c.name)}</option>`).join('')}</select></label>
       <label class="ko-f"><span>Link do catálogo</span><input class="t" id="catUrl" placeholder="https://floowdigital.shop/nome-da-loja/"></label></div>
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="btn ghost" onclick="$('#catForm').innerHTML=''">Cancelar</button><button class="btn primary" id="catImpBtn" onclick="catImportar()">Importar</button></div></div>`;
+}
+/* ➕ NOVA LOJA sem catálogo: o cliente já usa o FLOOW APP (vendas, Seu projeto, playbook, relatórios).
+   Quando o catálogo existir, é só "📥 Importar" com o link: a loja é a mesma (mesmo código). */
+const catSlug=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/^#?\d+\s*[|·-]?\s*/,'').replace(/&/g,' e ').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,60);
+function catNovaForm(){
+  const f=$('#catForm');if(!f)return;
+  const tem=new Set((catDados&&catDados.lojas||[]).map(l=>String(l.code)));
+  const cls=state.clients.filter(c=>c.code&&c.status!=='arquivado'&&!clientInterno(c)&&!tem.has(rastCod(c.code))).sort(byCode);
+  f.innerHTML=`<div class="rmap-sec" style="margin-top:12px"><h3>➕ Nova loja (sem catálogo)</h3>
+    <div class="empty-hint" style="margin:0 0 8px">Para o cliente usar o FLOOW APP já: registrar vendas, ver o Seu projeto (agenda com avisos), playbook e relatórios. Quando o catálogo existir, use "📥 Importar" com o link: a loja continua a mesma.</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px">
+      <label class="ko-f"><span>Cliente (${cls.length} sem loja)</span><select class="t" id="cnCli" onchange="const o=this.selectedOptions[0];$('#cnSlug').value=catSlug(o?o.dataset.n:'');$('#cnNome').value=o&&o.value?o.dataset.n:''"><option value="">— escolha —</option>${cls.map(c=>`<option value="${esc(rastCod(c.code))}" data-n="${esc(c.name)}">#${esc(c.code)} ${esc(c.name)}</option>`).join('')}</select></label>
+      <label class="ko-f"><span>Nome da loja</span><input class="t" id="cnNome"></label>
+      <label class="ko-f"><span>Endereço (letras, números e hífen)</span><input class="t" id="cnSlug" placeholder="nome-da-loja"></label>
+      <label class="ko-f"><span>WhatsApp da loja</span><input class="t" id="cnZap" placeholder="5581999999999"></label>
+      <label class="ko-f"><span>Pedido mínimo (peças)</span><input class="t" id="cnMin" inputmode="numeric" placeholder="0 = sem"></label>
+      <label class="ko-f"><span>Pedido mínimo (R$)</span><input class="t" id="cnMinV" inputmode="decimal" placeholder="0 = sem"></label></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="btn ghost" onclick="$('#catForm').innerHTML=''">Cancelar</button><button class="btn primary" id="cnBtn" onclick="catNovaSalvar()">Criar loja</button></div></div>`;
+}
+async function catNovaSalvar(){
+  const code=$('#cnCli').value,slug=catSlug($('#cnSlug').value),nome=($('#cnNome').value||'').trim();
+  if(!code){toast('Escolha o cliente');return;}if(!/^[a-z0-9][a-z0-9-]{1,60}$/.test(slug)){toast('Endereço inválido: use letras minúsculas, números e hífen');return;}
+  if((catDados.lojas||[]).some(l=>String(l.code)===code)){toast('Esse cliente já tem loja');return;}
+  const num=s=>Number(String(s||'').replace(/[^\d.,]/g,'').replace(',','.'))||0;
+  const b=$('#cnBtn');b.disabled=true;b.textContent='Criando…';
+  try{await lojaCall({acao:'adm_loja_salvar',loja:{code,slug,nome:nome||slug,config:{whatsapp:($('#cnZap').value||'').replace(/\D/g,''),min_pecas:Math.round(num($('#cnMin').value)),min_valor:num($('#cnMinV').value),vendedores:[]}}});
+    let pbTxt='';try{const a=await catPbAuto(code);if(a.puxados)pbTxt=' · 📖 playbook preenchido pelo kick-off';}catch(e){}
+    toast('✅ Loja criada'+pbTxt+'. Agora cadastre o e-mail da dona e mande o 📋 Boas-vindas.');$('#catForm').innerHTML='';await catCarregar();catAbrir(code);}
+  catch(e){toast('⚠️ '+e.message);b.disabled=false;b.textContent='Criar loja';}
+}
+/* 🚌 EXCURSÕES INDICADAS pelas donas no app: a FLOOW aprova (entra na lista de todas) ou recusa */
+let catExcPend=[];
+async function catExcCarregar(){try{const j=await lojaCall({acao:'adm_excursoes'});catExcPend=(j.excursoes||[]).filter(e=>e.aprovada===false&&e.ativo!==false);}catch(e){}}
+function catExcIndicadas(){
+  const f=$('#catForm');if(!f)return;
+  const nomeLoja=c=>{const l=(catDados.lojas||[]).find(x=>String(x.code)===String(c));return l?l.nome:(c?'#'+c:'');};
+  f.innerHTML=`<div class="rmap-sec" style="margin-top:12px"><h3>🚌 Excursões indicadas pelas donas</h3>
+    ${catExcPend.length?catExcPend.map(e=>`<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:8px 0;flex-wrap:wrap">
+      <div style="min-width:0"><b>${esc(e.nome)}</b> ${e.uf?`<span class="empty-hint" style="margin:0">· ${esc(e.cidade||'')}${e.cidade?'/':''}${esc(e.uf)}</span>`:''}
+        <div class="empty-hint" style="margin:0">${e.contato?'📞 '+esc(e.contato)+' · ':''}indicada por ${esc(nomeLoja(e.indicada_por))}${e.obs?' · '+esc(e.obs):''}</div></div>
+      <div style="display:flex;gap:6px"><button class="btn" style="color:#36d399" onclick="catExcDecidir('${esc(e.id)}',true)">✓ Aprovar</button><button class="btn ghost" onclick="catExcDecidir('${esc(e.id)}',false)">Recusar</button></div></div>`).join('')
+      :'<div class="empty-hint">Nenhuma indicação esperando. Quando uma dona indicar uma excursão pelo app, ela aparece aqui.</div>'}
+    <div style="text-align:right;margin-top:8px"><button class="btn ghost" onclick="$('#catForm').innerHTML=''">Fechar</button></div></div>`;
+}
+async function catExcDecidir(id,aprovar){
+  try{await lojaCall({acao:'adm_excursao_aprovar',id,aprovar});catExcPend=catExcPend.filter(e=>e.id!==id);toast(aprovar?'✅ Aprovada: já aparece para todas as lojas':'Indicação recusada');renderCatalogosInner();catExcIndicadas();}
+  catch(e){toast('⚠️ '+e.message);}
+}
+/* 🔄 CHAVE DA ATUALIZAÇÃO NA HORA: o Nathan põe esta linha no painel da loja (chamada ao salvar) */
+async function catChaveSinc(code){
+  const box=$('#catSincBox');if(!box)return;box.innerHTML='<span class="empty-hint" style="margin:0">Gerando…</span>';
+  try{const j=await lojaCall({acao:'adm_chave_sinc',code});
+    box.innerHTML=`<div class="empty-hint" style="margin:0 0 4px">Endereço que o painel da loja chama ao salvar (a peça aparece no catálogo na hora). Só serve para pedir a releitura da planilha desta loja.</div>
+      <div style="display:flex;gap:6px;align-items:center"><input class="t" readonly value="${esc(j.url)}" onclick="this.select()" style="font-size:12px"><button class="btn" onclick="copiarLink('${esc(j.url)}','endereço de sincronizar')">📋 Copiar</button></div>`;}
+  catch(e){box.innerHTML='<span style="color:#f2675c">⚠️ '+esc(e.message)+'</span>';}
 }
 async function catImportar(){
   const code=$('#catCli').value,url=($('#catUrl').value||'').trim();
@@ -5731,7 +5789,8 @@ async function catAbrir(code){
       <label class="ko-f"><span>Grupos (separe por vírgula)</span><input class="t" id="cGrupos" value="${esc((l.grupos||[]).join(', '))}" placeholder="fitness, infantil"></label>
       <label class="ko-f"><span>Planilha Comercial (link ou ID)</span><input class="t" id="cPlan" value="${esc(l.planilha_comercial||'')}"></label>
     </div>
-    ${l.origem&&/script\.google/.test(l.origem.api||'')?`<div class="empty-hint" style="margin-top:8px">📄 Planilha do painel: lida sozinha (de hora em hora quando muda; até 12 h quando fica parada)${l.origem.lido_em?` · última leitura ${new Date(l.origem.lido_em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}${l.origem.lido_pecas!=null?` (${l.origem.lido_pecas} peças)`:''}`:''}${l.origem.lido_erro?` · <b style="color:#f2675c">⚠️ ${esc(l.origem.lido_erro)}</b>`:''}. Peça que a dona mexeu no app fica como ela deixou.</div>`:''}
+    ${l.origem&&/script\.google/.test(l.origem.api||'')?`<div class="empty-hint" style="margin-top:8px">📄 Planilha do painel: lida sozinha (de hora em hora quando muda; até 12 h quando fica parada)${l.origem.lido_em?` · última leitura ${new Date(l.origem.lido_em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}${l.origem.lido_pecas!=null?` (${l.origem.lido_pecas} peças)`:''}`:''}${l.origem.lido_erro?` · <b style="color:#f2675c">⚠️ ${esc(l.origem.lido_erro)}</b>`:''}. O que a dona muda no app fica como ela deixou.${l.config&&l.config.cores_formato_proprio?' 🎨 Cores em formato próprio: só mudam pela planilha.':''}</div>
+      <div style="margin-top:6px"><button class="btn ghost" onclick="catChaveSinc('${esc(code)}')">🔄 Endereço da atualização na hora (para o painel)</button><div id="catSincBox" style="margin-top:6px"></div></div>`:''}
     <label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:13px"><input type="checkbox" id="cSo" ${l.so_catalogo?'checked':''}> Cliente só do catálogo (não depende do cadastro de clientes do FLOOW)</label>
     <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;margin-top:10px">
       <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -6696,6 +6755,29 @@ function setRastGuia(g){rastGuia=g;rastTipHide();renderRastreioInner();}
 function rastSenha(){try{return localStorage.getItem('floow-rastreio-senha')||'';}catch(e){return '';}}
 function rastSalvarSenha(){const v=($('#rastSenhaIn')||{}).value||'';if(!v.trim())return;try{localStorage.setItem('floow-rastreio-senha',v.trim());}catch(e){}rastErro='';loadRastreio();}
 function rastSair(){try{localStorage.removeItem('floow-rastreio-senha');}catch(e){}rastData=null;renderRastreioInner();}
+/* 📵 VIGIA DO RASTREIO: a cada 10 min (com o FLOOW aberto, admin/CS com a senha da FLOOW) confere os WhatsApp
+   do servidor. Número vermelho no menu "Rastreio" + notificação do navegador quando um número NOVO cai. */
+var rastCaidosN=0,rastVigiaTimer=null;
+function rastVigiaIniciar(){
+  if(rastVigiaTimer||!canManage()||!rastSenha())return;
+  const conferir=async()=>{
+    try{
+      const j=await rastCall({acao:'evo_lista'});
+      const caidos=(j.lojas||[]).filter(l=>l.ativo!==false&&l.estado!=='open');
+      const salvo=(()=>{try{return localStorage.getItem('floow-rast-caidos');}catch(e){return null;}})();
+      const antes=(()=>{try{return JSON.parse(salvo||'[]');}catch(e){return [];}})();
+      const novos=salvo===null?[]:caidos.filter(l=>!antes.includes(String(l.code))); // 1ª vez neste computador: só anota (não avisa os que já estavam caídos)
+      try{localStorage.setItem('floow-rast-caidos',JSON.stringify(caidos.map(l=>String(l.code))));}catch(e){}
+      if(novos.length&&'Notification' in window&&Notification.permission==='granted'){
+        try{new Notification('📵 WhatsApp desconectado no Rastreio',{body:novos.map(l=>'#'+l.code+' '+l.nome).join(', ')+' — clique em Reconectar ou mande o 🔗 Link para o cliente.',tag:'rast-caidos'});}catch(e){}
+      }
+      if(novos.length)toast(`📵 ${novos.length} WhatsApp caiu no Rastreio: ${novos.map(l=>l.nome).join(', ')}`);
+      if(caidos.length!==rastCaidosN){rastCaidosN=caidos.length;const b=document.querySelector('.snav[onclick*="rastreio"] .snav-badge'),btn=document.querySelector('.snav[onclick*="rastreio"]');
+        if(btn){if(b){if(rastCaidosN)b.textContent=rastCaidosN;else b.remove();}else if(rastCaidosN)btn.insertAdjacentHTML('beforeend',`<span class="snav-badge">${rastCaidosN}</span>`);}}
+    }catch(e){}
+  };
+  rastVigiaTimer=setInterval(conferir,10*60*1000);setTimeout(conferir,15000);
+}
 async function rastCall(body){
   const r=await fetch(RAST_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({},body,{senha:rastSenha()}))});
   const j=await r.json().catch(()=>({}));

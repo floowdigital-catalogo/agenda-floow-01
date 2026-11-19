@@ -282,6 +282,22 @@ async function entrar(){
     salvarS();st.aba='inicio';render();carregar();avisoChecar();}
   catch(e){toast(e.message);$('#bEnt').disabled=false;}
 }
+// 🔁 TROCAR DE LOJA (quem tem acesso a mais de uma: a FLOOW, ou dona de duas lojas)
+function trocarLoja(){
+  const el=document.createElement('div');el.className='sheet';el.onclick=e=>{if(e.target===el)el.remove();};
+  el.innerHTML=`<div class="box"><div class="barra"><div class="h2">Trocar de loja</div><button class="btn sm" onclick="this.closest('.sheet').remove()">Fechar</button></div>
+    ${S.lojas.map((l,i)=>`<button class="btn big${l.code===S.code?' pri':''}" onclick="this.closest('.sheet').remove();irParaLoja(${i})">${esc(l.nome)}${l.code===S.code?' ✓':''}</button>`).join('')}</div>`;
+  document.body.appendChild(el);
+}
+async function irParaLoja(i){
+  const l=S.lojas[i];if(!l||l.code===S.code)return;
+  S.code=l.code;S.nome=l.nome;S.slug=l.slug;S.logo='';salvarS();
+  st.dados={};st.aba='inicio';st.filtro='novo';render();carregar();
+  // o aviso deste aparelho passa a ser desta loja
+  if(st.aviso==='ligado'){try{const r=await navigator.serviceWorker.getRegistration('/loja.html');const s=r&&await r.pushManager.getSubscription();
+    if(s){await chamar('app_push_ligar',{sub:s.toJSON(),aparelho:avisoAparelho()});toast('Agora em '+l.nome+' · o 🔔 aviso deste aparelho é desta loja');return;}}catch(e){}}
+  toast('Agora em '+l.nome);
+}
 function escolherLoja(i){const l=st.login.lojas[i];S.code=l.code;S.nome=l.nome;S.slug=l.slug;salvarS();st.aba='inicio';render();carregar();avisoChecar();}
 
 // ── dados ──
@@ -296,7 +312,7 @@ async function carregar(){
     else if(a==='historico')st.dados.historico=(await chamar('app_vendas',{de:somaDias(hoje(),-89)})).vendas;
     else if(a==='clientes')st.dados.clientes=(await chamar('app_clientes')).clientes;
     else if(a==='playbook'||a==='dados')st.dados.loja=(await chamar('app_loja')).loja||{};
-    else if(a==='produtos')st.dados.produtos=(await chamar('app_produtos')).produtos;
+    else if(a==='produtos'){const r=await chamar('app_produtos');st.dados.produtos=r.produtos;st.coresPlanilha=!!r.cores_planilha;}
     else if(a==='excursoes')st.dados.excursoes=(await chamar('app_excursoes',{uf:st.uf})).excursoes;
     else if(a==='projeto'||a==='mais')st.dados.projeto=await chamar('app_projeto');
     if(st.aba!==a)return; // trocou de tela enquanto carregava
@@ -490,7 +506,7 @@ function telaMais(){
     ${sec('Projeto')}<div class="lista">${it('projeto','📅','Seu projeto','Agenda: o que a FLOOW marcou e já fez',n?`<span class="bdg">${n}</span>`:'')}</div>
     ${sec('Vendas')}<div class="lista">${it('clientes','👥','Clientes','Quem comprou e quem sumiu')}${it('playbook','📖','Playbook de vendas','Mensagens prontas para o WhatsApp')}${it('excursoes','🚌','Excursões','Busque pela cidade da cliente')}</div>
     ${sec('Análise')}<div class="lista">${it('relatorios','📊','Relatórios','Vendas por dia, origens, produtos e cidades')}${it('historico','📜','Vendas registradas','Últimos 90 dias')}</div>
-    ${sec('Configurações')}<div class="lista">${it('compartilhar','🔗','Compartilhar catálogo','Link e mensagens prontas')}${it('dados','🏬','Dados da loja','WhatsApp, pedido mínimo, endereço')}${it('info','🔔','Aviso e ajuda',av)}</div>
+    ${sec('Configurações')}<div class="lista">${it('compartilhar','🔗','Compartilhar catálogo','Link e mensagens prontas')}${it('dados','🏬','Dados da loja','WhatsApp, pedido mínimo, endereço')}${it('info','🔔','Aviso e ajuda',av)}${S.lojas&&S.lojas.length>1?`<button class="mi" onclick="trocarLoja()"><span class="ic">🔁</span><span class="tx">Trocar de loja<small>Você tem acesso a ${S.lojas.length} lojas</small></span><span class="seta">›</span></button>`:''}</div>
     <div class="lista" style="margin-top:6px"><button class="mi" style="color:var(--bad)" onclick="if(confirm('Sair do app neste aparelho?'))sair()"><span class="ic">↩</span><span class="tx">Sair<small>${esc(S.email||'')}</small></span></button></div>`;
 }
 function telaVender(){
@@ -569,9 +585,10 @@ function editarProduto(i){
         ${SUG_TAM.map(([r,ls])=>`<div class="dica" style="margin:8px 0 6px">${r}</div><div class="chips">${ls.map(chipT).join('')}</div>`).join('')}
         ${extrasT.length?`<div class="chips" style="margin-top:8px">${extrasT.map(chipT).join('')}</div>`:''}
         <div style="display:flex;gap:8px;margin-top:8px"><input class="in" id="eTamNovo" placeholder="Outro tamanho (ex.: 38)" style="height:42px"><button class="btn sm" id="eTamAdd">Pôr</button></div></div>
-      <div><span class="flbl">Cores</span> <span class="dica">· toque 1x = tem · 2x = esgotada · 3x = tira</span>
+      ${st.coresPlanilha?`<div class="card" style="background:var(--card2)"><b>🎨 Cores</b><div class="dica">As cores desta loja têm um formato especial no catálogo e são atualizadas pela FLOOW. Para mudar uma cor, fale com a FLOOW.</div></div>`
+      :`<div><span class="flbl">Cores</span> <span class="dica">· toque 1x = tem · 2x = esgotada · 3x = tira</span>
         <div class="chips" style="margin-top:8px">${cartela().map(([n,h])=>chipC(n,h)).join('')}${extrasC.map(n=>chipC(n,corHex[n])).join('')}</div>
-        <div style="display:flex;gap:8px;margin-top:8px"><input class="in" id="eCorNome" placeholder="Outra cor (nome)" style="height:42px"><input type="color" id="eCorHex" value="#888888" aria-label="Cor" style="width:52px;height:42px;border:0;background:none"><button class="btn sm" id="eCorAdd">Pôr</button></div></div>
+        <div style="display:flex;gap:8px;margin-top:8px"><input class="in" id="eCorNome" placeholder="Outra cor (nome)" style="height:42px"><input type="color" id="eCorHex" value="#888888" aria-label="Cor" style="width:52px;height:42px;border:0;background:none"><button class="btn sm" id="eCorAdd">Pôr</button></div></div>`}
       <label class="f"><span>Tecido</span><input class="in" id="eTec" value="${esc(ed.extra.tecido||'')}" placeholder="Ex.: Poliamida"></label>
       <label class="f"><span>Composição / descrição</span><textarea class="in" id="eComp" placeholder="Ex.: Top e short com bolso em poliamida">${esc(ed.descricao||'')}</textarea></label>
       <label class="f"><span>Pontos fortes (um por linha)</span><textarea class="in" id="ePontos" placeholder="Bolso lateral no short&#10;Top com alças cruzadas">${esc((ed.extra.pontos||[]).join('\n'))}</textarea></label>
@@ -587,7 +604,7 @@ function editarProduto(i){
     el.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{lerCampos();ed.fotos.splice(Number(b.dataset.rm),1);pintar();});
     el.querySelectorAll('[data-cap]').forEach(b=>b.onclick=()=>{lerCampos();const k=Number(b.dataset.cap);ed.fotos.unshift(ed.fotos.splice(k,1)[0]);pintar();});
     $('#eTamAdd').onclick=()=>{lerCampos();const t=$('#eTamNovo').value.trim();if(t){tamEst[t]='on';pintar();}};
-    $('#eCorAdd').onclick=()=>{lerCampos();const n=$('#eCorNome').value.trim();if(n){corEst[n]='on';corHex[n]=$('#eCorHex').value;pintar();}};
+    if($('#eCorAdd'))$('#eCorAdd').onclick=()=>{lerCampos();const n=$('#eCorNome').value.trim();if(n){corEst[n]='on';corHex[n]=$('#eCorHex').value;pintar();}};
     $('#eEsg').onclick=e=>{ed.extra.esgotado=!ed.extra.esgotado;e.currentTarget.classList.toggle('on',ed.extra.esgotado);};
     $('#eAtivo').onclick=e=>{ed.ativo=!ed.ativo;e.currentTarget.classList.toggle('on',ed.ativo);};
     $('#eFechar').onclick=()=>{if(confirm('Fechar sem salvar?'))el.remove();};

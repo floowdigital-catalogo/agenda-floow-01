@@ -185,6 +185,7 @@ nav.tab button.mais-btn:active{transform:translateY(-18px) scale(.94)}
 .pj .t{font-weight:800}.pj .s{color:var(--mut);font-size:13px}
 .dia{font-size:12px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.08em;margin:4px 0 -4px}
 .tag.novo{background:var(--bad-bg);color:var(--bad)}
+.secao{font-size:11.5px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.12em;margin:6px 4px -8px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -306,7 +307,8 @@ async function carregar(){
 }
 function somaDias(s,n){const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10);}
 // telas: 4 abas embaixo (Início, Pedidos, Produtos, Mais) + o botão + (registrar venda); o resto fica dentro de Mais
-const SOB_MAIS=['projeto','excursoes','playbook','clientes','relatorios','historico','compartilhar','dados','info'];
+const SOB_MAIS=['projeto','excursoes','playbook','clientes','relatorios','historico','config','compartilhar','dados','info'];
+const SOB_CONFIG=['compartilhar','dados','info'];
 const ANTIGAS={vendas:'pedidos',site:'produtos',registrar:'vender'}; // nomes do layout anterior
 function ir(aba,sub){aba=sub?(ANTIGAS[sub]||sub):(ANTIGAS[aba]||aba);st.aba=aba;render();carregar();window.scrollTo(0,0);}
 const voltar=()=>`<button class="link voltar" onclick="ir('mais')">‹ Mais</button>`;
@@ -391,7 +393,7 @@ function telaInicio(){
   const n=d.novos_total!=null?d.novos_total:d.novos.length,r=d.resumo||{},an=d.anterior||{};
   const pedidos=n?`<div class="row" style="align-items:center"><span style="font-weight:800;font-size:17px">🛍️ Para responder (${n})</span>${n>3?`<button class="link" onclick="st.filtro='novo';ir('pedidos')">Ver todos</button>`:''}</div>
       ${d.novos.slice(0,3).map(p=>cardPedido(Object.assign({status:'novo'},p))).join('')}`
-    :`<div class="card" style="text-align:center;gap:4px"><b>✓ Nenhum pedido esperando resposta</b><div class="mut">${st.aviso==='ligado'?'Quando chegar pedido pelo catálogo, este aparelho avisa 🔔.':'Ligue o 🔔 aviso de pedido (Mais → Aviso e ajuda) para saber na hora.'}</div></div>`;
+    :`<div class="card" style="text-align:center;gap:4px"><b>✓ Nenhum pedido esperando resposta</b><div class="mut">${st.aviso==='ligado'?'Quando chegar pedido pelo catálogo, este aparelho avisa 🔔.':'Ligue o 🔔 aviso de pedido (Mais → Configurações → Aviso e ajuda) para saber na hora.'}</div></div>`;
   const semana=`<div class="card" data-tour="resumo" style="flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 14px;padding:14px 18px">
       <div><span class="lbl">Esta semana</span><div style="font-family:'Space Grotesk',Manrope,sans-serif;font-size:26px;font-weight:700;letter-spacing:-.02em">${brl0(r.valor)}${varHTML(varPct(r.valor||0,an.valor||0))}</div></div>
       <div class="mut" style="text-align:right">${r.vendas||0} venda${r.vendas===1?'':'s'}<br>${r.pedidos||0} pedido${r.pedidos===1?'':'s'} no catálogo</div></div>`;
@@ -466,20 +468,29 @@ function telaProjeto(){
   const prox=its.filter(x=>!x.feito&&x.data>=h),feitos=its.filter(x=>x.feito).sort((a,b)=>(b.data+(b.hora||'')).localeCompare(a.data+(a.hora||''))).slice(0,15);
   const dias=[];prox.forEach(x=>{const u=dias[dias.length-1];if(u&&u.d===x.data)u.ls.push(x);else dias.push({d:x.data,ls:[x]});});
   return `<div class="h2">Seu projeto</div>
-    <div class="mut">O que a equipe FLOOW está fazendo pela sua loja. ${st.aviso==='ligado'?'Você recebe um aviso 🔔 quando algo é agendado ou concluído.':'Ligue o 🔔 aviso (Mais → Aviso e ajuda) para saber quando algo for agendado ou concluído.'}</div>
+    <div class="mut">O que a equipe FLOOW está fazendo pela sua loja. ${st.aviso==='ligado'?'Você recebe um aviso 🔔 quando algo é agendado ou concluído.':'Ligue o 🔔 aviso (Mais → Configurações → Aviso e ajuda) para saber quando algo for agendado ou concluído.'}</div>
     ${dias.length?dias.map(g=>`<div class="dia">${projDia(g.d,h)}</div><div class="card">${g.ls.map(x=>projItem(x,h,visto)).join('')}</div>`).join('')
       :'<div class="card" style="text-align:center"><b>Nada agendado agora</b><div class="mut">Quando a FLOOW marcar uma reunião ou atividade para a sua loja, ela aparece aqui.</div></div>'}
     ${feitos.length?`<div class="dia">✅ Feito recentemente</div><div class="card">${feitos.map(x=>projItem(x,h,visto)).join('')}</div>`:''}`;
+}
+// ⚙️ CONFIGURAÇÕES (dentro de Mais): compartilhar catálogo, dados da loja, aviso e ajuda
+function telaConfig(){
+  const av=st.aviso==='ligado'?'Aviso de pedido ligado neste aparelho':'Ligue o aviso de pedido no celular';
+  const it=(aba,ic,t,s)=>`<button class="mi" onclick="ir('${aba}')"><span class="ic">${ic}</span><span class="tx">${t}<small>${s}</small></span><span class="seta">›</span></button>`;
+  return `<div class="h2">Configurações</div>
+    <div class="lista">${it('compartilhar','🔗','Compartilhar catálogo','Link e mensagens prontas')}${it('dados','🏬','Dados da loja','WhatsApp, pedido mínimo, endereço')}${it('info','🔔','Aviso e ajuda',av)}</div>`;
 }
 // ☰ MAIS: o resto do app numa lista simples
 function telaMais(){
   const n=projNovos(),av=st.aviso==='ligado'?'Aviso de pedido ligado neste aparelho':'Ligue o aviso de pedido no celular';
   const it=(aba,ic,t,s,extra)=>`<button class="mi" onclick="ir('${aba}')"><span class="ic">${ic}</span><span class="tx">${t}${s?`<small>${s}</small>`:''}</span>${extra||''}<span class="seta">›</span></button>`;
+  const sec=t=>`<div class="secao">${t}</div>`;
   return `<div class="h2">Mais</div>
-    <div class="lista">${it('projeto','📅','Seu projeto','O que a FLOOW agendou e já fez',n?`<span class="bdg">${n}</span>`:'')}</div>
-    <div class="lista">${it('excursoes','🚌','Excursões','Busque pela cidade da cliente')}${it('playbook','📖','Playbook de vendas','Mensagens prontas para o WhatsApp')}${it('clientes','👥','Clientes','Quem comprou e quem sumiu')}${it('relatorios','📊','Relatórios','Vendas por dia, origens, produtos e cidades')}</div>
-    <div class="lista">${it('compartilhar','🔗','Compartilhar catálogo','Link e mensagens prontas')}${it('dados','🏬','Dados da loja','WhatsApp, pedido mínimo, endereço')}${it('info','🔔','Aviso e ajuda',av)}</div>
-    <div class="lista"><button class="mi" style="color:var(--bad)" onclick="if(confirm('Sair do app neste aparelho?'))sair()"><span class="ic">↩</span><span class="tx">Sair<small>${esc(S.email||'')}</small></span></button></div>`;
+    ${sec('Projeto')}<div class="lista">${it('projeto','📅','Seu projeto','Agenda: o que a FLOOW marcou e já fez',n?`<span class="bdg">${n}</span>`:'')}</div>
+    ${sec('Vendas')}<div class="lista">${it('clientes','👥','Clientes','Quem comprou e quem sumiu')}${it('playbook','📖','Playbook de vendas','Mensagens prontas para o WhatsApp')}${it('excursoes','🚌','Excursões','Busque pela cidade da cliente')}</div>
+    ${sec('Análise')}<div class="lista">${it('relatorios','📊','Relatórios','Vendas por dia, origens, produtos e cidades')}${it('historico','📜','Vendas registradas','Últimos 90 dias')}</div>
+    ${sec('Configurações')}<div class="lista">${it('compartilhar','🔗','Compartilhar catálogo','Link e mensagens prontas')}${it('dados','🏬','Dados da loja','WhatsApp, pedido mínimo, endereço')}${it('info','🔔','Aviso e ajuda',av)}</div>
+    <div class="lista" style="margin-top:6px"><button class="mi" style="color:var(--bad)" onclick="if(confirm('Sair do app neste aparelho?'))sair()"><span class="ic">↩</span><span class="tx">Sair<small>${esc(S.email||'')}</small></span></button></div>`;
 }
 function telaVender(){
   const vs=st.dados.vendas;
@@ -825,7 +836,7 @@ function telaInfo(){
     ${instalado?'':dica('📲 Colocar o app na tela inicial',ios?'No Safari: toque em <b>Compartilhar</b> (o quadrado com a seta) → <b>Adicionar à Tela de Início</b> → <b>Adicionar</b>.':'No Chrome: toque nos <b>3 pontinhos</b> → <b>Adicionar à tela inicial</b> (ou <b>Instalar app</b>).')}
     ${dica('🛍️ Pedidos do catálogo','Quando uma cliente envia um pedido pelo seu catálogo, ele aparece em <b>Pedidos</b> e no <b>Início</b>. Com o <b>🔔 aviso</b> ligado, o celular e o computador avisam na hora, mesmo com o app fechado. Toque em <b>💬 WhatsApp</b> para confirmar e depois marque <b>Virou venda</b> ou <b>Não fechou</b>.')}
     ${dica('➕ Registrar venda','Vendeu fora do catálogo (WhatsApp, loja, excursão)? Toque no <b>+</b> amarelo no meio do menu. Leva 10 segundos e vai para o seu painel e para a planilha da FLOOW.')}
-    ${dica('👗 Produtos','Na aba <b>Produtos</b> você cadastra peças, fotos, cores e tamanhos e marca o que esgotou. Muda no catálogo na hora.')}
+    ${dica('👗 Site (produtos)','Na aba <b>Site</b> você cadastra peças, fotos, cores e tamanhos e marca o que esgotou. Muda no catálogo na hora.')}
     ${dica('📅 Seu projeto','Em <b>Mais → Seu projeto</b> você vê as reuniões e as atividades que a equipe FLOOW marcou para a sua loja, e o que já foi feito. O link da reunião fica lá.')}
     ${dica('🚌 Excursões','Em <b>Mais → Excursões</b>, busque pela cidade da cliente e toque em <b>Enviar p/ cliente</b>: a mensagem com embarque, rota e contato é copiada para você colar na conversa.')}
     <button class="btn" onclick="tourIniciar(true)">🧭 Ver o tour de novo</button>
@@ -841,9 +852,9 @@ function render(){
   if(st.aba==='compartilhar'){const link=linkCatalogo();st.__msgs=[`Olá! 😍 Conheça a coleção da ${S.nome} no atacado: escolha as peças, monte seu pedido e mande direto no nosso WhatsApp 👉 ${link}`,`Chegou novidade na ${S.nome}! 🔥 Veja as peças novas e garanta as suas antes de esgotar: ${link}`,`🛍️ Catálogo atacado · pedido pelo WhatsApp 👇\n${link}`];}
   const TELAS={inicio:telaInicio,pedidos:telaPedidos,vender:telaVender,produtos:telaProdutos,mais:telaMais,projeto:telaProjeto,excursoes:telaExcursoes,
     playbook:()=>'<div class="h2">Playbook de vendas</div>'+telaPlaybook(),clientes:()=>'<div class="h2">Clientes</div>'+telaClientes(),relatorios:telaRelatorios,
-    historico:()=>'<div class="h2">Vendas registradas</div>'+telaHistorico(),compartilhar:telaCompartilhar,dados:telaDados,info:telaInfo};
+    historico:()=>'<div class="h2">Vendas registradas</div>'+telaHistorico(),config:telaConfig,compartilhar:telaCompartilhar,dados:telaDados,info:telaInfo};
   if(!TELAS[st.aba])st.aba='inicio';
-  const volta=st.aba==='historico'?`<button class="link voltar" onclick="ir('relatorios')">‹ Relatórios</button>`:SOB_MAIS.includes(st.aba)?voltar():'';
+  const volta=SOB_MAIS.includes(st.aba)?voltar():'';
   const tela=volta+TELAS[st.aba]();
   const abaNav=SOB_MAIS.includes(st.aba)?'mais':st.aba;
   const bt=(k,t,bd)=>`<button class="${abaNav===k?'on':''}" data-tour="tab-${k}" onclick="ir('${k}')">${svg(ICON[k])}${t}${bd?`<span class="bd">${bd}</span>`:''}</button>`;
@@ -852,7 +863,7 @@ function render(){
     <main>${tela}</main>
     <nav class="tab" aria-label="Menu"><div class="in2">${bt('inicio','Início')}${bt('pedidos','Pedidos',novos)}
       <button class="mais-btn${st.aba==='vender'?' on':''}" data-tour="vender" onclick="ir('vender')" aria-label="Registrar venda" title="Registrar venda">${svg('<path d="M12 5v14M5 12h14"/>',30)}</button>
-      ${bt('produtos','Produtos')}${bt('mais','Mais',nProj)}</div></nav>`;
+      ${bt('produtos','Site')}${bt('mais','Mais',nProj)}</div></nav>`;
 }
 function saud(){const h=new Date().getHours();return h<12?'Bom dia':h<18?'Boa tarde':'Boa noite';}
 
@@ -861,7 +872,7 @@ const TOUR=[
   {alvo:null,t:'Bem-vinda ao FLOOW APP! 💛',x:'O app ficou mais simples. Em 30 segundos a gente te mostra onde fica cada coisa.'},
   {alvo:'tab-pedidos',t:'Pedidos',x:'Os pedidos do catálogo chegam aqui (e no Início). Toque em <b>💬 WhatsApp</b> para confirmar com a cliente e depois marque <b>Virou venda</b> ou <b>Não fechou</b>.'},
   {alvo:'vender',t:'Registrar venda',x:'Vendeu pelo WhatsApp, na loja ou na excursão? Toque no <b>+</b> e registre em 10 segundos. É isso que deixa o seu painel e o relatório da FLOOW certinhos.'},
-  {alvo:'tab-produtos',t:'Produtos',x:'Cadastre peças, fotos, cores e tamanhos e marque o que esgotou. Muda no catálogo na hora.'},
+  {alvo:'tab-produtos',t:'Site',x:'Os produtos do seu catálogo: cadastre peças, fotos, cores e tamanhos e marque o que esgotou. Muda no catálogo na hora.'},
   {alvo:'tab-mais',t:'Mais',x:'<b>Seu projeto</b> com a FLOOW (reuniões e atividades), excursões, playbook de vendas, clientes, relatórios, dados da loja e o <b>🔔 aviso de pedido</b>. Bom trabalho! 🚀'},
 ];
 let tourI=-1;
@@ -908,7 +919,7 @@ async function avisoChecar(){
     if(Notification.permission==='denied')e='bloqueado';
     else{try{const r=await navigator.serviceWorker.getRegistration('/loja.html');const s=r&&r.active&&r.active.scriptURL.includes(SW_AVISO)?await r.pushManager.getSubscription():null;e=s&&Notification.permission==='granted'?'ligado':'desligado';}catch(x){e='desligado';}}
   }else if(ios&&!instalado)e='ios';
-  if(st.aviso!==e){st.aviso=e;if(S&&S.token&&S.code&&['inicio','info','mais','projeto'].includes(st.aba))render();}
+  if(st.aviso!==e){st.aviso=e;if(S&&S.token&&S.code&&['inicio','info','mais','config','projeto'].includes(st.aba))render();}
 }
 async function avisoLigar(){
   if(st.aviso==='ios'){toast('No iPhone: primeiro coloque o app na tela inicial (Info → 📲) e abra por lá');ir('info');return;}

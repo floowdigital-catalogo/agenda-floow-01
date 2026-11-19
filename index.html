@@ -5707,8 +5707,11 @@ async function catAtualizarProdutos(codes){
   const b=$('#catProdTodosBtn');let ok=0,pul=0,err=[];
   for(let i=0;i<ls.length;i++){const l=ls[i];
     if(b){b.disabled=true;b.textContent=`🔄 ${i+1}/${ls.length}…`;}else toast(`🔄 Atualizando ${l.nome}…`);
-    try{const j=await lojaCall({acao:'adm_importar',code:l.code,url:l.origem.url,so_produtos:true});ok++;if(!todas)toast(`✅ ${l.nome}: ${j.produtos} produtos`+(j.escondidos?` · ${j.escondidos} saíram da planilha`:''));}
-    catch(e){if(/nada para atualizar/.test(e.message))pul++;else err.push(l.nome+': '+e.message);if(!todas)toast('⚠️ '+e.message);}}
+    try{const j=await lojaCall({acao:'adm_importar',code:l.code,url:l.origem.url,so_produtos:true});ok++;if(!todas)toast(j.igual?`✅ ${l.nome}: a planilha não mudou desde a última leitura`:`✅ ${l.nome}: ${j.produtos} na planilha`+(j.novas?` · ${j.novas} novas`:'')+(j.preservadas?` · ${j.preservadas} mexidas pela dona (mantidas)`:'')+(j.escondidos?` · ${j.escondidos} saíram da planilha`:''));}
+    catch(e){
+      if(!todas&&/Por segurança/.test(e.message)&&confirm(e.message+'\n\nAtualizar mesmo assim? (as peças que sumiram da planilha ficam escondidas no catálogo)')){
+        try{const j=await lojaCall({acao:'adm_importar',code:l.code,url:l.origem.url,so_produtos:true,forcar:true});ok++;toast(`✅ ${l.nome}: ${j.produtos} na planilha`);continue;}catch(x){e=x;}}
+      if(/nada para atualizar/.test(e.message))pul++;else err.push(l.nome+': '+e.message);if(!todas)toast('⚠️ '+e.message);}}
   if(b){b.disabled=false;b.textContent='🔄 Atualizar produtos de todas';}
   if(todas)toast(`✅ ${ok} lojas atualizadas`+(pul?` · ${pul} já não leem a planilha`:'')+(err.length?` · ⚠️ ${err.length} com erro: `+err.join(' | '):''));
   catCarregar();
@@ -5728,6 +5731,7 @@ async function catAbrir(code){
       <label class="ko-f"><span>Grupos (separe por vírgula)</span><input class="t" id="cGrupos" value="${esc((l.grupos||[]).join(', '))}" placeholder="fitness, infantil"></label>
       <label class="ko-f"><span>Planilha Comercial (link ou ID)</span><input class="t" id="cPlan" value="${esc(l.planilha_comercial||'')}"></label>
     </div>
+    ${l.origem&&/script\.google/.test(l.origem.api||'')?`<div class="empty-hint" style="margin-top:8px">📄 Planilha do painel: lida sozinha (de hora em hora quando muda; até 12 h quando fica parada)${l.origem.lido_em?` · última leitura ${new Date(l.origem.lido_em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}${l.origem.lido_pecas!=null?` (${l.origem.lido_pecas} peças)`:''}`:''}${l.origem.lido_erro?` · <b style="color:#f2675c">⚠️ ${esc(l.origem.lido_erro)}</b>`:''}. Peça que a dona mexeu no app fica como ela deixou.</div>`:''}
     <label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:13px"><input type="checkbox" id="cSo" ${l.so_catalogo?'checked':''}> Cliente só do catálogo (não depende do cadastro de clientes do FLOOW)</label>
     <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;margin-top:10px">
       <div style="display:flex;gap:8px;flex-wrap:wrap">

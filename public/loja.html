@@ -355,6 +355,7 @@ function cardPedido(p){
     ${its.length?`<details><summary>Ver peças (${its.length}) ▾</summary><div class="itens" style="margin-top:6px">${itens}<div class="mut" style="margin-top:4px">Pedido nº ${esc(p.numero)}</div></div></details>`:''}
     ${(p.envio||p.origem==='anuncio')?`<div class="tags">${p.envio?`<span class="tag${/excurs/i.test(p.envio)?' exc':''}">${/excurs/i.test(p.envio)?'🚌':'📦'} ${esc(p.envio)}</span>`:''}${p.origem==='anuncio'?'<span class="tag ad">📣 veio do anúncio</span>':''}</div>`:''}
     ${p.status==='novo'?`<div class="acts3">${zap?`<a class="btn" style="color:var(--ok)" href="${zap}" target="_blank" rel="noopener">💬 WhatsApp</a>`:''}<button class="btn okb" onclick="decidir(${p.id},'venda')">✓ Virou venda</button><button class="btn" onclick="decidir(${p.id},'nao')">✖ Não fechou</button></div>`
+      :p.status==='antigo'?`<div class="row"><span class="tag">📄 Do painel antigo (histórico)</span></div>`
       :`<div class="row"><span class="tag" style="${p.status==='venda'?'background:var(--ok-bg);color:var(--ok)':''}">${p.status==='venda'?'✓ Virou venda':'Não fechou'}</span><button class="link" onclick="decidir(${p.id},'${p.status==='venda'?'nao':'venda'}')">${p.status==='venda'?'Marcar que não fechou':'Marcar como venda'}</button></div>`}
   </div>`;
 }
@@ -430,7 +431,7 @@ function telaPedidos(){
   const ls=st.dados.pedidos,d=st.dados.inicio,n=d?(d.novos_total!=null?d.novos_total:d.novos.length):null;
   const chip=(k,t,c)=>`<button class="chip${st.filtro===k?' on':''}" onclick="st.filtro='${k}';st.dados.pedidos=null;render();carregar()">${t}${c?` <b>${c}</b>`:''}</button>`;
   return `<div class="h2">Pedidos</div>
-    <div class="chips">${chip('novo','Em aberto',n)}${chip('venda','Viraram venda')}${chip('nao','Não fecharam')}</div>
+    <div class="chips">${chip('novo','Em aberto',n)}${chip('venda','Viraram venda')}${chip('nao','Não fecharam')}${chip('antigo','📄 Antigos')}</div>
     ${!ls?'<div class="sk" style="height:96px"></div><div class="sk" style="height:96px"></div><div class="sk" style="height:96px"></div>':ls.length?ls.map(p=>cardPedido(p)).join(''):`<div class="vazio">${st.filtro==='novo'?'Tudo respondido ✓':'Nenhum pedido aqui.'}</div>`}`;
 }
 // 📅 SEU PROJETO: o que a equipe FLOOW agendou e já fez para a loja (vem da agenda do FLOOW Gestão)

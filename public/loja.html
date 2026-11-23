@@ -321,11 +321,11 @@ function escolherLoja(i){const l=st.login.lojas[i];S.code=l.code;S.nome=l.nome;S
 async function carregar(){
   const a=st.aba;
   try{
-    if(a==='inicio'){const [ini,pn,pj]=await Promise.all([chamar('app_inicio'),chamar('app_painel',{dias:7}).catch(()=>null),chamar('app_projeto').catch(()=>null)]);
-      st.dados.inicio=ini;st.dados.semana=pn;if(pj)st.dados.projeto=pj;avisarNovos(ini.novos);if(ini.loja&&ini.loja.logo!==S.logo){S.logo=ini.loja.logo||'';salvarS();}}
+    if(a==='inicio'){const [ini,pn,pj,rs]=await Promise.all([chamar('app_inicio'),chamar('app_painel',{dias:7}).catch(()=>null),chamar('app_projeto').catch(()=>null),chamar('app_resultados').catch(()=>null)]);
+      if(rs)st.dados.res=rs.liberado?rs:null;st.dados.inicio=ini;st.dados.semana=pn;if(pj)st.dados.projeto=pj;avisarNovos(ini.novos);if(ini.loja&&ini.loja.logo!==S.logo){S.logo=ini.loja.logo||'';salvarS();}}
     else if(a==='pedidos')st.dados.pedidos=(await chamar('app_pedidos',{status:st.filtro})).pedidos;
     else if(a==='vender')st.dados.vendas=(await chamar('app_vendas',{de:somaDias(hoje(),-6)})).vendas;
-    else if(a==='relatorios')st.dados.painel=await chamar('app_painel',{dias:st.periodo});
+    else if(a==='relatorios'){const [pn,rs]=await Promise.all([chamar('app_painel',{dias:st.periodo}),chamar('app_resultados').catch(()=>null)]);st.dados.painel=pn;if(rs)st.dados.res=rs.liberado?rs:null;}
     else if(a==='historico')st.dados.historico=(await chamar('app_vendas',{de:somaDias(hoje(),-89)})).vendas;
     else if(a==='clientes')st.dados.clientes=(await chamar('app_clientes')).clientes;
     else if(a==='playbook'||a==='dados')st.dados.loja=(await chamar('app_loja')).loja||{};
@@ -410,16 +410,63 @@ function graficoDias(pn,k){
     const cor=sel?'#FFD45C':x.d===hoje_?'#F5B400':'#C99400';
     return `<g data-d="${x.d}" style="cursor:pointer"><rect x="${xx}" y="0" width="${w}" height="${H-padB}" fill="transparent"/>${v>0?`<rect x="${xx}" y="${y(v)}" width="${w}" height="${h}" rx="${Math.min(4,w/2)}" fill="${cor}"/>`:`<rect x="${xx}" y="${H-padB-1}" width="${w}" height="1" fill="#2E333D"/>`}</g>`;}).join('');
   const linhas=[.5,1].map(f=>`<line x1="0" x2="${W}" y1="${y(topo*f)}" y2="${y(topo*f)}" stroke="#2E333D" stroke-dasharray="3 4"/>${f===1?`<text x="${W}" y="${y(topo*f)-4}" text-anchor="end" fill="#A3A9B4" font-size="10">${fmt(topo*f)}</text>`:''}`).join('');
-  const rot=[0,Math.floor(ds.length/2),ds.length-1].map(i=>`<text x="${padL+i*bw+bw/2}" y="${H-4}" text-anchor="${i===0?'start':i===ds.length-1?'end':'middle'}" fill="#A3A9B4" font-size="10">${ddmm(ds[i].d)}</text>`).join('');
+  const rot=[0,Math.floor(ds.length/2),ds.length-1].map(i=>`<text x="${padL+i*bw+bw/2}" y="${H-4}" text-anchor="${i===0?'start':i===ds.length-1?'end':'middle'}" fill="#A3A9B4" font-size="10">${/^\d\d\/\d{4}$/.test(ds[i].rot||'')?ds[i].rot:ddmm(ds[i].d)}</text>`).join('');
   const sel=ds.find(x=>x.d===st.diaSel);
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Gráfico por dia" style="display:block;overflow:visible" onclick="const g=event.target.closest('[data-d]');if(g){st.diaSel=st.diaSel===g.dataset.d?null:g.dataset.d;render();}">${linhas}${barras}${rot}</svg>
-    <div class="mut" style="min-height:20px">${sel?`<b style="color:var(--txt)">${ddmm(sel.d)}</b> · ${brl(sel.valor)} · ${sel.vendas} venda${sel.vendas===1?'':'s'} · ${sel.pedidos} pedido${sel.pedidos===1?'':'s'} no catálogo`:'Toque numa barra para ver o dia.'}</div>`;
+    <div class="mut" style="min-height:20px">${sel?`<b style="color:var(--txt)">${sel.rot||ddmm(sel.d)}</b> · ${brl(sel.valor)} · ${sel.vendas} venda${sel.vendas===1?'':'s'} · ${sel.pedidos} pedido${sel.pedidos===1?'':'s'} no catálogo`:'Toque numa barra para ver o dia.'}</div>`;
 }
 function barrasLista(itens,rotulo,valor,fmt){ // barras horizontais simples (uma cor só: tamanho = quantidade)
   const max=Math.max(1,...itens.map(valor));
   return itens.map(x=>`<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center">
     <span style="font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${rotulo(x)}</span><b style="font-size:13.5px">${fmt(x)}</b>
     <div style="grid-column:1/-1;height:8px;background:var(--card2);border-radius:99px;overflow:hidden"><div style="height:100%;width:${Math.max(3,valor(x)/max*100)}%;background:#C99400;border-radius:99px"></div></div></div>`).join('');
+}
+// 💰 RESULTADOS: faturamento (planilha + app, sem contar duas vezes), campanhas e pedidos, com o período que a dona escolher
+st.res={per:'total',de:'',ate:'',abrir:false};
+const RES_PER=[['total','Total'],['sem','Esta semana'],['ant','Semana passada'],['d15','15 dias'],['d30','30 dias'],['pers','Personalizar']];
+function resInicio(){const R=st.dados.res,ds=[R.fat,R.sem,R.ped].map(l=>l.length?l.reduce((m,x)=>x[0]<m?x[0]:m,l[0][0]):'').filter(Boolean);return ds.sort()[0]||R.hoje;}
+function resPeriodo(){
+  const R=st.dados.res,h=R.hoje,dom=somaDias(h,-new Date(h+'T12:00:00').getDay()),k=st.res.per;
+  return k==='sem'?[dom,h]:k==='ant'?[somaDias(dom,-7),somaDias(dom,-1)]:k==='d15'?[somaDias(h,-14),h]:k==='d30'?[somaDias(h,-29),h]
+    :k==='pers'&&st.res.de&&st.res.ate?[st.res.de,st.res.ate]:[resInicio(),h];
+}
+function resSoma(l,de,ate){return l.reduce((s,x)=>x[0]>=de&&x[0]<=ate?[s[0]+x[1],s[1]+x[2]]:s,[0,0]);}
+function resTotais(de,ate){
+  const R=st.dados.res,ag=R.agora,[fat,vendas]=resSoma(R.fat,de,ate),[pedV,ped]=resSoma(R.ped,de,ate);
+  // a semana corrente vem do Meta ao vivo; as outras, da planilha (senão contaria a mesma semana duas vezes)
+  const [i1,c1]=resSoma(ag?R.sem.filter(x=>!(x[0]>=ag.de&&x[0]<=ag.ate)):R.sem,de,ate),[i2,c2]=ag?resSoma(ag.dias,de,ate):[0,0];
+  return {fat,vendas,ped,pedV,inv:i1+i2,conv:c1+c2};
+}
+function resEscolher(k){
+  if(k==='pers'&&!st.res.de){st.res.de=somaDias(st.dados.res.hoje,-29);st.res.ate=st.dados.res.hoje;}
+  st.res.per=k;st.diaSel=null;render();
+}
+function resData(campo,v){
+  if(!v)return;st.res[campo]=v;if(st.res.de>st.res.ate){if(campo==='de')st.res.ate=v;else st.res.de=v;}st.diaSel=null;render();
+}
+// barras: até 31 dias = por dia; até ~6 meses = por semana; mais = por mês
+function resBarras(de,ate){
+  const R=st.dados.res,n=Math.round((new Date(ate+'T12:00:00')-new Date(de+'T12:00:00'))/864e5)+1,modo=n<=31?'dia':n<=186?'sem':'mes',m=new Map();
+  const chave=d=>modo==='dia'?d:modo==='mes'?d.slice(0,7)+'-01':somaDias(d,-new Date(d+'T12:00:00').getDay());
+  for(let d=de,i=0;d<=ate&&i<4000;d=somaDias(d,1),i++){const k=chave(d);if(!m.has(k))m.set(k,{d:k,valor:0,vendas:0,pedidos:0,rot:modo==='mes'?k.slice(5,7)+'/'+k.slice(0,4):modo==='sem'?'Semana de '+ddmm(k):ddmm(k)});}
+  R.fat.forEach(x=>{const b=x[0]>=de&&x[0]<=ate&&m.get(chave(x[0]));if(b){b.valor+=x[1];b.vendas+=x[2];}});
+  R.ped.forEach(x=>{const b=x[0]>=de&&x[0]<=ate&&m.get(chave(x[0]));if(b)b.pedidos+=x[2];});
+  return {dias:[...m.values()],modo};
+}
+function cartaoResultados(){
+  const R=st.dados.res,[de,ate]=resPeriodo(),t=resTotais(de,ate),data=d=>d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4),nome=st.res.per==='total'?'Faturamento total':'Faturamento';
+  const kpi=(v,l)=>`<div class="mini"><b>${v}</b><span>${l}</span></div>`,pl=(n,s,p)=>n===1?s:p,q=x=>x?new Date(x).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
+  return `<div class="card" data-tour="resumo">
+    <div class="row"><span class="lbl">${nome}</span><span class="mut">${st.res.per==='total'?'desde '+data(de):data(de)+' a '+data(ate)}</span></div>
+    <div class="big">${brl0(t.fat)}</div><div class="mut">${t.vendas} ${pl(t.vendas,'venda','vendas')}${t.vendas?' · média de '+brl0(t.fat/t.vendas):''}</div>
+    <div class="chips" style="gap:6px">${RES_PER.map(([k,x])=>`<button class="chip${st.res.per===k?' on':''}" style="height:36px;padding:0 12px;font-size:13px" aria-pressed="${st.res.per===k}" onclick="resEscolher('${k}')">${x}</button>`).join('')}</div>
+    ${st.res.per==='pers'?`<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><label class="f"><span>De</span><input class="in" type="date" value="${st.res.de}" max="${R.hoje}" onchange="resData('de',this.value)"></label><label class="f"><span>Até</span><input class="in" type="date" value="${st.res.ate}" max="${R.hoje}" onchange="resData('ate',this.value)"></label></div>`:''}
+    <div class="grid3" style="grid-template-columns:repeat(2,minmax(0,1fr))">${kpi(brl0(t.inv),'investido em anúncios')}${kpi(t.conv,pl(t.conv,'conversa do anúncio','conversas dos anúncios'))}${kpi(t.conv&&t.inv?brl(t.inv/t.conv):'—','por conversa')}${kpi(t.ped,pl(t.ped,'pedido no catálogo','pedidos no catálogo'))}</div>
+    <div class="dica">${R.planilha?'Vendas da planilha lidas em '+q(R.planilha_em)+'.':'Ainda sem planilha de vendas: contando só as vendas do app.'}${R.agora_em?' Anúncios desta semana: '+q(R.agora_em)+'.':''} O investimento das semanas anteriores é somado por semana. Pedido do catálogo só entra no faturamento quando vira venda.</div></div>`;
+}
+function cartaoResGrafico(){
+  const [de,ate]=resPeriodo(),b=resBarras(de,ate);
+  return `<div class="card"><span class="lbl">Faturamento ${b.modo==='dia'?'por dia':b.modo==='sem'?'por semana':'por mês'}</span>${graficoDias({dias:b.dias},'valor')}</div>`;
 }
 // 🏠 INÍCIO: só o que pede ação — pedidos para responder, a semana numa linha, o projeto e um gráfico
 function telaInicio(){
@@ -432,6 +479,7 @@ function telaInicio(){
       <div><span class="lbl">Esta semana</span><div style="font-family:'Space Grotesk',Manrope,sans-serif;font-size:26px;font-weight:700;letter-spacing:-.02em">${brl0(r.valor)}${varHTML(varPct(r.valor||0,an.valor||0))}</div></div>
       <div class="mut" style="text-align:right">${r.vendas||0} venda${r.vendas===1?'':'s'}<br>${r.pedidos||0} pedido${r.pedidos===1?'':'s'} no catálogo</div></div>`;
   const grafico=pn?`<div class="card"><div class="row" style="align-items:center"><span class="lbl">Vendas por dia · 7 dias</span><button class="link" style="padding:0" onclick="ir('relatorios')">Relatórios ›</button></div>${graficoDias(pn,'valor')}</div>`:'';
+  if(st.dados.res)return `${avisoFaixa()}${cartaoResultados()}${pedidos}${projResumo()}${cartaoResGrafico()}`;
   return `${avisoFaixa()}${pedidos}${semana}${projResumo()}${grafico}`;
 }
 // 📊 RELATÓRIOS (dentro de Mais): o painel completo com período e todos os gráficos
@@ -455,6 +503,11 @@ function telaRelatorios(){
       ${pn.produtos.length?`<div class="card"><span class="lbl">Mais pedidos no catálogo</span>${barrasLista(pn.produtos,x=>esc(x.nome),x=>x.qtd,x=>`${x.qtd} pç`)}</div>`:''}
       ${pn.cidades.length?`<div class="card"><span class="lbl">Cidades que mais pedem</span>${barrasLista(pn.cidades,x=>esc(x.cidade),x=>x.n,x=>`${x.n} pedido${x.n===1?'':'s'}`)}</div>`:''}
       ${!t.vendas&&!t.pedidos?'<div class="mut" style="text-align:center">Ainda sem movimento neste período. Registre suas vendas e marque os pedidos do catálogo para o painel se encher.</div>':''}`;
+  }
+  if(st.dados.res){ // faturamento completo em cima; embaixo só as listas (para não mostrar dois totais diferentes)
+    const listas=!pn?'<div class="sk" style="height:150px"></div>':`${pn.produtos.length?`<div class="card"><span class="lbl">Mais pedidos no catálogo</span>${barrasLista(pn.produtos,x=>esc(x.nome),x=>x.qtd,x=>`${x.qtd} pç`)}</div>`:''}${pn.cidades.length?`<div class="card"><span class="lbl">Cidades que mais pedem</span>${barrasLista(pn.cidades,x=>esc(x.cidade),x=>x.n,x=>`${x.n} pedido${x.n===1?'':'s'}`)}</div>`:''}`;
+    return `<div class="h2">Relatórios</div>${cartaoResultados()}${cartaoResGrafico()}<div class="secao">Catálogo</div><div class="chips">${per(7,'7 dias')}${per(30,'30 dias')}${per(90,'90 dias')}</div>${listas}
+    <button class="btn" onclick="ir('historico')">📜 Vendas registradas no app (90 dias)</button>`;
   }
   return `<div class="h2">Relatórios</div><div class="chips">${per(7,'7 dias')}${per(30,'30 dias')}${per(90,'90 dias')}</div>
     ${painel}${resto}

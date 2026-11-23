@@ -5705,7 +5705,7 @@ function renderCatalogosInner(){
           <button class="btn" id="catProdTodosBtn" onclick="catAtualizarProdutos()" title="Puxa de novo os produtos da planilha do painel de todas as lojas que ainda leem a planilha. Não mexe em playbook, pedido mínimo nem dados da loja.">🔄 Atualizar produtos de todas</button>
           <button class="btn" id="catExcBtn" onclick="catImportarExcursoes()" title="Traz (ou atualiza) as excursões e transportadoras da página do Moda Center para o app dos lojistas">🚌 Atualizar excursões (Moda Center)</button>
           <button class="btn ghost" onclick="catCarregar()">🔄 Atualizar</button></div>
-        <span class="empty-hint" style="margin:0">App do lojista: <a href="${esc(LOJA_APP_URL)}" target="_blank" rel="noopener">${esc(LOJA_APP_URL.replace(/^https?:\/\//,''))}</a> · <a href="#" onclick="event.preventDefault();copiarLink('${esc(LOJA_APP_URL)}','app do lojista')">copiar</a></span>
+        <span class="empty-hint" style="margin:0">App do lojista: <a href="${esc(LOJA_APP_URL)}" target="_blank" rel="noopener">${esc(LOJA_APP_URL.replace(/^https?:\/\//,''))}</a> · <a href="#" onclick="event.preventDefault();copiarLink('${esc(LOJA_APP_URL)}','app do lojista')">copiar</a> · 📲 <a href="#" onclick="event.preventDefault();copiarLink('${esc(LOJA_APP_URL)}?baixar','link de instalar')">copiar link de instalar</a></span>
       </div>
       <div id="catForm"></div>
       ${ls.length?`<div style="overflow-x:auto;margin-top:12px"><table class="res-table"><thead><tr><th>Loja</th><th>Modelo</th><th>Produtos</th><th>No app</th><th>Esta semana</th><th>Último pedido</th><th>Situação</th><th></th></tr></thead>
@@ -5840,7 +5840,7 @@ async function catAbrir(code){
       <label class="ko-f"><span>Nome</span><input class="t" id="uNome"></label>
       <select class="t" id="uPapel" style="width:auto"><option value="dono">dono</option><option value="vendedor">vendedor</option></select>
       <button class="btn primary" onclick="catUsuarioSalvar('${esc(code)}')">+ Dar acesso</button></div>
-    <div class="empty-hint" style="margin-top:6px">Mande para a pessoa o link do app (${esc(LOJA_APP_URL.replace(/^https?:\/\//,''))}): ela entra com o e-mail e um código que chega na hora.</div>
+    <div class="empty-hint" style="margin-top:6px">Mande para a pessoa o link de instalar (${esc(LOJA_APP_URL.replace(/^https?:\/\//,''))}?baixar), ou use 📋 Boas-vindas: ela entra com o e-mail e um código que chega na hora.</div>
     <div id="catPares" style="margin-top:16px"><button class="btn" onclick="catParesCarregar('${esc(code)}')">🔗 Conferir vendas (pedido × planilha)</button></div>
     <div id="catPb" style="margin-top:16px"><div class="empty-hint">Carregando o playbook…</div></div>
   </div>`;
@@ -5970,19 +5970,23 @@ function catBoasVindas(code,email,nome){
   const t=`Oi${pn?', '+pn:''}! 💛 Aqui é da FLOOW.
 A partir de agora os pedidos do catálogo da *${l.nome||'sua loja'}* chegam no *FLOOW APP*, o seu painel no celular.
 
-📲 *Como entrar*
-1. Abra: ${LOJA_APP_URL}
-2. Digite o seu e-mail: ${email}
-3. Chega um código no seu e-mail (olhe o spam também). Digite no app e pronto!
+📲 *Instale o aplicativo*
+1. No celular, abra: ${LOJA_APP_URL}?baixar
+2. Toque em *Instalar* e siga o que aparecer na tela
+3. Abra pelo *ícone amarelo*
 
-🏠 *Coloque na tela inicial*
-• Android (Chrome): 3 pontinhos → *Adicionar à tela inicial* (ou *Instalar app*)
-• iPhone (Safari): botão Compartilhar → *Adicionar à Tela de Início* e abra o app por lá
+🔑 *Entre*
+1. Digite este e-mail: ${email}
+2. Coloque o código que chega nele (olhe o spam também)
 
 🔔 *Ligue o aviso de pedido*
-No app, toque em *Ligar* no aviso que aparece no início (ou em Info → Aviso de pedido novo). Assim o celular avisa na hora a cada pedido, mesmo com o app fechado. Faça o mesmo no computador.
+No início do app, toque em *Ligar*. O celular avisa a cada pedido, mesmo com o app fechado.
 
-No app você também registra suas vendas, edita os produtos do catálogo e acha excursões para as clientes. Qualquer dúvida, é só chamar aqui! 🚀`;
+✅ *Importante:* quando o pedido virar venda, toque em *Virou venda* no app. Aí não precisa anotar de novo na planilha.
+
+💻 No computador, é só abrir: ${LOJA_APP_URL}
+
+Qualquer dúvida, é só chamar aqui! 🚀`;
   const ok=()=>toast('📋 Mensagem de boas-vindas copiada. É só colar no WhatsApp da cliente');
   if(navigator.clipboard)navigator.clipboard.writeText(t).then(ok).catch(()=>prompt('Copie a mensagem:',t));else prompt('Copie a mensagem:',t);
 }

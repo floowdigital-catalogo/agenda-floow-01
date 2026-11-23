@@ -215,6 +215,7 @@ body.bx{background:#fff}
 .bx-pg ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:10px;color:#3C414A}.bx-pg ol b{color:#16181D}
 .bx-seg{background:#F4F5F7;border-radius:16px;padding:18px}
 .bx-fim{display:flex;flex-direction:column;align-items:center;gap:4px;color:#3C414A}.bx-fim a,.bx-fim .link{color:#7A5800;font-weight:800;min-height:44px;display:inline-flex;align-items:center}
+.bx-agora{background:#16352B;border:1px solid #36D399;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px;text-align:center}
 .bx-passo{display:flex;gap:14px;align-items:center;background:#1B1E25;border-radius:16px;padding:16px}.bx-passo>b{width:34px;height:34px;border-radius:50%;background:var(--brand);color:var(--brand-ink);display:flex;align-items:center;justify-content:center;flex:none}.bx-passo div{display:flex;flex-direction:column}.bx-passo span,.bx-sheet .bx-mut{color:#B4BAC4;font-size:14px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -1135,7 +1136,14 @@ if(location.hash==='#pedidos'||location.hash==='#projeto'){st.aba=location.hash.
    já com o caminho daquele celular. Fica dentro do loja.html para estar no "scope" do app (senão não instala). */
 const BAIXAR_ZAP=''; // WhatsApp da FLOOW (só números, com 55). Vazio = não mostra o link
 let instalarEv=null;
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instalarEv=e;});
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instalarEv=e;instalarAgoraMostrar();});
+// o Chrome às vezes só libera depois de uns segundos: se a pessoa já está lendo os passos, aparece o botão ali mesmo
+function instalarAgoraMostrar(){
+  const box=document.querySelector('.bx-sheet .box');if(!box||!instalarEv||box.querySelector('#bxAgora'))return;
+  const d=document.createElement('div');d.id='bxAgora';d.className='bx-agora';d.setAttribute('role','status');
+  d.innerHTML='<b>Pronto, já dá para instalar direto!</b><button class="btn pri big" onclick="this.closest(\'.sheet\').remove();instalarApp()">Instalar agora</button>';
+  box.querySelector('.barra').after(d);
+}
 window.addEventListener('appinstalled',()=>{instalarEv=null;if(st.baixar){document.querySelectorAll('.sheet').forEach(x=>x.remove());st.instalado=true;render();}});
 async function instalarApp(){
   if(!instalarEv){instalarPassos();return;}

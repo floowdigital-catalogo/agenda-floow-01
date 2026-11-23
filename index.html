@@ -5841,9 +5841,38 @@ async function catAbrir(code){
       <select class="t" id="uPapel" style="width:auto"><option value="dono">dono</option><option value="vendedor">vendedor</option></select>
       <button class="btn primary" onclick="catUsuarioSalvar('${esc(code)}')">+ Dar acesso</button></div>
     <div class="empty-hint" style="margin-top:6px">Mande para a pessoa o link do app (${esc(LOJA_APP_URL.replace(/^https?:\/\//,''))}): ela entra com o e-mail e um código que chega na hora.</div>
+    <div id="catPares" style="margin-top:16px"><button class="btn" onclick="catParesCarregar('${esc(code)}')">🔗 Conferir vendas (pedido × planilha)</button></div>
     <div id="catPb" style="margin-top:16px"><div class="empty-hint">Carregando o playbook…</div></div>
   </div>`;
   catPbCarregar(code);
+}
+/* 🔗 VENDA ÚNICA: o que o sistema juntou, o que a loja ainda não respondeu e o que corrigir na planilha dela */
+let catParesDados=null;
+async function catParesCarregar(code){
+  const w=$('#catPares');if(!w)return;w.innerHTML='<div class="empty-hint">Conferindo as vendas…</div>';
+  try{catParesDados=await lojaCall({acao:'adm_pares',code});}catch(e){w.innerHTML=`<div class="empty-hint">⚠️ ${esc(e.message)}</div><button class="btn" onclick="catParesCarregar('${esc(code)}')">Tentar de novo</button>`;return;}
+  if(catAberta!==code||!$('#catPares'))return;
+  const d=catParesDados,rs=v=>'R$ '+Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}),dt=x=>x?String(x).slice(0,10).split('-').reverse().slice(0,2).join('/'):'—';
+  const lado=x=>x?`${rs(x.valor)} · ${esc(x.nome||'sem nome')} · ${dt(x.data)}`:'<span class="empty-hint" style="margin:0">mudou na planilha</span>';
+  const bt=(i,r,t)=>`<button class="btn ghost opt-link" onclick="catParesResp('${esc(code)}',${i},'${r}')">${t}</button>`;
+  const perg=(d.perguntas||[]).map((q,i)=>q.tipo==='mesma'?`<tr><td>É a mesma?</td><td>${lado(q.app)}</td><td>${lado(q.planilha)}</td><td style="white-space:nowrap">${bt(i,'mesma','É a mesma')}${bt(i,'diferente','São duas')}</td></tr>`
+    :q.tipo==='repetido'?`<tr><td>Pedido repetido?</td><td>${rs(q.valor)} · ${esc(q.nome||'')} · ${dt(q.em)}</td><td>${rs(q.outro.valor)} · ${dt(q.outro.em)}</td><td style="white-space:nowrap">${bt(i,'mesmo','É o mesmo')}${bt(i,'diferente','São dois')}</td></tr>`
+    :`<tr><td>Comprou?</td><td>${rs(q.valor)} · ${esc(q.nome||'')} · ${dt(q.em)}</td><td></td><td class="empty-hint">a loja responde no app</td></tr>`).join('');
+  w.innerHTML=`<h3>🔗 Conferir vendas</h3><div class="empty-hint" style="margin:0 0 8px">Igual (mesmo WhatsApp, valor e data próxima) o sistema junta sozinho. Parecido, a loja responde no app; aqui vocês podem responder ou desfazer.</div>
+    ${(d.corrigir||[]).length?`<b style="color:#f5b83d">✏️ Corrigir na planilha da loja (${d.corrigir.length})</b>${d.corrigir.map(x=>`<div style="font-size:13px">• ${lado(x)} — ${esc(x.motivo)}</div>`).join('')}`:''}
+    <b style="display:block;margin-top:10px">❓ Sem resposta (${(d.perguntas||[]).length})</b>${perg?`<div style="overflow-x:auto"><table class="res-table"><tbody>${perg}</tbody></table></div>`:'<div class="empty-hint" style="margin:0">Nada pendente.</div>'}
+    <b style="display:block;margin-top:10px">✅ Juntas (${(d.juntas||[]).length}${(d.juntas||[]).length===40?', as últimas':''})</b>${(d.juntas||[]).length?`<div style="overflow-x:auto"><table class="res-table"><thead><tr><th>No app</th><th>Na planilha</th><th>Quem juntou</th><th></th></tr></thead><tbody>${d.juntas.map(x=>`<tr><td>${lado(x.app)}</td><td>${lado(x.planilha)}</td><td>${esc(x.quem||'')}</td><td><button class="btn ghost opt-link" onclick="catParesSeparar('${esc(code)}',${Number(x.id)})">Separar</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty-hint" style="margin:0">Nenhuma ainda.</div>'}
+    <button class="btn ghost" style="margin-top:8px" onclick="catParesCarregar('${esc(code)}')">🔄 Atualizar</button>`;
+}
+async function catParesResp(code,i,r){
+  const q=catParesDados&&catParesDados.perguntas[i];if(!q)return;
+  try{await lojaCall({acao:'adm_responder',code,tipo:q.tipo,ref:q.ref,id:q.id,chave:q.chave,outro:q.outro&&q.outro.id,resposta:r});toast('✅ Anotado');}catch(e){toast('⚠️ '+e.message);}
+  catParesCarregar(code);
+}
+async function catParesSeparar(code,id){
+  if(!confirm('Separar? Passa a contar como duas vendas diferentes.'))return;
+  try{await lojaCall({acao:'adm_separar',code,id});toast('Separadas');}catch(e){toast('⚠️ '+e.message);}
+  catParesCarregar(code);
 }
 /* 📖 PLAYBOOK COMERCIAL da loja (implementação comercial): puxa do kick-off e a FLOOW ajusta; o lojista vê pronto no FLOOW APP */
 const PB_MODELO=[ // o mesmo modelo do app (ferramentas.floowdigital.com.br/playbook-comercial) — base para reescrever uma mensagem

@@ -186,6 +186,23 @@ nav.tab button.mais-btn:active{transform:translateY(-18px) scale(.94)}
 .dia{font-size:12px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.08em;margin:4px 0 -4px}
 .tag.novo{background:var(--bad-bg);color:var(--bad)}
 .secao{font-size:11.5px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.12em;margin:6px 4px -8px}
+/* 📲 página de baixar (loja.html?baixar) */
+body.bx{background:#fff}
+.bx-pg{color:#16181D;padding:calc(28px + env(safe-area-inset-top)) 20px calc(32px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:26px;min-width:0}
+.bx-pg>*{min-width:0}.bx-pg h1{margin:0;font-size:27px;line-height:1.15;letter-spacing:-.02em}.bx-pg h2{margin:0 0 8px;font-size:19px}.bx-pg p{margin:0;color:#3C414A}
+.bx-top{display:flex;gap:18px;align-items:center}.bx-top img{border-radius:20px;flex:none}.bx-dev{color:#7A5800;font-weight:700}
+.bx-pg .bx-mut{color:#5B616B;font-size:13px}
+.bx-faixa{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center}.bx-faixa>div{padding:0 6px;display:flex;flex-direction:column}.bx-faixa>div+div{border-left:1px solid #DFE2E7}.bx-faixa b{font-size:14px}.bx-faixa span{font-size:12px;color:#5B616B}
+.bx-ok{background:#E3F5EC;color:#0E5A3A;border-radius:16px;padding:16px;text-align:center}
+.bx-telas{display:flex;gap:12px;overflow-x:auto;margin:0 -20px;padding:0 20px 4px}
+.bx-t{flex:none;width:176px;height:330px;border-radius:20px;background:#0D0F13;color:#F2F3F5;padding:16px 12px;display:flex;flex-direction:column;gap:10px;font-size:11px;line-height:1.4;overflow:hidden}.bx-t>strong{font-size:15px}.bx-t span{color:#B4BAC4}
+.bx-c{background:#1B1E25;border-radius:14px;padding:11px;display:flex;flex-direction:column;gap:6px}.bx-c em{align-self:flex-start;font-style:normal;font-weight:800;background:#16352B;color:#36D399;border-radius:8px;padding:6px 8px}
+.bx-p{flex-direction:row;gap:9px;align-items:center}.bx-p i{width:38px;height:46px;border-radius:9px;flex:none}.bx-p div{display:flex;flex-direction:column}
+.bx-g{height:110px;flex-direction:row;gap:7px;align-items:flex-end}.bx-g i{flex:1;background:#5C4A10;border-radius:4px}
+.bx-pg ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:10px;color:#3C414A}.bx-pg ol b{color:#16181D}
+.bx-seg{background:#F4F5F7;border-radius:16px;padding:18px}
+.bx-fim{display:flex;flex-direction:column;align-items:center;gap:4px;color:#3C414A}.bx-fim a,.bx-fim .link{color:#7A5800;font-weight:800;min-height:44px;display:inline-flex;align-items:center}
+.bx-passo{display:flex;gap:14px;align-items:center;background:#1B1E25;border-radius:16px;padding:16px}.bx-passo>b{width:34px;height:34px;border-radius:50%;background:var(--brand);color:var(--brand-ink);display:flex;align-items:center;justify-content:center;flex:none}.bx-passo div{display:flex;flex-direction:column}.bx-passo span,.bx-sheet .bx-mut{color:#B4BAC4;font-size:14px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -862,6 +879,8 @@ function telaInfo(){
 }
 function render(){
   const a=$('#app');
+  document.body.classList.toggle('bx',!!st.baixar);
+  if(st.baixar){a.innerHTML=telaBaixar();return;}
   if(!S||!S.token||!S.code){a.innerHTML=telaLogin();return;}
   const ini=(S.nome||'?').split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();
   const d=st.dados.inicio,novos=d?(d.novos_total!=null?d.novos_total:d.novos.length):0,nProj=projNovos();
@@ -993,7 +1012,56 @@ if('serviceWorker' in navigator){
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')avisoChecar();});
 if(location.hash==='#pedidos'||location.hash==='#projeto'){st.aba=location.hash.slice(1);st.filtro='novo';history.replaceState(null,'',location.pathname);}
-render();if(S&&S.token&&S.code){carregar();avisoChecar();}
+/* 📲 PÁGINA DE BAIXAR (loja.html?baixar): um link, um modelo e um botão para qualquer celular.
+   Se o navegador deixa instalar direto, o botão instala; se não deixa, o mesmo botão abre 3 passos iguais no visual,
+   já com o caminho daquele celular. Fica dentro do loja.html para estar no "scope" do app (senão não instala). */
+const BAIXAR_ZAP=''; // WhatsApp da FLOOW (só números, com 55). Vazio = não mostra o link
+let instalarEv=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instalarEv=e;});
+window.addEventListener('appinstalled',()=>{instalarEv=null;if(st.baixar){document.querySelectorAll('.sheet').forEach(x=>x.remove());st.instalado=true;render();}});
+async function instalarApp(){
+  if(!instalarEv){instalarPassos();return;}
+  const ev=instalarEv;instalarEv=null; // cada convite do navegador só vale uma vez
+  try{ev.prompt();await ev.userChoice;}catch(e){instalarPassos();}
+}
+function instalarPassos(){
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const cel=ios||/android/i.test(navigator.userAgent);
+  const passos=ios?[['Toque em Compartilhar','O quadrado com a seta para cima'],['Adicionar à Tela de Início','Role a lista até achar'],['Toque em Adicionar','Depois abra pelo ícone amarelo']]
+    :cel?[['Toque nos 3 pontinhos','No canto de cima da tela'],['Toque em Instalar app','Ou em Adicionar à tela inicial'],['Confirme em Instalar','Depois abra pelo ícone amarelo']]
+    :[['Copie o link','Use o botão aqui embaixo'],['Abra no celular','Mande o link para o seu WhatsApp'],['Toque em Instalar','Depois abra pelo ícone amarelo']];
+  const el=document.createElement('div');el.className='sheet bx-sheet';el.onclick=e=>{if(e.target===el)el.remove();};
+  el.innerHTML=`<div class="box"><div class="barra"><div class="h2">Como instalar</div><button class="btn sm" onclick="this.closest('.sheet').remove()">Fechar</button></div>
+    ${passos.map((p,i)=>`<div class="bx-passo"><b>${i+1}</b><div><strong>${p[0]}</strong><span>${p[1]}</span></div></div>`).join('')}
+    ${cel?`<div class="bx-mut">Não achou? Copie o link e abra no ${ios?'Safari':'Chrome'}.</div>`:''}
+    <button class="btn pri big" onclick="baixarCopiar()">Copiar link</button></div>`;
+  document.body.appendChild(el);
+}
+async function baixarCopiar(){
+  const u=location.origin+'/loja.html?baixar';
+  try{await navigator.clipboard.writeText(u);toast('Link copiado');}catch(e){prompt('Copie o link:',u);}
+}
+function baixarEntrar(){st.baixar=false;history.replaceState(null,'',location.pathname);render();if(S&&S.token&&S.code){carregar();avisoChecar();}}
+function telaBaixar(){
+  const ped=(n,v,x)=>`<div class="bx-c"><div class="row"><b>${n}</b><b style="color:#F5B400">${v}</b></div><span>${x}</span><em>Virou venda</em></div>`;
+  const prod=(n,v,c)=>`<div class="bx-c bx-p"><i style="background:${c}"></i><div><b>${n}</b><span>${v}</span></div></div>`;
+  return `<div class="bx-pg">
+    <div class="bx-top"><img src="/floow-app-192.png" alt="Ícone do FLOOW APP" width="84" height="84"><div><h1>FLOOW APP</h1><div class="bx-dev">FLOOW Digital</div><div class="bx-mut">Para lojas com catálogo FLOOW</div></div></div>
+    <div class="bx-faixa"><div><b>Clientes</b><span>acesso liberado pela FLOOW</span></div><div><b>Celular</b><span>Android e iPhone</span></div><div><b>Sem senha</b><span>entra com código no e-mail</span></div></div>
+    ${st.instalado?'<div class="bx-ok"><b>Aplicativo instalado</b><br>Agora abra pelo ícone amarelo no seu celular.</div>':'<button class="btn pri big" onclick="instalarApp()">Instalar</button>'}
+    <div><div class="bx-telas" tabindex="0" role="group" aria-label="Telas do aplicativo">
+      <div class="bx-t"><strong>Pedidos</strong>${ped('Maria','R$ 450','12 peças · Recife/PE')}${ped('Joana','R$ 780','20 peças · Natal/RN')}</div>
+      <div class="bx-t"><strong>Relatórios</strong><div class="bx-c"><span>Vendas em 7 dias</span><b style="font-size:23px">R$ 3.240</b></div><div class="bx-c bx-g">${[35,60,45,80,100].map((h,i)=>`<i style="height:${h}%;${i===4?'background:#F5B400':''}"></i>`).join('')}</div><span>Origem, produtos e cidades que mais compram</span></div>
+      <div class="bx-t"><strong>Produtos</strong>${prod('Conjunto','R$ 45,00','#6B4A52')}${prod('Legging','R$ 32,00','#3F5A78')}${prod('Top','Esgotado','#4C5F4E')}</div>
+    </div><div class="bx-mut" style="margin-top:8px">Telas ilustrativas, com dados de exemplo.</div></div>
+    <div><h2>Sobre este app</h2><p>Receba os pedidos do seu catálogo no celular, marque o que virou venda e cuide dos produtos da loja num lugar só.</p></div>
+    <div><h2>Como entrar</h2><ol><li><b>Instale</b> e abra pelo ícone amarelo.</li><li><b>Digite o e-mail</b> que a FLOOW liberou.</li><li><b>Coloque o código</b> que chega no seu e-mail.</li></ol></div>
+    <div class="bx-seg"><h2>Segurança</h2><p>Só entra quem teve o e-mail liberado pela FLOOW. Cada loja vê apenas os próprios pedidos e produtos.</p></div>
+    <div class="bx-fim">${BAIXAR_ZAP?`<span>Ainda não tem acesso?</span><a href="https://wa.me/${BAIXAR_ZAP}" target="_blank" rel="noopener">Falar com a FLOOW</a>`:''}<button class="link" onclick="baixarEntrar()">Usar sem instalar</button></div>
+  </div>`;
+}
+st.baixar=/[?&]baixar\b/.test(location.search)&&!(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)&&!navigator.standalone;
+render();if(!st.baixar&&S&&S.token&&S.code){carregar();avisoChecar();}
 </script>
 </body>
 </html>

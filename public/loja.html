@@ -186,6 +186,10 @@ nav.tab button.mais-btn:active{transform:translateY(-18px) scale(.94)}
 .dia{font-size:12px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.08em;margin:4px 0 -4px}
 .tag.novo{background:var(--bad-bg);color:var(--bad)}
 .secao{font-size:11.5px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.12em;margin:6px 4px -8px}
+/* ❓ perguntas para conferir */
+.perg{background:var(--card2);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.perg .btn{height:46px;padding:0 8px;font-size:13.5px;border-radius:13px}
+.perg2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.perg2>div{background:var(--card);border-radius:12px;padding:10px;display:flex;flex-direction:column;font-size:13px;min-width:0;overflow-wrap:anywhere}.perg2 span,.perg2 small{color:var(--mut);font-size:12px}.perg2 b{font-size:17px}
 /* 💰 faturamento em destaque (verde) */
 .res-hero{margin:-18px -18px 4px;padding:18px 18px 0;border-radius:21px 21px 0 0;background:linear-gradient(180deg,#0F3326 0%,#12251F 60%,#161920 100%);overflow:hidden}
 .res-tit{display:inline-flex;align-items:center;gap:7px;color:#8FEBC6;font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap}
@@ -332,7 +336,7 @@ async function carregar(){
   try{
     if(a==='inicio'){const [ini,pn,pj,rs]=await Promise.all([chamar('app_inicio'),chamar('app_painel',{dias:7}).catch(()=>null),chamar('app_projeto').catch(()=>null),chamar('app_resultados').catch(()=>null)]);
       if(rs)st.dados.res=rs.liberado?rs:null;st.dados.inicio=ini;st.dados.semana=pn;if(pj)st.dados.projeto=pj;avisarNovos(ini.novos);if(ini.loja&&ini.loja.logo!==S.logo){S.logo=ini.loja.logo||'';salvarS();}}
-    else if(a==='pedidos')st.dados.pedidos=(await chamar('app_pedidos',{status:st.filtro})).pedidos;
+    else if(a==='pedidos'){const f=st.filtro,ls=(await chamar('app_pedidos',{status:f,limite:50})).pedidos;if(f!==st.filtro)return;st.dados.pedidos=ls;st.maisPed=ls.length===50;}
     else if(a==='vender')st.dados.vendas=(await chamar('app_vendas',{de:somaDias(hoje(),-6)})).vendas;
     else if(a==='relatorios'){const [pn,rs]=await Promise.all([chamar('app_painel',{dias:st.periodo}),chamar('app_resultados').catch(()=>null)]);st.dados.painel=pn;if(rs)st.dados.res=rs.liberado?rs:null;}
     else if(a==='historico')st.dados.historico=(await chamar('app_vendas',{de:somaDias(hoje(),-89)})).vendas;
@@ -344,6 +348,7 @@ async function carregar(){
     if(st.aba!==a)return; // trocou de tela enquanto carregava
     render();
     if(a==='projeto')projMarcarVisto();
+    if(a==='inicio')perguntasCarregar();
     if(a==='inicio'&&tourI<0)setTimeout(()=>tourIniciar(false),500); // 1ª vez no app: tour
   }catch(e){toast(e.message);}
 }
@@ -401,7 +406,40 @@ function cardPedido(p){
       :`<div class="row"><span class="tag" style="${p.status==='venda'?'background:var(--ok-bg);color:var(--ok)':''}">${p.status==='venda'?'✓ Virou venda':'Não fechou'}</span><button class="link" onclick="decidir(${p.id},'${p.status==='venda'?'nao':'venda'}')">${p.status==='venda'?'Marcar que não fechou':'Marcar como venda'}</button></div>`}
   </div>`;
 }
+// valor pago: o pedido pode ter fechado por um valor diferente
+function pedirValor(titulo,nome,valor,fn){
+  const el=document.createElement('div');el.className='sheet';el.onclick=e=>{if(e.target===el)el.remove();};
+  el.innerHTML=`<div class="box"><div class="barra"><div class="h2">${esc(titulo)}</div><button class="btn sm" onclick="this.closest('.sheet').remove()">Fechar</button></div>
+    <label class="f"><span>Quanto ${esc(nome||'a cliente')} pagou?</span><input class="in valor" id="pgValor" inputmode="decimal" value="${valor>0?brl(valor):''}" placeholder="R$ 0,00" oninput="fmtValor(this)"></label>
+    <div class="dica">Se fechou por um valor diferente do pedido, corrija aqui.</div><button class="btn pri big" id="pgOk">Confirmar venda</button></div>`;
+  document.body.appendChild(el);
+  $('#pgOk').onclick=async()=>{const d=($('#pgValor').value||'').replace(/\D/g,'');if(!d||Number(d)<=0){toast('Digite o valor pago');return;}
+    $('#pgOk').disabled=true;try{await fn(Number(d)/100);el.remove();}catch(e){toast(e.message);if($('#pgOk'))$('#pgOk').disabled=false;}};
+}
+function virouVenda(id){
+  const p=[...(st.dados.pedidos||[]),...((st.dados.inicio&&st.dados.inicio.novos)||[])].find(x=>Number(x.id)===id)||{};
+  pedirValor('Virou venda',p.cliente_nome,Number(p.total)||0,async v=>{await chamar('app_pedido_decidir',{id,status:'venda',valor:v});toast('✓ Venda registrada');carregar();});
+}
+// ❓ PERGUNTAS: o que só a loja sabe responder (a venda é a mesma? comprou? pedido repetido?)
+async function perguntasCarregar(){const c=S&&S.code;try{const r=await chamar('app_perguntas');if(S&&S.code===c){st.dados.perguntas=r.perguntas||[];if(['inicio','pedidos'].includes(st.aba)&&!document.querySelector('.sheet'))render();}}catch(e){}}
+function cartaoPerguntas(){
+  const ps=st.dados.perguntas||[];if(!ps.length)return '';
+  const n=st.pergTodas?ps.length:2,dia=d=>d?ddmm(String(d).slice(0,10)):'',b=(i,r,t,c)=>`<button class="btn ${c||''}" onclick="responder(${i},'${r}')">${t}</button>`;
+  const um=(q,i)=>{
+    if(q.tipo==='mesma')return `<div class="perg"><b>É a mesma venda?</b><div class="perg2"><div><span>${q.ref==='p'?'Pedido do catálogo':'Venda no app'}</span><b>${brl(q.app.valor)}</b>${esc(String(q.app.nome||'Sem nome'))}<small>${dia(q.app.data)}</small></div><div><span>Na sua planilha</span><b>${brl(q.planilha.valor)}</b>${esc(q.planilha.nome||'Sem nome')}<small>${dia(q.planilha.data)}</small></div></div><div class="acts">${b(i,'mesma','Sim, é a mesma','okb')}${b(i,'diferente','Não, são duas')}</div></div>`;
+    if(q.tipo==='repetido')return `<div class="perg"><b>${esc(q.nome||'A cliente')} mandou o mesmo pedido de novo?</b><div class="mut">${quando(q.em)} · ${brl(q.valor)} e depois ${quando(q.outro.em)} · ${brl(q.outro.valor)}</div><div class="acts">${b(i,'mesmo','Sim, ficar com o último','okb')}${b(i,'diferente','Não, são dois')}</div></div>`;
+    return `<div class="perg"><b>${esc(q.nome||'A cliente')} comprou?</b><div class="mut">Pedido de ${quando(q.em)}${q.cidade?' · '+esc(q.cidade):''} · ${q.pecas||0} peças · ${brl(q.valor)}</div><div class="acts3">${b(i,'sim','✓ Comprou','okb')}${b(i,'nao','Não comprou')}${b(i,'depois','Conversando')}</div></div>`;};
+  return `<div class="card" style="border-color:rgba(245,180,0,.45)"><div class="row" style="align-items:center"><span style="font-weight:800;font-size:17px">❓ Para conferir (${ps.length})</span>${ps.length>2?`<button class="link" onclick="st.pergTodas=!st.pergTodas;render()">${st.pergTodas?'Ver menos':'Ver todas'}</button>`:''}</div>${ps.slice(0,n).map(um).join('')}</div>`;
+}
+let respondendo=false;
+async function responder(i,r){
+  const q=(st.dados.perguntas||[])[i];if(!q||respondendo)return;
+  const mandar=async valor=>{respondendo=true;try{await chamar('app_responder',{tipo:q.tipo,ref:q.ref,id:q.id,chave:q.chave,outro:q.outro&&q.outro.id,resposta:r,valor});st.dados.perguntas=(st.dados.perguntas||[]).filter(x=>x!==q);toast(r==='depois'?'Pergunto de novo em 3 dias':'✓ Anotado');render();carregar();}finally{respondendo=false;}};
+  if(q.tipo==='comprou'&&r==='sim'){pedirValor('Virou venda',q.nome,q.valor,mandar);return;}
+  try{await mandar();}catch(e){toast(e.message);perguntasCarregar();}
+}
 async function decidir(id,status){
+  if(status==='venda'){virouVenda(id);return;}
   try{await chamar('app_pedido_decidir',{id,status});toast(status==='venda'?'✓ Venda registrada':'Marcado: não fechou');carregar();}catch(e){toast(e.message);}
 }
 // ── 📊 PAINEL da página inicial ──
@@ -501,8 +539,8 @@ function telaInicio(){
       <div><span class="lbl">Esta semana</span><div style="font-family:'Space Grotesk',Manrope,sans-serif;font-size:26px;font-weight:700;letter-spacing:-.02em">${brl0(r.valor)}${varHTML(varPct(r.valor||0,an.valor||0))}</div></div>
       <div class="mut" style="text-align:right">${r.vendas||0} venda${r.vendas===1?'':'s'}<br>${r.pedidos||0} pedido${r.pedidos===1?'':'s'} no catálogo</div></div>`;
   const grafico=pn?`<div class="card"><div class="row" style="align-items:center"><span class="lbl">Vendas por dia · 7 dias</span><button class="link" style="padding:0" onclick="ir('relatorios')">Relatórios ›</button></div>${graficoDias(pn,'valor')}</div>`:'';
-  if(st.dados.res)return `${avisoFaixa()}${cartaoResultados()}${pedidos}${projResumo()}${cartaoResGrafico()}`;
-  return `${avisoFaixa()}${pedidos}${semana}${projResumo()}${grafico}`;
+  if(st.dados.res)return `${avisoFaixa()}${cartaoResultados()}${cartaoPerguntas()}${pedidos}${projResumo()}${cartaoResGrafico()}`;
+  return `${avisoFaixa()}${cartaoPerguntas()}${pedidos}${semana}${projResumo()}${grafico}`;
 }
 // 📊 RELATÓRIOS (dentro de Mais): o painel completo com período e todos os gráficos
 function telaRelatorios(){
@@ -535,12 +573,17 @@ function telaRelatorios(){
     ${painel}${resto}
     <button class="btn" onclick="ir('historico')">📜 Vendas registradas (90 dias)</button>`;
 }
+async function maisPedidos(){
+  const f=st.filtro,ls=st.dados.pedidos||[];$('#bMais').disabled=true;
+  try{const n=(await chamar('app_pedidos',{status:f,limite:50,pular:ls.length})).pedidos;if(f!==st.filtro)return;const ja=new Set(ls.map(x=>x.id));st.dados.pedidos=ls.concat(n.filter(x=>!ja.has(x.id)));st.maisPed=n.length===50;render();}
+  catch(e){toast(e.message);if($('#bMais'))$('#bMais').disabled=false;}
+}
 function telaPedidos(){
   const ls=st.dados.pedidos,d=st.dados.inicio,n=d?(d.novos_total!=null?d.novos_total:d.novos.length):null;
   const chip=(k,t,c)=>`<button class="chip${st.filtro===k?' on':''}" onclick="st.filtro='${k}';st.dados.pedidos=null;render();carregar()">${t}${c?` <b>${c}</b>`:''}</button>`;
   return `<div class="h2">Pedidos</div>
     <div class="chips">${chip('novo','Em aberto',n)}${chip('venda','Viraram venda')}${chip('nao','Não fecharam')}${chip('antigo','📄 Antigos')}</div>
-    ${!ls?'<div class="sk" style="height:96px"></div><div class="sk" style="height:96px"></div><div class="sk" style="height:96px"></div>':ls.length?ls.map(p=>cardPedido(p)).join(''):`<div class="vazio">${st.filtro==='novo'?'Tudo respondido ✓':'Nenhum pedido aqui.'}</div>`}`;
+    ${!ls?'<div class="sk" style="height:96px"></div><div class="sk" style="height:96px"></div><div class="sk" style="height:96px"></div>':ls.length?ls.map(p=>cardPedido(p)).join('')+(st.maisPed?'<button class="btn" id="bMais" onclick="maisPedidos()">Ver mais</button>':''):`<div class="vazio">${st.filtro==='novo'?'Tudo respondido ✓':'Nenhum pedido aqui.'}</div>`}`;
 }
 // 📅 SEU PROJETO: o que a equipe FLOOW agendou e já fez para a loja (vem da agenda do FLOOW Gestão)
 const projChave=()=>'floow-proj-visto-'+(S&&S.code);

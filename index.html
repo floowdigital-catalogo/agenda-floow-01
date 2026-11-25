@@ -190,6 +190,7 @@
   /* clients tab */
   .clients-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
   .clients-bar .search{flex:1;min-width:160px}
+#catWrap a:not(.btn){color:var(--brand)}
   .quickadd{display:flex;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:9px;overflow:hidden}
   .quickadd input{background:transparent;border:none;color:var(--txt);font-family:inherit;font-size:13px;padding:8px 11px;width:180px}
   .quickadd input:focus{outline:none}
@@ -5712,21 +5713,32 @@ async function catSincronizarAtivos(){ // cliente arquivado no Gestão = loja de
 /* 🛒 desenvolvedor de catálogo: senha PRÓPRIA (CATALOGO_SENHA), que no servidor só faz 4 coisas e não traz vendas.
    Nunca usa a senha da FLOOW, mesmo que ela esteja salva neste navegador. */
 const catDev=()=>minhaFuncao()==='catalogo';
+/* 🔎 busca da lista + só as lojas ativas (as desligadas aparecem só quando pedir) */
+let catFiltro='',catVerOff=false;
+const catNorm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[#\s-]+/g,' ').trim();
+const catLinhaAttr=l=>{const c=catCliente(l.code);return ` data-loja="${esc(catNorm([l.code==='0'?'00':l.code,l.nome,l.slug,c?c.name:''].join(' ')))}" data-cod="${esc(l.code==='0'?'00':l.code)}"`;};
+function catBuscaHTML(off){return `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px"><input class="search" id="catBuscaIn" aria-label="Buscar loja" placeholder="🔍 Buscar loja pelo nome ou código…" value="${esc(catFiltro)}" oninput="catFiltro=this.value;catFiltrar()" style="flex:1;min-width:200px;max-width:420px">
+  <span class="empty-hint" id="catConta" style="margin:0"></span>${off?`<button class="btn ghost opt-link" style="margin-left:auto" onclick="catVerOff=!catVerOff;renderCatalogosInner()">${catVerOff?'Esconder desligadas':`Ver desligadas (${off})`}</button>`:''}</div>`;}
+function catFiltrar(){
+  const q=catNorm(catFiltro),num=/^\d+$/.test(q),ps=q.split(' ').filter(Boolean);let n=0,t=0;
+  document.querySelectorAll('#catWrap tr[data-loja]').forEach(r=>{t++;const ok=!q||(num?r.dataset.cod.startsWith(q):ps.every(p=>r.dataset.loja.includes(p)));r.style.display=ok?'':'none';if(ok)n++;});
+  const c=$('#catConta');if(c)c.textContent=q?(n?`${n} de ${t} lojas`:'Nenhuma loja encontrada'):`${t} lojas`;
+}
 function catSenha(){if(!catDev())return rastSenha();try{return localStorage.getItem('floow-catalogo-senha')||'';}catch(e){return '';}}
 function catDevSenha(v){try{v?localStorage.setItem('floow-catalogo-senha',v):localStorage.removeItem('floow-catalogo-senha');}catch(e){}catDados=null;catErro='';if(v)catCarregar();else renderCatalogosInner();}
 function renderCatDev(w){
   if(!catSenha()){w.innerHTML=`<div class="panel"><b>🔑 Senha dos catálogos</b><div class="empty-hint">Peça a um administrador da FLOOW.</div>
     <div style="display:flex;gap:8px;margin-top:8px"><input class="t" type="password" id="catSenhaDev" aria-label="Senha dos catálogos" style="max-width:240px"><button class="btn primary" onclick="const v=$('#catSenhaDev').value.trim();if(v)catDevSenha(v)">Entrar</button></div></div>`;return;}
   if(!catDados){w.innerHTML=`<div class="panel"><div class="empty-hint">${catCarregando?'Carregando as lojas…':esc(catErro||'Sem dados')}</div>${catErro?'<button class="btn" onclick="catCarregar()">Tentar de novo</button> <button class="btn ghost" onclick="catDevSenha(\'\')">Trocar a senha</button>':''}</div>`;return;}
-  const ls=catDados.lojas||[],dt=x=>x?new Date(x).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
+  const todas=catDados.lojas||[],off=todas.filter(l=>!l.ativo).length,ls=todas.filter(l=>l.ativo||catVerOff),dt=x=>x?new Date(x).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
   w.innerHTML=`<div class="panel"><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" onclick="catImportarForm()">📥 Importar um catálogo</button>
       <button class="btn" id="catConfBtn" onclick="catConferir()">🔍 Conferir páginas</button><button class="btn ghost" onclick="catCarregar()">🔄 Atualizar</button></div>
-    <div id="catForm"></div>
-    <div style="overflow-x:auto;margin-top:12px"><table class="res-table"><thead><tr><th>Loja</th><th>Produtos</th><th>Última leitura da planilha</th><th>Situação</th><th></th></tr></thead><tbody>${ls.map(l=>`<tr${l.ativo?'':' style="opacity:.6"'}>
+    <div id="catForm"></div>${catBuscaHTML(off)}
+    <div style="overflow-x:auto;margin-top:12px"><table class="res-table"><thead><tr><th>Loja</th><th>Produtos</th><th>Última leitura da planilha</th><th>Situação</th><th></th></tr></thead><tbody>${ls.map(l=>`<tr${catLinhaAttr(l)}${l.ativo?'':' style="opacity:.6"'}>
       <td><b>#${esc(l.code)} ${esc(l.nome)}</b><div><a href="${esc((l.origem&&l.origem.url)||catLinkLoja(l))}" target="_blank" rel="noopener" style="font-size:12px;color:var(--brand)">${esc(l.slug)} ↗</a></div></td>
       <td style="text-align:center">${l.produtos||0}</td><td>${dt(l.origem&&l.origem.lido_em)}${l.origem&&l.origem.erro?`<div style="color:#f2675c;font-size:12px">⚠️ ${esc(l.origem.erro)}</div>`:''}</td>
       <td>${!l.ativo?'<span style="color:#f2675c;font-weight:700">● Desligado</span>':l.na_plataforma===true?'<span style="color:#36d399;font-weight:700">🟢 na plataforma</span>':l.na_plataforma===false?'<span style="color:#f5b83d;font-weight:700">🟡 ainda na planilha</span>':'<span class="empty-hint" style="margin:0">⚪ não conferido</span>'}</td>
-      <td style="white-space:nowrap">${l.origem&&l.origem.url?`<button class="btn ghost opt-link" onclick="catAtualizarProdutos(['${esc(l.code)}'])">🔄 Produtos</button>`:''}<button class="btn ghost opt-link" onclick="$('#catForm').innerHTML='<div class=&quot;rmap-sec&quot; style=&quot;margin-top:12px&quot;><h3>🔄 Atualização na hora</h3><div id=&quot;catSincBox&quot;></div></div>';catChaveSinc('${esc(l.code)}')">🔗 Endereço</button></td></tr>`).join('')}</tbody></table></div></div>`;
+      <td style="white-space:nowrap">${l.origem&&l.origem.url?`<button class="btn ghost opt-link" onclick="catAtualizarProdutos(['${esc(l.code)}'])">🔄 Produtos</button>`:''}<button class="btn ghost opt-link" onclick="$('#catForm').innerHTML='<div class=&quot;rmap-sec&quot; style=&quot;margin-top:12px&quot;><h3>🔄 Atualização na hora</h3><div id=&quot;catSincBox&quot;></div></div>';catChaveSinc('${esc(l.code)}')">🔗 Endereço</button></td></tr>`).join('')}</tbody></table></div></div>`;catFiltrar();
 }
 async function catCarregar(){
   if(!catSenha())return;
@@ -5749,10 +5761,11 @@ function renderCatalogosInner(){
   const sem=ls.reduce((a,l)=>{const s=l.semana||{};a.ped+=s.pedidos||0;a.vend+=s.vendas||0;a.val+=s.valor||0;return a;},{ped:0,vend:0,val:0});
   const parado=no.filter(l=>!l.ultimo_pedido||Date.now()-new Date(l.ultimo_pedido)>7*864e5).length;
   const card=(n,t,cor)=>`<div class="metric"><div class="mv"${cor?` style="color:${cor}"`:''}>${n}</div><div class="ml">${t}</div></div>`;
+  const mostra=catVerOff?ls:no;
   const linha=l=>{const c=catCliente(l.code),s=l.semana||{};
-    return `<tr${l.ativo?'':' style="opacity:.6"'}>
+    return `<tr${catLinhaAttr(l)}${l.ativo?'':' style="opacity:.6"'}>
       <td><b>${l.code==='0'?'#00':'#'+esc(l.code)} ${esc(l.nome)}</b>${c&&c.name!==l.nome?`<div class="empty-hint" style="margin:0">${esc(c.name)}</div>`:''}
-        <div><a href="${esc(catLinkLoja(l))}" target="_blank" rel="noopener" style="font-size:12px">${esc(l.slug)} ↗</a></div></td>
+        <div><a href="${esc(catLinkLoja(l))}" target="_blank" rel="noopener" style="font-size:12px;color:var(--brand)">${esc(l.slug)} ↗</a></div></td>
       <td>${esc(l.modelo)}<div class="empty-hint" style="margin:0">v${esc(l.versao)}${(l.grupos||[]).length?' · '+esc(l.grupos.join(', ')):''}</div></td>
       <td style="text-align:center">${l.produtos||0}</td>
       <td style="text-align:center">${l.usuarios||0}</td>
@@ -5762,8 +5775,8 @@ function renderCatalogosInner(){
         ${l.na_plataforma===true?'<div style="color:#36d399;font-size:12px;font-weight:700" title="A página do catálogo já lê da plataforma: pedidos chegam no FLOOW APP">🟢 na plataforma</div>':l.na_plataforma===false?'<div style="color:#f5b83d;font-size:12px;font-weight:700" title="A página ainda lê da planilha do painel: falta o Nathan trocar a linha var API">🟡 ainda na planilha</div>':'<div class="empty-hint" style="margin:0" title="Clique em 🔍 Conferir páginas">⚪ não conferido</div>'}</td>
       <td style="white-space:nowrap"><button class="btn ghost opt-link" onclick="catAbrir('${esc(l.code)}')">✏️ Abrir</button></td></tr>`;};
   const vers=catVersoes||[];
-  const naPlat=ls.filter(l=>l.na_plataforma===true).length;
-  w.innerHTML=`<div class="metrics">${card(no.length,'lojas no ar')}${card(naPlat+'/'+ls.length,'já na plataforma',naPlat?'#36d399':'')}${card(off.length,'desligadas',off.length?'#f2675c':'')}${card(sem.ped,'pedidos na semana')}${card(sem.vend,'vendas registradas')}${card('R$ '+Math.round(sem.val).toLocaleString('pt-BR'),'vendido na semana')}${card(parado,'sem pedido há 7 dias',parado?'#f2675c':'')}</div>
+  const naPlat=no.filter(l=>l.na_plataforma===true).length;
+  w.innerHTML=`<div class="metrics">${card(no.length,'lojas no ar')}${card(naPlat+'/'+no.length,'já na plataforma',naPlat?'#36d399':'')}${card(off.length,'desligadas',off.length?'#f2675c':'')}${card(sem.ped,'pedidos na semana')}${card(sem.vend,'vendas registradas')}${card('R$ '+Math.round(sem.val).toLocaleString('pt-BR'),'vendido na semana')}${card(parado,'sem pedido há 7 dias',parado?'#f2675c':'')}</div>
     <div class="panel">
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between">
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" onclick="catProcurarForm()">🔎 Procurar e importar todos</button><button class="btn" onclick="catImportarForm()">📥 Importar um catálogo</button>
@@ -5776,11 +5789,11 @@ function renderCatalogosInner(){
           <button class="btn ghost" onclick="catCarregar()">🔄 Atualizar</button></div>
         <span class="empty-hint" style="margin:0">App do lojista: <a href="${esc(LOJA_APP_URL)}" target="_blank" rel="noopener">${esc(LOJA_APP_URL.replace(/^https?:\/\//,''))}</a> · <a href="#" onclick="event.preventDefault();copiarLink('${esc(LOJA_APP_URL)}','app do lojista')">copiar</a> · 📲 <a href="#" onclick="event.preventDefault();copiarLink('${esc(LOJA_APP_URL)}?baixar','link de instalar')">copiar link de instalar</a></span>
       </div>
-      <div id="catForm"></div>
+      <div id="catForm"></div>${ls.length?catBuscaHTML(off.length):''}
       ${ls.length?`<div style="overflow-x:auto;margin-top:12px"><table class="res-table"><thead><tr><th>Loja</th><th>Modelo</th><th>Produtos</th><th>No app</th><th>Esta semana</th><th>Último pedido</th><th>Situação</th><th></th></tr></thead>
-        <tbody>${ls.map(linha).join('')}</tbody></table></div>`:'<div class="empty-hint" style="margin-top:12px">Nenhuma loja ainda. Clique em 📥 Importar catálogo e cole o link de um catálogo do floowdigital.shop.</div>'}
+        <tbody>${mostra.map(linha).join('')}</tbody></table></div>`:'<div class="empty-hint" style="margin-top:12px">Nenhuma loja ainda. Clique em 📥 Importar catálogo e cole o link de um catálogo do floowdigital.shop.</div>'}
       <div class="empty-hint" style="margin-top:10px">Cliente arquivado no FLOOW = loja desligada sozinha (catálogo fora do ar, app bloqueado). Voltou a ser cliente, volta junto. Lojas "só catálogo" não dependem do cadastro. Versão mais nova: ${vers[0]?'v'+esc(vers[0].versao)+' · '+esc(vers[0].titulo):'—'}</div>
-    </div>`;
+    </div>`;catFiltrar();
 }
 function catImportarForm(){
   const f=$('#catForm');if(!f)return;

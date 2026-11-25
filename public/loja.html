@@ -220,6 +220,8 @@ body.bx{background:#fff}
 /* 📱 nada passa da largura da tela (o campo de data do iPhone empurrava tudo para o lado) */
 html,body,.app{overflow-x:clip}main,main>*,label.f,.row>*{min-width:0}.in{min-width:0;max-width:100%}
 input[type=date].in{-webkit-appearance:none;appearance:none;display:block;text-align:left}input[type=date].in::-webkit-date-and-time-value{text-align:left}
+/* 🎨 cor de cada foto */
+.fotos.cf{grid-template-columns:repeat(3,minmax(0,1fr))}.ftc{width:100%;height:44px;margin-top:6px;border-radius:11px;border:1px solid var(--line);background:var(--card2);padding:0 6px;font-weight:700;text-overflow:ellipsis}.ftc.ok{border-color:var(--ok);color:var(--ok)}.ftc.ok option{color:var(--txt)}
 /* ➕ registrar venda */
 .cria{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.cria button{height:46px;border-radius:13px;border:1px solid var(--line);background:var(--card);font-weight:800;color:#C9CED6}.cria button.on{border:2px solid var(--brand);background:var(--warn-bg);color:var(--brand)}
 .ufc{display:grid;grid-template-columns:104px minmax(0,1fr);gap:8px}
@@ -352,7 +354,7 @@ async function carregar(){
     else if(a==='historico')st.dados.historico=(await chamar('app_vendas',{de:somaDias(hoje(),-89)})).vendas;
     else if(a==='clientes')st.dados.clientes=(await chamar('app_clientes')).clientes;
     else if(a==='playbook'||a==='dados')st.dados.loja=(await chamar('app_loja')).loja||{};
-    else if(a==='produtos'){const r=await chamar('app_produtos');st.dados.produtos=r.produtos;st.coresPlanilha=!!r.cores_planilha;}
+    else if(a==='produtos'){const r=await chamar('app_produtos');st.dados.produtos=r.produtos;st.coresPlanilha=!!r.cores_planilha;st.corFoto=!!r.cor_foto;}
     else if(a==='excursoes')st.dados.excursoes=(await chamar('app_excursoes',{uf:st.uf})).excursoes;
     else if(a==='projeto'||a==='mais')st.dados.projeto=await chamar('app_projeto');
     if(st.aba!==a)return; // trocou de tela enquanto carregava
@@ -716,7 +718,7 @@ async function vEscolher(){
   el.querySelector('#pkLista').onclick=e=>{const b=e.target.closest('button[data-i]');if(!b)return;vMudar(ps[Number(b.dataset.i)],Number(b.dataset.n));pintar();};
   el.querySelector('#pkBusca').oninput=pintar;
   el.querySelector('#pkAdd').onclick=()=>{const o=el.querySelector('#pkOutro'),n=o.value.trim();if(!n){toast('Digite o nome do produto');return;}const p=ps.find(x=>semAcento(x.nome)===semAcento(n));vMudar(p||{nome:n},1);o.value='';toast('✓ '+(p?p.nome:n));pintar();};
-  try{if(!st.dados.produtos){const r=await chamar('app_produtos');st.dados.produtos=r.produtos;st.coresPlanilha=!!r.cores_planilha;}ps=st.dados.produtos.filter(p=>p.ativo);}
+  try{if(!st.dados.produtos){const r=await chamar('app_produtos');st.dados.produtos=r.produtos;st.coresPlanilha=!!r.cores_planilha;st.corFoto=!!r.cor_foto;}ps=st.dados.produtos.filter(p=>p.ativo);}
   catch(e){toast(e.message);}
   if(el.isConnected)pintar();
 }
@@ -754,6 +756,13 @@ function moverProduto(i,d){
   clearTimeout(ordemTimer);ordemTimer=setTimeout(async()=>{try{await chamar('app_produtos_ordem',{ids:st.dados.produtos.map(p=>p.id)});toast('Ordem da vitrine salva');}catch(e){toast(e.message);}},900);
 }
 function cartela(){const c=(S&&S.cartela)||null;return c&&c.length?c.map(k=>[k.nome,k.hex]):CORES_PADRAO;}
+// 🎨 a foto leva a cor dela no fim do endereço (…foto.jpg#cor=Bege); foto sem marca é da cor da foto anterior
+const fCor=f=>{const m=/#cor=([^#&]+)/.exec(String(f));if(!m)return '';try{return decodeURIComponent(m[1]).trim();}catch(e){return m[1];}};
+const fPoe=(f,c)=>{const k=String(f).indexOf('#'),u=k<0?String(f):String(f).slice(0,k),r=(k<0?'':String(f).slice(k+1)).replace(/^cor=[^&]*&?/,''),h=[c?'cor='+encodeURIComponent(c):'',r].filter(Boolean).join('&');return u+(h?'#'+h:'');};
+const fHerda=fs=>{let u='';return fs.map(f=>u=fCor(f)||u);};
+// antes de tirar/mudar foto de lugar: cada foto passa a levar a própria cor (menos as do Drive no fim, que o catálogo liga sozinho)
+const fFixar=fs=>{if(!fs.some(fCor))return fs;const h=fHerda(fs),ult=fs.reduce((a,f,k)=>fCor(f)?k:a,-1);return fs.map((f,k)=>fCor(f)||!h[k]||(k>ult&&/googleusercontent\.com|drive\.google\.com/.test(f))?f:fPoe(f,h[k]));};
+const nomeCor=n=>String(n).replace(/[|;:]+/g,' ').replace(/\s+/g,' ').trim();
 // estado de cada tamanho/cor no editor: '' (não tem) → 'on' (tem) → 'esg' (esgotado) → ''
 function editarProduto(i){
   const base=i==null?{nome:'',preco:null,tamanhos:[],cores:[],fotos:[],ativo:true,extra:{}}:st.dados.produtos[i];
@@ -766,14 +775,17 @@ function editarProduto(i){
   const ciclo=v=>v==='on'?'esg':v==='esg'?'':'on';
   const chipT=t=>`<button class="chip${tamEst[t]==='on'?' on':tamEst[t]==='esg'?' esg':''}" data-t="${esc(t)}">${esc(t)}</button>`;
   const chipC=(n,h)=>`<button class="chip${corEst[n]==='on'?' on':corEst[n]==='esg'?' esg':''}" data-c="${esc(n)}" data-h="${esc(h||'')}"><i style="background:${esc(h||'#777')}"></i>${esc(n)}</button>`;
+  const selCor=(f,k,herda,cs)=>{const c=fCor(f),ls=c&&!cs.some(n=>semAcento(n)===semAcento(c))?[c,...cs]:cs;
+    return `<select class="ftc${c?' ok':''}" data-fc="${k}" aria-label="Cor da foto ${k+1}"><option value="">${k&&herda[k-1]?'= '+esc(herda[k-1]):'Cor…'}</option>${ls.map(n=>`<option value="${esc(n)}" ${c&&semAcento(n)===semAcento(c)?'selected':''}>${esc(n)}</option>`).join('')}</select>`;};
   function pintar(){
     const extrasT=Object.keys(tamEst).filter(t=>!SUG_TAM.some(([,ls])=>ls.includes(t)));
     const extrasC=Object.keys(corEst).filter(n=>!cartela().some(([nm])=>nm===n));
+    const rolado=el.querySelector('.box')?el.querySelector('.box').scrollTop:0,herda=fHerda(ed.fotos),coresEd=Object.keys(corEst),semFoto=st.corFoto&&ed.fotos.length?coresEd.filter(n=>!herda.some(h=>semAcento(h)===semAcento(n))):[];
     el.innerHTML=`<div class="box">
       <div class="barra"><div class="h2">${i==null?'Nova peça':'Editar peça'}</div><div style="display:flex;gap:6px"><button class="btn sm" id="eFechar">Fechar</button><button class="btn sm pri" id="eSalvar">Salvar</button></div></div>
-      <div><span class="flbl">Fotos</span> <span class="dica">· a 1ª é a capa no catálogo</span>
-        <div class="fotos" style="margin-top:8px">${ed.fotos.map((f,k)=>`<div class="ft"><img src="${esc(f)}" alt=""><button class="x" aria-label="Tirar foto" data-rm="${k}">×</button>${k?`<button class="mv" aria-label="Virar capa" data-cap="${k}">★</button>`:'<span class="capa">CAPA</span>'}</div>`).join('')}
-          <label class="add">${svg('<path d="M12 5v14M5 12h14"/>',22)}<span id="eFotoTx">Foto</span><input type="file" accept="image/*" multiple hidden id="eFoto"></label></div></div>
+      <div><span class="flbl">Fotos</span> <span class="dica">· a 1ª é a capa no catálogo${st.corFoto&&!st.coresPlanilha?' · diga a cor de cada foto':''}</span>
+        <div class="fotos${st.corFoto&&!st.coresPlanilha?' cf':''}" style="margin-top:8px">${ed.fotos.map((f,k)=>`<div><div class="ft"><img src="${esc(f)}" alt=""><button class="x" aria-label="Tirar foto" data-rm="${k}">×</button>${k?`<button class="mv" aria-label="Virar capa" data-cap="${k}">★</button>`:'<span class="capa">CAPA</span>'}</div>${st.corFoto&&!st.coresPlanilha?selCor(f,k,herda,coresEd):''}</div>`).join('')}
+          <label class="add">${svg('<path d="M12 5v14M5 12h14"/>',22)}<span id="eFotoTx">Foto</span><input type="file" accept="image/*" multiple hidden id="eFoto"></label></div>${semFoto.length&&!st.coresPlanilha?`<div class="dica" style="margin-top:8px;color:var(--brand)">Cor sem foto: ${esc(semFoto.join(', '))}</div>`:''}</div>
       <label class="f"><span>Nome da peça</span><input class="in" id="eNome" value="${esc(ed.nome)}" placeholder="Ex.: Conjunto Vitória"></label>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
         <label class="f"><span>Preço (atacado)</span><input class="in" id="ePreco" inputmode="decimal" value="${ed.preco!=null&&ed.preco!==''?esc(brl(ed.preco)):''}" oninput="fmtValor(this)" placeholder="R$ 0,00"></label>
@@ -794,14 +806,18 @@ function editarProduto(i){
       <div class="card" style="flex-direction:row;align-items:center;justify-content:space-between"><div><b>Mostrar no catálogo</b><div class="dica">Desligado = some do catálogo (não apaga)</div></div><button class="sw${ed.ativo?' on':''}" id="eAtivo" aria-label="Mostrar no catálogo"></button></div>
       ${i!=null?'<button class="btn badb" id="eExcluir">Excluir peça</button>':''}
     </div>`;
+    el.querySelector('.box').scrollTop=rolado;
+    el.querySelectorAll('[data-fc]').forEach(b=>b.onchange=()=>{lerCampos();const k=Number(b.dataset.fc);ed.fotos[k]=fPoe(ed.fotos[k],b.value);pintar();});
     const lerCampos=()=>{const g=id=>$(id)?$(id).value:'';ed.nome=g('#eNome').trim();const pr=g('#ePreco').replace(/\D/g,'');ed.preco=pr?Number(pr)/100:null;ed.categoria=g('#eCat').trim();
       ed.extra.tecido=g('#eTec').trim();ed.descricao=g('#eComp').trim();ed.extra.pontos=g('#ePontos').split('\n').map(s=>s.trim()).filter(Boolean);ed.extra.selo=g('#eSelo').trim();};
     el.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{lerCampos();const t=b.dataset.t;tamEst[t]=ciclo(tamEst[t]||'');if(!tamEst[t])delete tamEst[t];pintar();});
-    el.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{lerCampos();const n=b.dataset.c;corEst[n]=ciclo(corEst[n]||'');corHex[n]=b.dataset.h;if(!corEst[n])delete corEst[n];pintar();});
-    el.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{lerCampos();ed.fotos.splice(Number(b.dataset.rm),1);pintar();});
-    el.querySelectorAll('[data-cap]').forEach(b=>b.onclick=()=>{lerCampos();const k=Number(b.dataset.cap);ed.fotos.unshift(ed.fotos.splice(k,1)[0]);pintar();});
+    el.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{lerCampos();const n=b.dataset.c;
+      if(n.includes('|')&&corEst[n]){if(!confirm('Tirar a cor "'+n+'"? (Para marcar como esgotada, peça à FLOOW para tirar o sinal | do nome.)'))return;corEst[n]='esg';}
+      corEst[n]=ciclo(corEst[n]||'');corHex[n]=b.dataset.h;if(!corEst[n])delete corEst[n];pintar();});
+    el.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{lerCampos();if(st.corFoto)ed.fotos=fFixar(ed.fotos);ed.fotos.splice(Number(b.dataset.rm),1);pintar();});
+    el.querySelectorAll('[data-cap]').forEach(b=>b.onclick=()=>{lerCampos();const k=Number(b.dataset.cap);if(st.corFoto)ed.fotos=fFixar(ed.fotos);ed.fotos.unshift(ed.fotos.splice(k,1)[0]);pintar();});
     $('#eTamAdd').onclick=()=>{lerCampos();const t=$('#eTamNovo').value.trim();if(t){tamEst[t]='on';pintar();}};
-    if($('#eCorAdd'))$('#eCorAdd').onclick=()=>{lerCampos();const n=$('#eCorNome').value.trim();if(n){corEst[n]='on';corHex[n]=$('#eCorHex').value;pintar();}};
+    if($('#eCorAdd'))$('#eCorAdd').onclick=()=>{lerCampos();const n=nomeCor($('#eCorNome').value);if(n){corEst[n]='on';corHex[n]=$('#eCorHex').value;pintar();}};
     $('#eEsg').onclick=e=>{ed.extra.esgotado=!ed.extra.esgotado;e.currentTarget.classList.toggle('on',ed.extra.esgotado);};
     $('#eAtivo').onclick=e=>{ed.ativo=!ed.ativo;e.currentTarget.classList.toggle('on',ed.ativo);};
     $('#eFechar').onclick=()=>{if(confirm('Fechar sem salvar?'))el.remove();};
@@ -812,6 +828,9 @@ function editarProduto(i){
     if($('#eExcluir'))$('#eExcluir').onclick=async()=>{if(!confirm('Excluir "'+(ed.nome||'esta peça')+'" de vez? (Se só quer tirar do catálogo, desligue "Mostrar no catálogo".)'))return;
       try{await chamar('app_produto_excluir',{id:ed.id});el.remove();toast('Peça excluída');carregar();}catch(x){toast(x.message);}};
     $('#eSalvar').onclick=async()=>{lerCampos();if(!ed.nome){toast('Dê um nome à peça');return;}
+      if(i==null&&!st.coresPlanilha&&!Object.keys(corEst).length){const at=(st.dados.produtos||[]).filter(p=>p.ativo),cc=at.filter(p=>(p.cores||[]).length).length; // loja que trabalha com cores: peça nova não entra sem cor
+        if(cc&&cc>=at.length*.7){toast('Escolha pelo menos uma cor da peça');return;}
+        if(cc&&!confirm('Salvar a peça sem cor? A cliente não vai poder escolher a cor no catálogo.'))return;}
       ed.tamanhos=Object.keys(tamEst);ed.extra.tam_esgotados=ed.tamanhos.filter(t=>tamEst[t]==='esg');
       ed.cores=Object.keys(corEst).map(n=>({nome:n,hex:corHex[n]||''}));ed.extra.cores_esgotadas=Object.keys(corEst).filter(n=>corEst[n]==='esg');
       if(i==null)ed.ordem=((st.dados.produtos||[]).length+1)*10;

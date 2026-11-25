@@ -1232,10 +1232,11 @@ const podeAlterar=()=>canManage(); // mexer em clientes, projetos, melhorias, no
 const isTrafego=()=>!!(currentUser&&currentUser.isTrafego&&!currentUser.isAdmin&&!currentUser.isCS&&!currentUser.isViewer);
 /* 🎭 Acessos da equipe (25/11/2026): todos veem só as PRÓPRIAS tarefas e só marcam "concluída" — nada de data, responsável, criar ou apagar.
    Gestor de tráfego (isTrafego) ganha também Otimizações e Resultados; Roteiros, Editor e Desenvolvedor de catálogo: kick-off (só ver) e pastas. */
-const FUNCOES=[['','👤 Equipe (sem função)'],['trafego','📈 Gestor de tráfego'],['roteiros','✍️ Roteiros'],['editor','🎬 Editor de criativos'],['catalogo','🛒 Desenvolvedor de catálogo']];
+const FUNCOES=[['','👤 Equipe (sem função)'],['trafego','📈 Gestor de tráfego'],['roteiros','✍️ Roteiros'],['editor','🎬 Editor de criativos'],['catalogo','🛒 Desenvolvedor de catálogo'],['comercial','💼 Comercial (só cadastra cliente)']];
 const funcaoDe=u=>!u||u.isAdmin||u.isCS||u.isViewer?'':(u.isTrafego?'trafego':(u.funcao||''));
 const minhaFuncao=()=>funcaoDe(currentUser);
-const veKickoff=()=>!!minhaFuncao(); // qualquer uma das 4 funções vê o kick-off (sem editar)
+const soComercial=()=>minhaFuncao()==='comercial'; // 💼 só a tela Novo cliente, nada mais
+const veKickoff=()=>!!minhaFuncao()&&!soComercial(); // as outras funções veem o kick-off (sem editar)
 const podeAgenda=()=>canManage()&&!soLeitura(); // criar/editar/concluir/apagar TAREFAS da agenda
 const myMember=()=>currentUser?currentUser.id:null;
 let clientSearch='', clientStatusFilter='ativos', clientHealthFilter='all';
@@ -1471,6 +1472,12 @@ function mergeStates(remote,local){
    Gestor de tráfego: também os campos da Otimizações/Resultados. Todo o resto fica igual ao do banco. */
 const CAMPOS_TRAFEGO=['optDate','optNotes','dailyValue','enquete','semanaStatus','resultStatus','resultNote','pedidosManual','avisoSemana','avisoPor','avisoEm'];
 function soDaEquipe(remote,local){
+  if(soComercial()){ // 💼 só ACRESCENTA clientes novos desta pessoa; o resto do banco fica igual
+    const ids=new Set((remote.clients||[]).map(c=>c.id)),mortos=(remote.tombstones||{}).clients||{},cods=new Set((remote.clients||[]).map(c=>rastCod(c.code)).filter(Boolean)),nomes=new Set((remote.clients||[]).map(c=>comNorm(c.name)));
+    const novos=(local.clients||[]).filter(c=>c&&c.id&&c.criadoPor===myMember()&&!ids.has(c.id)&&!mortos[c.id]&&c.name&&!nomes.has(comNorm(c.name))&&rastCod(c.code)&&!cods.has(rastCod(c.code)))
+      .map(c=>({id:c.id,code:String(c.code),name:c.name,instagram:c.instagram||'',segment:c.segment||'',status:'ativo',health:'iniciante',owner:c.owner||'',checklist:newChecklist(),criadoPor:c.criadoPor,criadoEm:c.criadoEm,novoComercial:true,updatedAt:c.updatedAt}));
+    return {...local,...remote,clients:[...(remote.clients||[]),...novos]};
+  }
   const me=myMember(),m=mergeStates(remote,local),loc={},locC={},feitas=[];
   (local.events||[]).forEach(e=>{loc[e.id]=e;});(local.clients||[]).forEach(c=>{locC[c.id]=c;});
   const events=(remote.events||[]).map(r=>{const l=loc[r.id];
@@ -1485,6 +1492,49 @@ function soDaEquipe(remote,local){
   return {...local,...remote,events,clients,lembretes:[...(remote.lembretes||[]).filter(x=>!meus(x)),...(m.lembretes||[]).filter(meus)],
     tombstones:{...(remote.tombstones||{}),lembretes:(m.tombstones||{}).lembretes||{}}};
 }
+/* 💼 COMERCIAL: cadastra o cliente e mais nada */
+const comNorm=n=>String(n||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+let comD={nome:'',cod:'',ig:'',seg:''},comSalvando=false;
+const comProx=()=>String(Math.max(0,...state.clients.map(c=>Number(rastCod(c.code))||0))+1);
+function renderNovoCliente(app){
+  const meus=state.clients.filter(c=>c.criadoPor===myMember()).sort((a,b)=>String(b.criadoEm||'').localeCompare(String(a.criadoEm||''))).slice(0,20);
+  const f=(k,rot,ph,ext)=>`<div><label class="f" for="com_${k}">${rot}</label><input class="t" id="com_${k}" autocomplete="off" maxlength="80" placeholder="${ph}" value="${esc(comD[k])}" oninput="comD.${k}=this.value" ${ext||''}></div>`;
+  app.insertAdjacentHTML('beforeend',`<div class="panel" style="max-width:640px">
+    ${f('nome','Nome do cliente *','Ex: Brizzon Jeans')}
+    <div class="two">${f('cod','Código *','Próximo livre: '+comProx(),'inputmode="numeric"')}${f('ig','📷 Instagram (opc.)','@brizzonjeans')}</div>
+    ${f('seg','🏷️ Segmento (opc.)','Ex: Moda feminina','list="segList"')}
+    <div id="comMsg" role="alert" style="color:var(--danger);min-height:18px;margin-top:8px"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:4px"><button class="btn" onclick="comD.cod=comProx();$('#com_cod').value=comD.cod">Usar o próximo código</button><button class="btn primary" id="comBtn" onclick="comSalvar()" ${comSalvando?'disabled':''}>Cadastrar cliente</button></div></div>
+    ${meus.length?`<div class="panel" style="max-width:640px;margin-top:14px"><b>Cadastrados por você</b>${meus.map(c=>`<div style="display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line);margin-top:8px"><span><span class="ccode">#${esc(c.code)}</span> ${esc(c.name)}</span><span class="empty-hint" style="margin:0">${c.criadoEm?new Date(c.criadoEm).toLocaleDateString('pt-BR'):''}</span></div>`).join('')}</div>`:''}`);
+}
+async function comSalvar(){
+  if(!soComercial()||comSalvando)return;
+  const erro=m=>{const e=$('#comMsg');if(e)e.textContent=m;};
+  const nome=comD.nome.trim(),cod=comD.cod.trim().replace(/^#/,'');
+  if(nome.length<2){erro('Digite o nome do cliente.');return;}
+  if(!/^\d{1,6}$/.test(cod)||!Number(cod)){erro('Digite o código: só números.');return;}
+  comSalvando=true;const b=$('#comBtn');if(b)b.disabled=true;erro('');
+  try{
+    const r=await window.storage.get(STORE_KEY,true);if(!r||!r.value)throw new Error('sem banco');
+    state=mergeStates(JSON.parse(r.value),state); // confere com o que está no banco AGORA
+    const ig=state.clients.find(c=>rastCod(c.code)===rastCod(cod)),in_=state.clients.find(c=>comNorm(c.name)===comNorm(nome));
+    if(ig)throw new Error('O código #'+cod+' já é de outro cliente. Próximo livre: '+comProx()+'.');
+    if(in_)throw new Error('Esse cliente já está cadastrado.');
+    const id=uid();
+    state.clients.push({id,code:cod,name:nome,instagram:normIg(comD.ig),segment:comD.seg.trim(),status:'ativo',health:'iniciante',owner:pmId(),checklist:newChecklist(),criadoPor:myMember(),criadoEm:new Date().toISOString(),novoComercial:true,updatedAt:Date.now()});
+    await saveData();
+    const v=await window.storage.get(STORE_KEY,true); // só diz "cadastrado" se está mesmo no banco
+    if(!JSON.parse(v.value).clients.some(c=>c.id===id)){state.clients=state.clients.filter(c=>c.id!==id);throw new Error('Não consegui salvar. Tente de novo.');}
+    comD={nome:'',cod:'',ig:'',seg:''};comSalvando=false;render();toast('✅ '+nome+' cadastrado');
+  }catch(e){comSalvando=false;render();erro(/sem banco|fetch|JSON/i.test(e.message)?'Sem conexão. Tente de novo.':e.message);}
+}
+/* aviso na aba Clientes (admin): o que o Comercial cadastrou e ainda não foi conferido */
+function comAvisoHTML(){
+  const ls=isAdmin()?state.clients.filter(c=>c.novoComercial&&c.status!=='arquivado'):[];if(!ls.length)return '';
+  return `<div class="panel" style="margin-bottom:14px;border-color:var(--brand)"><b>💼 Cadastrados pelo Comercial (${ls.length})</b>${ls.map(c=>`<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line);margin-top:8px"><span><span class="ccode">#${esc(c.code)}</span> <b>${esc(c.name)}</b> <span class="empty-hint" style="margin:0">por ${esc(respName(c.criadoPor))}${c.criadoEm?' · '+new Date(c.criadoEm).toLocaleDateString('pt-BR'):''}</span></span><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn ghost opt-link" onclick="openClient('${c.id}')">✏️ Abrir</button>${c.driveUrl?'':`<button class="btn ghost opt-link" onclick="comPastas('${c.id}')">📁 Criar pastas no Drive</button>`}<button class="btn ghost opt-link" onclick="comVisto('${c.id}')">✓ Conferido</button></span></div>`).join('')}</div>`;
+}
+function comPastas(id){const c=clientById(id);if(!isAdmin()||!c)return;if(!gConnectedFlag()){toast('Conecte o Google primeiro (🔗 no topo)');return;}createClientDriveFolders(c);}
+function comVisto(id){const c=clientById(id);if(!isAdmin()||!c)return;delete c.novoComercial;touch(c);saveData();render();}
 let saveChain=Promise.resolve();
 async function saveData(){
   if(isViewer())return saveChain; // 👁️ visualizador nunca grava no banco (trava de segurança)
@@ -1606,9 +1656,19 @@ function visibleEvents(){
 function eventsOn(d){return visibleEvents().filter(e=>e.date===iso(d)).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));}
 function startOfWeek(d){const x=new Date(d);x.setDate(x.getDate()-x.getDay());return x;}
 function pmId(){const a=adminUsers()[0];return a?a.id:(state.users[0]&&state.users[0].id);}
+/* 🔢 cada cliente tem um número só dele (catálogo, app, planilha e conta de anúncio usam o número) */
+function codDono(code,menos){const k=rastCod(code);return k?state.clients.find(c=>c.id!==menos&&rastCod(c.code)===k)||null:null;}
+const codAviso=(code,d)=>`O número #${rastCod(code)} já é de ${d.name}${d.status==='arquivado'?' (arquivado)':''}. Próximo livre: ${comProx()}.`;
+function codRepetidosHTML(){
+  if(!canManage())return '';
+  const g={};state.clients.forEach(c=>{const k=rastCod(c.code);if(k&&k!=='0')(g[k]=g[k]||[]).push(c);});
+  const r=Object.keys(g).filter(k=>g[k].length>1);if(!r.length)return '';
+  return `<div class="panel" style="margin-bottom:14px;border-color:var(--danger)"><b>⚠️ Mesmo número em mais de um cliente</b>${r.map(k=>`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:8px 0;border-top:1px solid var(--line);margin-top:8px"><span class="ccode">#${k}</span>${g[k].map(c=>`<button class="btn ghost opt-link" onclick="openClient('${c.id}')">${esc(c.name)}${c.status==='arquivado'?' (arquivado)':''}</button>`).join('')}</div>`).join('')}<div class="empty-hint" style="margin:8px 0 0">Abra o que está errado e troque o número. Próximo livre: <b>${comProx()}</b>.</div></div>`;
+}
 function findOrCreateClient(raw){
   const p=parseClientLine(raw);if(!p||!p.name)return null;
   let c=state.clients.find(x=>x.name.toLowerCase()===p.name.toLowerCase());
+  if(!c&&p.code&&(c=codDono(p.code)))toast('O número #'+rastCod(p.code)+' já é de '+c.name+': usei esse cliente'); // o número é do cliente: não cria outro igual
   if(!c){c={id:uid(),code:p.code||'',name:p.name,status:'ativo',health:'iniciante',owner:pmId(),checklist:newChecklist(),updatedAt:Date.now()};state.clients.push(c);}
   return c.id;
 }
@@ -1685,6 +1745,10 @@ function render(){
   lemIniciar();
   rastVigiaIniciar(); // 📵 vigia os WhatsApp do Rastreio (avisa quando um cai)
   atalhosAutomatico(); // puxa sozinho os atalhos do Drive que faltam (1x por dia, só admin/CS com Google conectado)
+  if(soComercial()){
+    tab='novocli';if(side)side.innerHTML=item('novocli','➕','Novo cliente');
+    app.insertAdjacentHTML('beforeend',paginaCab(tab));renderNovoCliente(app);return;
+  }
   if(canManage()){
     const full=isAdmin(); // só admin vê Horas, Financeiro e Config
     // guias Suporte, Financeiro e Melhorias escondidas do menu (out/2026, a pedido do Eduardo); o código continua, a extensão ainda abre o Suporte
@@ -1750,7 +1814,7 @@ function renderKickoffsInner(){
 const PAGINAS={dash:['Painel','Visão geral da equipe e dos clientes'],cal:['Calendário','Entregas e compromissos da equipe'],tasks:['Tarefas','Demandas de cada pessoa'],
   deliver:['Entregas','Checklist de onboarding de cada cliente'],otim:['Otimizações','Situação das campanhas semana a semana'],relacao:['Relacionamento','Semáforo de retenção: quem está saindo e o que fazer'],
   resultados:['Resultados','Investimento, conversas e vendas de todos os clientes'],rastreio:['Rastreio','De qual anúncio veio cada conversa e venda'],robo:['Robô','Rode as tarefas do robô sem abrir o Apps Script'],
-  clients:['Clientes','Cadastro e ficha de cada cliente'],catalogos:['Catálogos','Lojas da plataforma e seus catálogos'],kickoffs:['Kick-off','O que foi combinado com cada cliente — só para consulta'],pastas:['Pastas dos clientes','Atalhos do Drive de cada cliente: abrir ou copiar o link'],melhorias:['Melhorias','O que dá para melhorar no processo e no app'],horas:['Horas','Horas trabalhadas por colaborador'],config:['Configurações','Equipe, demandas, checklist e integrações']};
+  clients:['Clientes','Cadastro e ficha de cada cliente'],novocli:['Novo cliente','Cadastre o cliente que fechou com a FLOOW'],catalogos:['Catálogos','Lojas da plataforma e seus catálogos'],kickoffs:['Kick-off','O que foi combinado com cada cliente — só para consulta'],pastas:['Pastas dos clientes','Atalhos do Drive de cada cliente: abrir ou copiar o link'],melhorias:['Melhorias','O que dá para melhorar no processo e no app'],horas:['Horas','Horas trabalhadas por colaborador'],config:['Configurações','Equipe, demandas, checklist e integrações']};
 function paginaCab(t){const p=PAGINAS[t];return p?`<div class="page-h"><div><h1>${p[0]}</h1><p>${p[1]}</p></div></div>`:'';}
 /* tema claro / escuro (fica salvo neste navegador) */
 function temaAtual(){try{return localStorage.getItem('floow-tema')||'dark';}catch(e){return 'dark';}}
@@ -1827,7 +1891,7 @@ function renderUserChip(){
   const gBtn=(canManage()&&googleClientId())?`<button class="uc-btn" onclick="connectGoogle()" title="${gConnectedFlag()?'Google conectado (reconectar)':'Conectar Google Drive'}">${gConnectedFlag()?'🔗✓':'🔗'}</button>`:'';
   const ta=$('#topArea');
   if(ta){const n=meusLembretes().filter(l=>!l.feito&&String(l.quando).slice(0,10)<=iso(new Date())).length;
-    ta.innerHTML=`<button class="btn ghost top-area" onclick="abrirMinhaArea()" title="Meus lembretes">👤 Minha área${n?` <span class="snav-badge" style="position:static;margin-left:4px">${n}</span>`:''}</button>`;}
+    ta.innerHTML=soComercial()?'':`<button class="btn ghost top-area" onclick="abrirMinhaArea()" title="Meus lembretes">👤 Minha área${n?` <span class="snav-badge" style="position:static;margin-left:4px">${n}</span>`:''}</button>`;}
   const claro=temaAtual()==='light';
   const temaBtn=`<button class="uc-btn" onclick="alternarTema()" title="${claro?'Mudar para o tema escuro':'Mudar para o tema claro'}">${claro?'🌙':'☀️'}</button>`;
   $('#userChip').innerHTML=`${gBtn}${notifBtn}${temaBtn}`;
@@ -1835,7 +1899,7 @@ function renderUserChip(){
   const su=$('#sideUser');
   if(su)su.innerHTML=`<b>${esc(currentUser.name)}</b>
     <div class="role">${isAdmin()?'Administrador':(isCS()?(soLeitura()?'CS (sem agenda)':'CS'):(isViewer()?'Visualizador':(minhaFuncao()?FUNCOES.find(f=>f[0]===minhaFuncao())[1]:'Equipe')))}</div>
-    <a onclick="abrirMinhaArea()">Minha conta</a><span class="sep">·</span><a onclick="logout()">Sair</a>
+    ${soComercial()?'':'<a onclick="abrirMinhaArea()">Minha conta</a><span class="sep">·</span>'}<a onclick="logout()">Sair</a>
     <button class="tema-btn" onclick="alternarTema()">${claro?'🌙 Tema escuro':'☀️ Tema claro'}</button>`;
 }
 function setTab(t){if(t==='cal'&&tab!=='cal')view='day';tab=t;render();toggleSide(false);}
@@ -3470,12 +3534,14 @@ function renderClients(app){
     ${isAdmin()?`<button class="btn" onclick="openBulk()">📥 Importar lista</button>
     <button class="btn primary" onclick="openAdd()">+ Novo cliente</button>`:''}`;
   app.appendChild(bar);
+  app.insertAdjacentHTML('beforeend',codRepetidosHTML()+comAvisoHTML());
   const wrap=document.createElement('div');wrap.id='clientGridWrap';app.appendChild(wrap);
   renderClientGrid();
 }
 function addQuick(){
   if(!isAdmin())return; // só admin cria cliente
   const inp=$('#qaInput');const name=(inp.value||'').trim();if(!name){inp.focus();return;}
+  const pl=parseClientLine(name),dono=pl&&pl.code&&codDono(pl.code);if(dono){toast('⚠️ '+codAviso(pl.code,dono));return;}
   const id=findOrCreateClient(name);saveData();const _c=clientById(id);if(_c)createClientDriveFolders(_c);inp.value='';renderClientGrid();inp.focus();
   toast('Cliente adicionado ✓');
 }
@@ -3619,6 +3685,7 @@ function saveAdd(){
   const name=$('#aName').value.trim();if(!name){toast('Digite o nome');return;}
   const ex=state.clients.find(c=>c.name.toLowerCase()===name.toLowerCase());
   if(ex){toast('Cliente já existe');closeAdd();openClient(ex.id);return;}
+  const dono=codDono($('#aCode').value);if(dono){toast('⚠️ '+codAviso($('#aCode').value,dono));$('#aCode').focus();return;}
   const c={id:uid(),code:$('#aCode').value.trim(),name,instagram:normIg($('#aIg').value),segment:($('#aSeg').value||'').trim(),status:$('#aStatus').value,health:'iniciante',owner:$('#aOwner').value,checklist:newChecklist(),updatedAt:Date.now()};
   state.clients.push(c);saveData();closeAdd();render();openClient(c.id);createClientDriveFolders(c);toast('Cliente cadastrado ✓');
 }
@@ -3637,10 +3704,10 @@ function doBulk(){
   const lines=$('#bulkText').value.split('\n').map(parseClientLine).filter(Boolean);
   if(!lines.length){toast('Nada para importar');return;}
   const names=new Set(state.clients.map(c=>c.name.toLowerCase()));let added=0;
-  lines.forEach(l=>{const key=l.name.toLowerCase();if(names.has(key))return;
+  let rep=0;lines.forEach(l=>{const key=l.name.toLowerCase();if(names.has(key))return;if(l.code&&codDono(l.code)){rep++;return;}
     state.clients.push({id:uid(),code:l.code,name:l.name,status:'ativo',health:'iniciante',owner:pmId(),checklist:newChecklist(),updatedAt:Date.now()});
     names.add(key);added++;});
-  saveData();closeBulk();render();toast(`${added} cliente(s) importado(s) ✓`);
+  saveData();closeBulk();render();toast(`${added} cliente(s) importado(s) ✓`+(rep?` · ${rep} com número repetido ficaram de fora`:''));
 }
 
 /* ---------- client detail ---------- */
@@ -4896,6 +4963,9 @@ function saveClient(){
     if($('#clChurn'))$('#clChurn').focus();
     return;
   }
+  const nc=($('#clCode').value||'').trim();
+  if(rastCod(nc)!==rastCod(c.code)){const dono=codDono(nc,c.id);if(dono){toast('⚠️ '+codAviso(nc,dono));$('#clCode').focus();return;}
+    if(rastCod(c.code)&&!confirm('Trocar o número de #'+rastCod(c.code)+' para '+(rastCod(nc)?'#'+rastCod(nc):'sem número')+'?\n\nO catálogo e o FLOOW APP continuam no número antigo. Peça para trocar lá também ANTES de usar o número antigo em outro cliente.'))return;}
   const newName=($('#clName').value||'').trim();if(newName)c.name=newName;
   c.code=($('#clCode').value||'').trim();
   c.instagram=normIg($('#clIg')?$('#clIg').value:'');
@@ -5440,7 +5510,7 @@ async function saveConfig(){
     try{await window.floowAuth.salvarEquipe(users.map(u=>({email:u.email,nome:u.name.trim(),papel:u.isAdmin?'admin':(u.isCS?'cs':'operacao')})));}
     catch(e){toast('⚠️ Não salvei os acessos no banco: '+e.message);return;}
   }
-  state.users=users.map(u=>({id:u.id,name:u.name.trim()||u.email.split('@')[0],email:u.email.trim(),...(window.floowAuth?{}:{pass:u.pass}),isAdmin:!!u.isAdmin,isCS:!!u.isCS&&!u.isAdmin&&!u.isViewer,soLeitura:!!u.soLeitura&&!!u.isCS&&!u.isAdmin&&!u.isViewer,isViewer:!!u.isViewer&&!u.isAdmin,isTrafego:!!u.isTrafego&&!u.isAdmin&&!u.isCS&&!u.isViewer,funcao:['roteiros','editor','catalogo'].includes(funcaoDe(u))?funcaoDe(u):'',verTipos:(u.isViewer&&!u.isAdmin)?(u.verTipos||[]).filter(d=>types.find(t=>t.id===d)):[],googleSync:!!u.googleSync,color:u.color||'#888888',demands:(u.demands||[]).filter(d=>types.find(t=>t.id===d))}));
+  state.users=users.map(u=>({id:u.id,name:u.name.trim()||u.email.split('@')[0],email:u.email.trim(),...(window.floowAuth?{}:{pass:u.pass}),isAdmin:!!u.isAdmin,isCS:!!u.isCS&&!u.isAdmin&&!u.isViewer,soLeitura:!!u.soLeitura&&!!u.isCS&&!u.isAdmin&&!u.isViewer,isViewer:!!u.isViewer&&!u.isAdmin,isTrafego:!!u.isTrafego&&!u.isAdmin&&!u.isCS&&!u.isViewer,funcao:['roteiros','editor','catalogo','comercial'].includes(funcaoDe(u))?funcaoDe(u):'',verTipos:(u.isViewer&&!u.isAdmin)?(u.verTipos||[]).filter(d=>types.find(t=>t.id===d)):[],googleSync:!!u.googleSync,color:u.color||'#888888',demands:(u.demands||[]).filter(d=>types.find(t=>t.id===d))}));
   state.types=types.map(t=>({id:t.id,em:(t.em||'📌').trim()||'📌',label:t.label.trim(),link:(t.link&&validLinks.has(t.link))?t.link:null,dur:Number(t.dur)||0,online:!!t.online,equipe:!!t.equipe}));
   state.checklist=check.map(c=>({id:c.id,label:c.label.trim()}));
   if(driveDraft){state.driveRoot=(driveDraft.root||'').trim();state.driveTree=(driveDraft.tree||'');
@@ -5865,7 +5935,11 @@ async function catImportar(){
   const code=$('#catCli').value,url=($('#catUrl').value||'').trim();
   if(!code){toast('Escolha o cliente');return;}if(!/^https:\/\//.test(url)){toast('Cole o link completo do catálogo (começa com https://)');return;}
   const b=$('#catImpBtn');b.disabled=true;b.textContent='Importando… (até 1 min)';
-  try{const j=await lojaCall({acao:'adm_importar',code,url});
+  try{let j;
+    try{j=await lojaCall({acao:'adm_importar',code,url});}
+    catch(e){ // o número já é de outro catálogo: só segue se for a MESMA cliente com link novo
+      if(catDev()||!/misturaria as duas lojas/.test(e.message)||!confirm('⚠️ '+e.message+'\n\nClique em OK SÓ se for a MESMA cliente e o catálogo dela mudou de link.\nSe forem clientes diferentes, clique em Cancelar.'))throw e;
+      j=await lojaCall({acao:'adm_importar',code,url,trocar:true});}
     let pbTxt='';try{const a=catDev()?{}:await catPbAuto(code);if(a.puxados)pbTxt=' · 📖 playbook preenchido pelo kick-off';}catch(e){}
     toast(`✅ ${j.loja?j.loja.nome:'Loja'}:${j.produtos} produtos importados`+pbTxt+(j.avisos&&j.avisos.length?' · ⚠️ '+j.avisos.join(' '):''));
     $('#catForm').innerHTML='';catCarregar();}

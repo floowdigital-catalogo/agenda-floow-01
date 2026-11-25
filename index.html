@@ -1229,6 +1229,12 @@ const soLeitura=()=>isCS()&&!!(currentUser&&currentUser.soLeitura);
 const podeAlterar=()=>canManage(); // mexer em clientes, projetos, melhorias, notas, Drive…
 /* 📈 Gestor de tráfego júnior: as próprias tarefas (como a equipe) + Otimizações, Resultados e Pastas */
 const isTrafego=()=>!!(currentUser&&currentUser.isTrafego&&!currentUser.isAdmin&&!currentUser.isCS&&!currentUser.isViewer);
+/* 🎭 Acessos da equipe (25/11/2026): todos veem só as PRÓPRIAS tarefas e só marcam "concluída" — nada de data, responsável, criar ou apagar.
+   Gestor de tráfego (isTrafego) ganha também Otimizações e Resultados; Roteiros, Editor e Desenvolvedor de catálogo: kick-off (só ver) e pastas. */
+const FUNCOES=[['','👤 Equipe (sem função)'],['trafego','📈 Gestor de tráfego'],['roteiros','✍️ Roteiros'],['editor','🎬 Editor de criativos'],['catalogo','🛒 Desenvolvedor de catálogo']];
+const funcaoDe=u=>!u||u.isAdmin||u.isCS||u.isViewer?'':(u.isTrafego?'trafego':(u.funcao||''));
+const minhaFuncao=()=>funcaoDe(currentUser);
+const veKickoff=()=>!!minhaFuncao(); // qualquer uma das 4 funções vê o kick-off (sem editar)
 const podeAgenda=()=>canManage()&&!soLeitura(); // criar/editar/concluir/apagar TAREFAS da agenda
 const myMember=()=>currentUser?currentUser.id:null;
 let clientSearch='', clientStatusFilter='ativos', clientHealthFilter='all';
@@ -1460,6 +1466,24 @@ function mergeStates(remote,local){
     version:9
   };
 }
+/* 🔒 o que a equipe pode gravar: "concluída" das próprias tarefas (e o item da entrega ligado a ela) e os próprios lembretes.
+   Gestor de tráfego: também os campos da Otimizações/Resultados. Todo o resto fica igual ao do banco. */
+const CAMPOS_TRAFEGO=['optDate','optNotes','dailyValue','enquete','semanaStatus','resultStatus','resultNote','pedidosManual','avisoSemana','avisoPor','avisoEm'];
+function soDaEquipe(remote,local){
+  const me=myMember(),m=mergeStates(remote,local),loc={},locC={},feitas=[];
+  (local.events||[]).forEach(e=>{loc[e.id]=e;});(local.clients||[]).forEach(c=>{locC[c.id]=c;});
+  const events=(remote.events||[]).map(r=>{const l=loc[r.id];
+    if(!l||!evTemResp(r,me)||!!l.done===!!r.done||(l.updatedAt||0)<=(r.updatedAt||0))return r;
+    const n={...r,done:!!l.done,updatedAt:l.updatedAt};if(n.done)feitas.push(n);return n;});
+  const marcar={};feitas.forEach(e=>{const t=(remote.types||[]).find(x=>x.id===e.type);if(t&&t.link)(marcar[e.clientId]=marcar[e.clientId]||[]).push(t.link);});
+  const clients=(remote.clients||[]).map(r=>{const l=locC[r.id],links=marcar[r.id];let n=r;
+    if(isTrafego()&&l&&(l.updatedAt||0)>(r.updatedAt||0)){n={...r,updatedAt:l.updatedAt};CAMPOS_TRAFEGO.forEach(k=>{if(l[k]===undefined)delete n[k];else n[k]=l[k];});}
+    if(links){n={...n,checklist:{...(n.checklist||{})},updatedAt:Date.now()};links.forEach(k=>{n.checklist[k]=true;});}
+    return n;});
+  const meus=x=>x.userId===me;
+  return {...local,...remote,events,clients,lembretes:[...(remote.lembretes||[]).filter(x=>!meus(x)),...(m.lembretes||[]).filter(meus)],
+    tombstones:{...(remote.tombstones||{}),lembretes:(m.tombstones||{}).lembretes||{}}};
+}
 let saveChain=Promise.resolve();
 async function saveData(){
   if(isViewer())return saveChain; // 👁️ visualizador nunca grava no banco (trava de segurança)
@@ -1476,6 +1500,13 @@ async function saveData(){
         state={...m,events:remote.events||[],rotinas:remote.rotinas||[],tombstones:{...m.tombstones,events:(remote.tombstones||{}).events||{},rotinas:(remote.tombstones||{}).rotinas||{}}};
         await window.storage.set(STORE_KEY,JSON.stringify(state),true);
         if(mexeu){toast('🔒 Seu acesso não altera a agenda');render();}
+        return;
+      }
+      if(!canManage()){
+        // 🔒 trava da equipe: do que está neste navegador só vai para o banco o que a função pode mexer
+        if(!remote)return;
+        state=soDaEquipe(remote,state);
+        await window.storage.set(STORE_KEY,JSON.stringify(state),true);
         return;
       }
       if(remote)state=mergeStates(remote,state);
@@ -1520,6 +1551,7 @@ function doLogin(){
   currentUser=u;tab=(u.isAdmin||u.isCS)?'dash':'cal';saveSession();render();
 }
 async function logout(){
+  catDados=null;catErro=''; // quem entrar depois neste computador não vê o que o anterior carregou
   if(window.floowAuth){try{await window.floowAuth.sair();}catch(e){}location.reload();return;}
   currentUser=null;saveSession();tab='cal';fClient='';fResp='';render();
 }
@@ -1616,6 +1648,7 @@ const NAV_ICONS={
   suporte:_svg('<path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>'),
   pastas:_svg('<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>'),
   catalogos:_svg('<path d="M6 6h15l-1.5 9h-12z"/><path d="M6 6L5 3H2"/><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/>'),
+  kickoffs:_svg('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/>'),
   minha:_svg('<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>'),
   robo:_svg('<rect x="4" y="7" width="16" height="12" rx="2"/><line x1="12" y1="3" x2="12" y2="7"/><circle cx="9" cy="13" r="1.3"/><circle cx="15" cy="13" r="1.3"/><line x1="9" y1="16.5" x2="15" y2="16.5"/>'),
   melhorias:_svg('<path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/>'),
@@ -1682,27 +1715,41 @@ function render(){
     else if(tab==='config')renderConfig(app);
     else renderCal(app);
   }else if(isTrafego()){
-    if(!['cal','tasks','otim','resultados','pastas'].includes(tab))tab='otim';
+    if(!['cal','tasks','otim','resultados','kickoffs','pastas'].includes(tab))tab='otim';
     const sec=t=>`<div class="snav-sec">${t}</div>`;
     if(side)side.innerHTML=minha+item('cal','📅','Calendário')+item('tasks','✅','Minhas tarefas')
       +sec('Tráfego')+item('otim','📈','Otimizações')+item('resultados','📊','Resultados')
-      +sec('Clientes')+item('pastas','📂','Pastas dos clientes');
+      +sec('Clientes')+item('kickoffs','📝','Kick-off')+item('pastas','📂','Pastas dos clientes');
     app.insertAdjacentHTML('beforeend',paginaCab(tab));
-    if(tab==='otim')renderOpt(app);else if(tab==='resultados')renderResultados(app);
+    if(tab==='kickoffs')renderKickoffs(app);
+    else if(tab==='otim')renderOpt(app);else if(tab==='resultados')renderResultados(app);
     else if(tab==='tasks')renderTasks(app);else if(tab==='pastas')renderPastas(app);else renderCal(app);
   }else{
-    if(tab!=='tasks'&&tab!=='pastas')tab='cal';
-    if(side)side.innerHTML=minha+item('cal','📅','Calendário')+item('tasks','✅',isViewer()?'Tarefas':'Minhas tarefas')+item('pastas','📂','Pastas dos clientes');
+    if(tab!=='tasks'&&tab!=='pastas'&&!(tab==='kickoffs'&&veKickoff())&&!(tab==='catalogos'&&catDev()))tab='cal';
+    if(side)side.innerHTML=minha+item('cal','📅','Calendário')+item('tasks','✅',isViewer()?'Tarefas':'Minhas tarefas')+(veKickoff()?item('kickoffs','📝','Kick-off'):'')+(catDev()?item('catalogos','🛒','Catálogos'):'')+item('pastas','📂','Pastas dos clientes');
     app.insertAdjacentHTML('beforeend',paginaCab(tab));
-    if(tab==='tasks')renderTasks(app);else if(tab==='pastas')renderPastas(app);else renderCal(app);
+    if(tab==='kickoffs')renderKickoffs(app);
+    else if(tab==='catalogos')renderCatalogos(app);
+    else if(tab==='tasks')renderTasks(app);else if(tab==='pastas')renderPastas(app);else renderCal(app);
   }
   refreshClientDatalist();
+}
+/* 📝 KICK-OFF só para consulta (gestor, roteiros, editor e desenvolvedor de catálogo) */
+let kickBusca='';
+function renderKickoffs(app){app.insertAdjacentHTML('beforeend','<div id="kickWrap"></div>');renderKickoffsInner();}
+function renderKickoffsInner(){
+  const w=$('#kickWrap');if(!w)return;
+  const ls=state.clients.filter(c=>c.status!=='arquivado'&&!clientInterno(c)&&matchCliente(c,kickBusca)).sort((a,b)=>byCode(b,a)); // os mais novos primeiro
+  const dt=c=>c.projeto&&c.projeto.kickoff?c.projeto.kickoff.split('-').reverse().join('/'):'—';
+  w.innerHTML=`<div class="panel"><input class="search" id="kickQ" style="max-width:320px" placeholder="🔍 Buscar cliente…" aria-label="Buscar cliente" value="${esc(kickBusca)}" oninput="kickBusca=this.value;renderKickoffsInner();focoBusca('#kickQ')">
+    <div style="overflow-x:auto;margin-top:12px"><table class="res-table"><thead><tr><th>Cliente</th><th>Segmento</th><th>Data do kick-off</th><th>Situação</th><th></th></tr></thead>
+    <tbody>${ls.map(c=>`<tr><td class="res-cli">${c.code?`<span class="ccode">#${esc(c.code)}</span> `:''}${esc(c.name)}</td><td>${esc(c.segment||'—')}</td><td>${dt(c)}</td><td>${c.kickoff&&c.kickoff.salvo?'<span style="color:#36d399;font-weight:600">✓ Preenchido</span>':'<span class="empty-hint" style="margin:0">Ainda vazio</span>'}</td><td><button class="btn ghost opt-link" onclick="koAbrir('${esc(c.id)}')">👁️ Ver</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty-hint">Nenhum cliente encontrado.</td></tr>'}</tbody></table></div></div>`;
 }
 /* cabeçalho grande de cada página (design v2) */
 const PAGINAS={dash:['Painel','Visão geral da equipe e dos clientes'],cal:['Calendário','Entregas e compromissos da equipe'],tasks:['Tarefas','Demandas de cada pessoa'],
   deliver:['Entregas','Checklist de onboarding de cada cliente'],otim:['Otimizações','Situação das campanhas semana a semana'],relacao:['Relacionamento','Semáforo de retenção: quem está saindo e o que fazer'],
   resultados:['Resultados','Investimento, conversas e vendas de todos os clientes'],rastreio:['Rastreio','De qual anúncio veio cada conversa e venda'],robo:['Robô','Rode as tarefas do robô sem abrir o Apps Script'],
-  clients:['Clientes','Cadastro e ficha de cada cliente'],catalogos:['Catálogos','Lojas da plataforma: catálogo, pedidos, app do lojista e melhorias'],pastas:['Pastas dos clientes','Atalhos do Drive de cada cliente: abrir ou copiar o link'],melhorias:['Melhorias','O que dá para melhorar no processo e no app'],horas:['Horas','Horas trabalhadas por colaborador'],config:['Configurações','Equipe, demandas, checklist e integrações']};
+  clients:['Clientes','Cadastro e ficha de cada cliente'],catalogos:['Catálogos','Lojas da plataforma e seus catálogos'],kickoffs:['Kick-off','O que foi combinado com cada cliente — só para consulta'],pastas:['Pastas dos clientes','Atalhos do Drive de cada cliente: abrir ou copiar o link'],melhorias:['Melhorias','O que dá para melhorar no processo e no app'],horas:['Horas','Horas trabalhadas por colaborador'],config:['Configurações','Equipe, demandas, checklist e integrações']};
 function paginaCab(t){const p=PAGINAS[t];return p?`<div class="page-h"><div><h1>${p[0]}</h1><p>${p[1]}</p></div></div>`:'';}
 /* tema claro / escuro (fica salvo neste navegador) */
 function temaAtual(){try{return localStorage.getItem('floow-tema')||'dark';}catch(e){return 'dark';}}
@@ -1786,7 +1833,7 @@ function renderUserChip(){
   // nome, papel, Minha conta · Sair e o tema ficam no rodapé da barra lateral (design v2)
   const su=$('#sideUser');
   if(su)su.innerHTML=`<b>${esc(currentUser.name)}</b>
-    <div class="role">${isAdmin()?'Administrador':(isCS()?(soLeitura()?'CS (sem agenda)':'CS'):(isViewer()?'Visualizador':(isTrafego()?'Tráfego jr':'Equipe')))}</div>
+    <div class="role">${isAdmin()?'Administrador':(isCS()?(soLeitura()?'CS (sem agenda)':'CS'):(isViewer()?'Visualizador':(minhaFuncao()?FUNCOES.find(f=>f[0]===minhaFuncao())[1]:'Equipe')))}</div>
     <a onclick="abrirMinhaArea()">Minha conta</a><span class="sep">·</span><a onclick="logout()">Sair</a>
     <button class="tema-btn" onclick="alternarTema()">${claro?'🌙 Tema escuro':'☀️ Tema claro'}</button>`;
 }
@@ -4061,7 +4108,7 @@ function platIrImportar(code){closeClient&&closeClient();setTab('catalogos');set
 /* janela do projeto (abre por cima do cliente) */
 let prjCid=null;
 function prjAbrir(cid){
-  const c=clientById(cid);if(!c)return;
+  const c=clientById(cid);if(!c||!podeAlterar())return;
   if(!c.projeto){c.projeto={ciclo:1,kickoff:iso(new Date()),kickHora:'',finalizado:false,etapas:{},janela:'prox'};prjKickEv(c);touch(c);saveData();}
   if(prjVersao(c)>=2&&prjGarantirDemandas())saveData();
   prjCid=cid;
@@ -4072,7 +4119,7 @@ function prjAbrir(cid){
 function prjFechar(){const sc=$('#prjScrim');if(sc)sc.classList.remove('on');prjCid=null;renderProjetoResumo();renderTimeline();}
 function prjSalvar(){const c=clientById(prjCid);if(!c)return;prjRecalc(c);touch(c);saveData();prjRender();}
 function prjCampo(etapa,campo,v){
-  const c=clientById(prjCid),m=PRJ_BY[etapa];if(!c||!m)return;
+  const c=clientById(prjCid),m=PRJ_BY[etapa];if(!c||!m||!podeAlterar())return;
   const e=prjEtapa(c,m),p=c.projeto,ev=(p.finalizado||m.kick||prjEvLig(c,m))?prjEv(c,m):null;
   if((ev||p.finalizado)&&semPermissao())return; // projeto já na agenda: mexer nele = mexer em tarefas
   if(m.id==='pav'&&(campo==='data'||(campo==='feito'&&!prjGet(c,m).feito))){ // 🔒 só sobe com os criativos prontos
@@ -4557,13 +4604,13 @@ function koRender(){
     corpo=`<div class="rmap-sec"><h3>📅 Agendamentos <span class="empty-hint" style="font-weight:400">· são as datas do Projeto: mudar aqui muda no projeto e na agenda (o que depende anda junto)</span></h3>
       ${!c.projeto?'<div class="empty-hint" style="margin:0 0 8px">Este cliente ainda não tem projeto: ao colocar a data do kick-off, o projeto é criado com as outras datas sugeridas.</div>':''}
       ${(c.projeto?KO_AGEND:KO_AGEND.slice(0,1)).map(linha).join('')}
-      ${c.projeto?`<div style="text-align:right;margin-top:10px"><button class="btn" onclick="koFechar();prjAbrir('${c.id}')">🗓️ Abrir projeto (horários, responsáveis e agenda)</button></div>`:''}</div>`;
+      ${c.projeto&&edita?`<div style="text-align:right;margin-top:10px"><button class="btn" onclick="koFechar();prjAbrir('${c.id}')">🗓️ Abrir projeto (horários, responsáveis e agenda)</button></div>`:''}</div>`;
   }else{
     const ab=KO_ABAS.find(a=>a.id===koAba);
     corpo=ab.grupos.map(g=>`<div class="rmap-sec"><h3>${esc(g.t)}</h3><div class="ko-grid">${g.campos.map(campo).join('')}</div></div>`).join('');
   }
   w.innerHTML=`<h2>📝 Kick-off · ${c.code?'#'+esc(c.code)+' ':''}${esc(c.name)} <span class="x" onclick="koFechar()">&times;</span></h2>
-    <div class="empty-hint" style="margin:-6px 0 12px">Kick-off em <b>${koDataLonga(b)}</b>${c.projeto?' (do Projeto)':''} · tudo salva sozinho a cada campo.${k.salvo&&k.por?` · último ajuste: ${esc(k.por)}`:''}</div>
+    <div class="empty-hint" style="margin:-6px 0 12px">Kick-off em <b>${koDataLonga(b)}</b>${c.projeto?' (do Projeto)':''} · ${edita?'tudo salva sozinho a cada campo.':'👁️ <b>só visualização</b>'}${k.salvo&&k.por?` · último ajuste: ${esc(k.por)}`:''}</div>
     ${meta}
     <details class="rmap-sec" ${k.salvo?'':'open'}><summary style="cursor:pointer;font-weight:800">🎙️ Roteiro da reunião</summary>
       <div style="margin-top:8px">${KO_ROTEIRO.map((r,i)=>`<div class="enq-passo"><span class="enq-num">${i+1}</span><div><b>${r[0]}</b><br>${r[1]}</div></div>`).join('')}</div>
@@ -4572,10 +4619,10 @@ function koRender(){
     ${corpo}
     <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
       ${podeAgenda()?`<button class="btn" onclick="koCriarLigacoes()" title="Cria (ou atualiza) as tarefas das ligações das semanas 2 e 4 na agenda do gestor">📞 Ligações na agenda</button>`:''}
-      <button class="btn" onclick="koCopiar('${c.id}')" title="Mensagem com os combinados para fixar no grupo do projeto">📋 Copiar combinados p/ o grupo</button>
+      ${edita?`<button class="btn" onclick="koCopiar('${c.id}')" title="Mensagem com os combinados para fixar no grupo do projeto">📋 Copiar combinados p/ o grupo</button>`:''}
       <button class="btn" onclick="koPdfApresentar()" title="Abre o PDF de apresentação do Projeto 90 dias (o mesmo da aba 🎯)">▶ Abrir o Projeto 90 dias</button>
       <button class="btn" onclick="koPDFBriefing('${c.id}')" title="PDF com tudo o que foi respondido no kick-off (empresa, produto e oferta, criativos, comercial, expectativa, combinados e agendamentos)">🗂️ PDF do kick-off</button>
-      <button class="btn primary" onclick="koPDF('${c.id}')" title="Gera o PDF &quot;Seus primeiros 90 dias&quot; com o nome do cliente, as datas de cada fase e os combinados — para mandar no grupo">📄 Gerar PDF do cliente</button>
+      ${edita?`<button class="btn primary" onclick="koPDF('${c.id}')" title="Gera o PDF &quot;Seus primeiros 90 dias&quot; com o nome do cliente, as datas de cada fase e os combinados — para mandar no grupo">📄 Gerar PDF do cliente</button>`:''}
     </div>`;
 }
 function koCriarLigacoes(){
@@ -5315,7 +5362,7 @@ function renderCfgList(){
         <label class="uadmin"><input type="checkbox" ${u.isAdmin?'checked':''} onchange="cfgDraft[${i}].isAdmin=this.checked;renderCfgList()"> Admin</label>
         ${u.isAdmin?'':`<label class="uadmin" title="Customer Success: vê Painel, Calendário, Tarefas, Entregas, Otimizações e Clientes — mas NÃO o Financeiro nem o Config"><input type="checkbox" ${u.isCS?'checked':''} onchange="cfgDraft[${i}].isCS=this.checked;if(this.checked)cfgDraft[${i}].isViewer=false;renderCfgList()"> 🤝 CS</label>`}
         ${(!u.isAdmin&&u.isCS)?`<label class="uadmin" title="Faz tudo que o CS faz (clientes, otimizações, projetos…), mas NÃO mexe na agenda: não cria, não edita, não conclui e não apaga tarefas — só vê."><input type="checkbox" ${u.soLeitura?'checked':''} onchange="cfgDraft[${i}].soLeitura=this.checked"> 🔒 não mexe na agenda</label>`:''}
-        ${(u.isAdmin||u.isCS||u.isViewer)?'':`<label class="uadmin" title="Gestor de tráfego júnior: as próprias tarefas + Otimizações, Resultados e Pastas. Sem Painel, Clientes, Financeiro, Config nem Robô."><input type="checkbox" ${u.isTrafego?'checked':''} onchange="cfgDraft[${i}].isTrafego=this.checked;renderCfgList()"> 📈 Tráfego jr</label>`}
+        ${(u.isAdmin||u.isCS||u.isViewer)?'':`<select class="filter" aria-label="Função de ${esc(u.name||'usuário')}" title="Todas veem só as próprias tarefas e só marcam como concluída (não mudam data nem nada da agenda). Com função: vê também o Kick-off, sem editar. Gestor de tráfego: + Otimizações e Resultados." onchange="cfgDraft[${i}].isTrafego=this.value==='trafego';cfgDraft[${i}].funcao=this.value==='trafego'?'':this.value">${FUNCOES.map(f=>`<option value="${f[0]}" ${funcaoDe(u)===f[0]?'selected':''}>${f[1]}</option>`).join('')}</select>`}
         ${u.isAdmin?'':`<label class="uadmin" title="Só visualizar: vê a agenda da equipe toda (só as demandas marcadas abaixo) e NÃO edita nada"><input type="checkbox" ${u.isViewer?'checked':''} onchange="cfgDraft[${i}].isViewer=this.checked;if(this.checked)cfgDraft[${i}].isCS=false;renderCfgList()"> 👁️ Só visualizar</label>`}
         ${googleClientId()?`<label class="uadmin" title="Criar as tarefas desta pessoa direto na Agenda do Google dela"><input type="checkbox" ${u.googleSync?'checked':''} onchange="cfgDraft[${i}].googleSync=this.checked"> 📅 Agenda</label>`:''}
         <button class="rm" onclick="cfgDraft.splice(${i},1);renderCfgList()">×</button>
@@ -5392,7 +5439,7 @@ async function saveConfig(){
     try{await window.floowAuth.salvarEquipe(users.map(u=>({email:u.email,nome:u.name.trim(),papel:u.isAdmin?'admin':(u.isCS?'cs':'operacao')})));}
     catch(e){toast('⚠️ Não salvei os acessos no banco: '+e.message);return;}
   }
-  state.users=users.map(u=>({id:u.id,name:u.name.trim()||u.email.split('@')[0],email:u.email.trim(),...(window.floowAuth?{}:{pass:u.pass}),isAdmin:!!u.isAdmin,isCS:!!u.isCS&&!u.isAdmin&&!u.isViewer,soLeitura:!!u.soLeitura&&!!u.isCS&&!u.isAdmin&&!u.isViewer,isViewer:!!u.isViewer&&!u.isAdmin,isTrafego:!!u.isTrafego&&!u.isAdmin&&!u.isCS&&!u.isViewer,verTipos:(u.isViewer&&!u.isAdmin)?(u.verTipos||[]).filter(d=>types.find(t=>t.id===d)):[],googleSync:!!u.googleSync,color:u.color||'#888888',demands:(u.demands||[]).filter(d=>types.find(t=>t.id===d))}));
+  state.users=users.map(u=>({id:u.id,name:u.name.trim()||u.email.split('@')[0],email:u.email.trim(),...(window.floowAuth?{}:{pass:u.pass}),isAdmin:!!u.isAdmin,isCS:!!u.isCS&&!u.isAdmin&&!u.isViewer,soLeitura:!!u.soLeitura&&!!u.isCS&&!u.isAdmin&&!u.isViewer,isViewer:!!u.isViewer&&!u.isAdmin,isTrafego:!!u.isTrafego&&!u.isAdmin&&!u.isCS&&!u.isViewer,funcao:['roteiros','editor','catalogo'].includes(funcaoDe(u))?funcaoDe(u):'',verTipos:(u.isViewer&&!u.isAdmin)?(u.verTipos||[]).filter(d=>types.find(t=>t.id===d)):[],googleSync:!!u.googleSync,color:u.color||'#888888',demands:(u.demands||[]).filter(d=>types.find(t=>t.id===d))}));
   state.types=types.map(t=>({id:t.id,em:(t.em||'📌').trim()||'📌',label:t.label.trim(),link:(t.link&&validLinks.has(t.link))?t.link:null,dur:Number(t.dur)||0,online:!!t.online,equipe:!!t.equipe}));
   state.checklist=check.map(c=>({id:c.id,label:c.label.trim()}));
   if(driveDraft){state.driveRoot=(driveDraft.root||'').trim();state.driveTree=(driveDraft.tree||'');
@@ -5623,7 +5670,7 @@ const LOJA_API='https://uqyyjokexnyrvlpaktup.supabase.co/functions/v1/loja-api';
 const LOJA_APP_URL=location.origin+'/loja.html';
 let catDados=null,catCarregando=false,catErro='',catAtivosEm=0,catAberta=null,catUsuarios={},catVersoes=null;
 async function lojaCall(body){
-  const r=await fetch(LOJA_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({},body,{senha:rastSenha(),quem:currentUser?currentUser.name:''}))});
+  const r=await fetch(LOJA_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({},body,{senha:catSenha(),quem:currentUser?currentUser.name:''}))});
   const j=await r.json().catch(()=>({}));
   if(!j.ok){const e=new Error(j.erro||('Erro '+r.status));e.status=r.status;throw e;}
   return j;
@@ -5632,7 +5679,7 @@ async function lojaCall(body){
    da FLOOW salva uma mudança nas tarefas, avisa a plataforma para copiar na hora (no máx. 1 vez a cada 40 s). */
 let agendaUltimaFoto='',agendaTimer=null;
 function agendaAvisarPlataforma(){
-  if(!rastSenha())return;
+  if(!rastSenha()||catDev())return;
   const foto=JSON.stringify(state.events||[]);if(foto===agendaUltimaFoto)return;
   clearTimeout(agendaTimer);agendaTimer=setTimeout(async()=>{agendaUltimaFoto=foto;try{await lojaCall({acao:'adm_agenda_sync'});}catch(e){agendaUltimaFoto='';}},40000);
 }
@@ -5662,8 +5709,29 @@ async function catSincronizarAtivos(){ // cliente arquivado no Gestão = loja de
   const codes=state.clients.filter(c=>c.status!=='arquivado').map(c=>rastCod(c.code)).filter(Boolean);if(!codes.length)return;
   catAtivosEm=Date.now();try{await lojaCall({acao:'adm_ativos',codes});}catch(e){catAtivosEm=0;}
 }
+/* 🛒 desenvolvedor de catálogo: senha PRÓPRIA (CATALOGO_SENHA), que no servidor só faz 4 coisas e não traz vendas.
+   Nunca usa a senha da FLOOW, mesmo que ela esteja salva neste navegador. */
+const catDev=()=>minhaFuncao()==='catalogo';
+function catSenha(){if(!catDev())return rastSenha();try{return localStorage.getItem('floow-catalogo-senha')||'';}catch(e){return '';}}
+function catDevSenha(v){try{v?localStorage.setItem('floow-catalogo-senha',v):localStorage.removeItem('floow-catalogo-senha');}catch(e){}catDados=null;catErro='';if(v)catCarregar();else renderCatalogosInner();}
+function renderCatDev(w){
+  if(!catSenha()){w.innerHTML=`<div class="panel"><b>🔑 Senha dos catálogos</b><div class="empty-hint">Peça a um administrador da FLOOW.</div>
+    <div style="display:flex;gap:8px;margin-top:8px"><input class="t" type="password" id="catSenhaDev" aria-label="Senha dos catálogos" style="max-width:240px"><button class="btn primary" onclick="const v=$('#catSenhaDev').value.trim();if(v)catDevSenha(v)">Entrar</button></div></div>`;return;}
+  if(!catDados){w.innerHTML=`<div class="panel"><div class="empty-hint">${catCarregando?'Carregando as lojas…':esc(catErro||'Sem dados')}</div>${catErro?'<button class="btn" onclick="catCarregar()">Tentar de novo</button> <button class="btn ghost" onclick="catDevSenha(\'\')">Trocar a senha</button>':''}</div>`;return;}
+  const ls=catDados.lojas||[],dt=x=>x?new Date(x).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
+  w.innerHTML=`<div class="panel"><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" onclick="catImportarForm()">📥 Importar um catálogo</button>
+      <button class="btn" id="catConfBtn" onclick="catConferir()">🔍 Conferir páginas</button><button class="btn ghost" onclick="catCarregar()">🔄 Atualizar</button></div>
+    <div id="catForm"></div>
+    <div style="overflow-x:auto;margin-top:12px"><table class="res-table"><thead><tr><th>Loja</th><th>Produtos</th><th>Última leitura da planilha</th><th>Situação</th><th></th></tr></thead><tbody>${ls.map(l=>`<tr${l.ativo?'':' style="opacity:.6"'}>
+      <td><b>#${esc(l.code)} ${esc(l.nome)}</b><div><a href="${esc((l.origem&&l.origem.url)||catLinkLoja(l))}" target="_blank" rel="noopener" style="font-size:12px;color:var(--brand)">${esc(l.slug)} ↗</a></div></td>
+      <td style="text-align:center">${l.produtos||0}</td><td>${dt(l.origem&&l.origem.lido_em)}${l.origem&&l.origem.erro?`<div style="color:#f2675c;font-size:12px">⚠️ ${esc(l.origem.erro)}</div>`:''}</td>
+      <td>${!l.ativo?'<span style="color:#f2675c;font-weight:700">● Desligado</span>':l.na_plataforma===true?'<span style="color:#36d399;font-weight:700">🟢 na plataforma</span>':l.na_plataforma===false?'<span style="color:#f5b83d;font-weight:700">🟡 ainda na planilha</span>':'<span class="empty-hint" style="margin:0">⚪ não conferido</span>'}</td>
+      <td style="white-space:nowrap">${l.origem&&l.origem.url?`<button class="btn ghost opt-link" onclick="catAtualizarProdutos(['${esc(l.code)}'])">🔄 Produtos</button>`:''}<button class="btn ghost opt-link" onclick="$('#catForm').innerHTML='<div class=&quot;rmap-sec&quot; style=&quot;margin-top:12px&quot;><h3>🔄 Atualização na hora</h3><div id=&quot;catSincBox&quot;></div></div>';catChaveSinc('${esc(l.code)}')">🔗 Endereço</button></td></tr>`).join('')}</tbody></table></div></div>`;
+}
 async function catCarregar(){
-  if(!rastSenha())return;catCarregando=true;catErro='';renderCatalogosInner();
+  if(!catSenha())return;
+  if(catDev()){catCarregando=true;catErro='';renderCatalogosInner();try{catDados=await lojaCall({acao:'adm_lojas'});}catch(e){catErro=e.message;}catCarregando=false;renderCatalogosInner();return;}
+  catCarregando=true;catErro='';renderCatalogosInner();
   try{await catSincronizarAtivos();const [l,v]=await Promise.all([lojaCall({acao:'adm_lojas'}),lojaCall({acao:'adm_versoes'}),catExcCarregar()]);catDados=l;catVersoes=v.versoes||[];}
   catch(e){catErro=e.message;}
   catCarregando=false;renderCatalogosInner();
@@ -5673,6 +5741,7 @@ const catCliente=code=>state.clients.find(c=>rastCod(c.code)===String(code));
 const catLinkLoja=l=>'https://floowdigital.shop/'+l.slug+'/';
 function renderCatalogosInner(){
   const w=$('#catWrap');if(!w)return;
+  if(catDev()){renderCatDev(w);return;}
   if(!rastSenha()){w.innerHTML=`<div class="panel"><b>🔑 Senha da FLOOW</b><div class="empty-hint">A mesma senha do 📲 Rastreio.</div>
     <div style="display:flex;gap:8px;margin-top:8px"><input class="t" type="password" id="catSenha" placeholder="senha da FLOOW" style="max-width:240px"><button class="btn primary" onclick="try{localStorage.setItem('floow-rastreio-senha',$('#catSenha').value.trim())}catch(e){};catCarregar()">Entrar</button></div></div>`;return;}
   if(!catDados){w.innerHTML=`<div class="panel"><div class="empty-hint">${catCarregando?'Carregando as lojas…':esc(catErro||'Sem dados')}</div>${catErro?'<button class="btn" onclick="catCarregar()">Tentar de novo</button>':''}</div>`;return;}
@@ -5783,8 +5852,8 @@ async function catImportar(){
   if(!code){toast('Escolha o cliente');return;}if(!/^https:\/\//.test(url)){toast('Cole o link completo do catálogo (começa com https://)');return;}
   const b=$('#catImpBtn');b.disabled=true;b.textContent='Importando… (até 1 min)';
   try{const j=await lojaCall({acao:'adm_importar',code,url});
-    let pbTxt='';try{const a=await catPbAuto(code);if(a.puxados)pbTxt=' · 📖 playbook preenchido pelo kick-off';}catch(e){}
-    toast(`✅ ${j.loja.nome}: ${j.produtos} produtos importados`+pbTxt+(j.avisos&&j.avisos.length?' · ⚠️ '+j.avisos.join(' '):''));
+    let pbTxt='';try{const a=catDev()?{}:await catPbAuto(code);if(a.puxados)pbTxt=' · 📖 playbook preenchido pelo kick-off';}catch(e){}
+    toast(`✅ ${j.loja?j.loja.nome:'Loja'}:${j.produtos} produtos importados`+pbTxt+(j.avisos&&j.avisos.length?' · ⚠️ '+j.avisos.join(' '):''));
     $('#catForm').innerHTML='';catCarregar();}
   catch(e){toast('⚠️ '+e.message);b.disabled=false;b.textContent='Importar';}
 }
@@ -5800,7 +5869,7 @@ async function catAtualizarProdutos(codes){
     if(b){b.disabled=true;b.textContent=`🔄 ${i+1}/${ls.length}…`;}else toast(`🔄 Atualizando ${l.nome}…`);
     try{const j=await lojaCall({acao:'adm_importar',code:l.code,url:l.origem.url,so_produtos:true});ok++;if(!todas)toast(j.igual?`✅ ${l.nome}: a planilha não mudou desde a última leitura`:`✅ ${l.nome}: ${j.produtos} na planilha`+(j.novas?` · ${j.novas} novas`:'')+(j.preservadas?` · ${j.preservadas} mexidas pela dona (mantidas)`:'')+(j.escondidos?` · ${j.escondidos} saíram da planilha`:''));}
     catch(e){
-      if(!todas&&/Por segurança/.test(e.message)&&confirm(e.message+'\n\nAtualizar mesmo assim? (as peças que sumiram da planilha ficam escondidas no catálogo)')){
+      if(!todas&&!catDev()&&/Por segurança/.test(e.message)&&confirm(e.message+'\n\nAtualizar mesmo assim? (as peças que sumiram da planilha ficam escondidas no catálogo)')){
         try{const j=await lojaCall({acao:'adm_importar',code:l.code,url:l.origem.url,so_produtos:true,forcar:true});ok++;toast(`✅ ${l.nome}: ${j.produtos} na planilha`);continue;}catch(x){e=x;}}
       if(/nada para atualizar/.test(e.message))pul++;else err.push(l.nome+': '+e.message);if(!todas)toast('⚠️ '+e.message);}}
   if(b){b.disabled=false;b.textContent='🔄 Atualizar produtos de todas';}
@@ -6561,7 +6630,7 @@ function sinalAnuncio(c,from,atual){
 /* 🛒 vendas registradas pelo lojista no app FLOOW (plataforma), por semana (domingo) e código do cliente */
 let platSem={},platEm=0,platCarregando=false;
 async function platCarregar(){
-  if(!rastSenha()||platCarregando||Date.now()-platEm<10*60e3)return;
+  if(!rastSenha()||catDev()||platCarregando||Date.now()-platEm<10*60e3)return;
   platCarregando=true;platEm=Date.now();
   try{const k=weekKeyNow(),ks=[k,addDiasISO(k,-7),addDiasISO(k,-14)];
     const rs=await Promise.all(ks.map(s=>lojaCall({acao:'adm_resumo',semana:s}).catch(()=>null)));

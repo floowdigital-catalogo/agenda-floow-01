@@ -5732,7 +5732,7 @@ function renderCatDev(w){
   if(!catDados){w.innerHTML=`<div class="panel"><div class="empty-hint">${catCarregando?'Carregando as lojas…':esc(catErro||'Sem dados')}</div>${catErro?'<button class="btn" onclick="catCarregar()">Tentar de novo</button> <button class="btn ghost" onclick="catDevSenha(\'\')">Trocar a senha</button>':''}</div>`;return;}
   const todas=catDados.lojas||[],off=todas.filter(l=>!l.ativo).length,ls=todas.filter(l=>l.ativo||catVerOff),dt=x=>x?new Date(x).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
   w.innerHTML=`<div class="panel"><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" onclick="catImportarForm()">📥 Importar um catálogo</button>
-      <button class="btn" id="catConfBtn" onclick="catConferir()">🔍 Conferir páginas</button><button class="btn ghost" onclick="catCarregar()">🔄 Atualizar</button></div>
+      <button class="btn" onclick="catNovaForm()">➕ Nova loja</button><button class="btn" id="catConfBtn" onclick="catConferir()">🔍 Conferir páginas</button><button class="btn ghost" onclick="catCarregar()">🔄 Atualizar</button></div>
     <div id="catForm"></div>${catBuscaHTML(off)}
     <div style="overflow-x:auto;margin-top:12px"><table class="res-table"><thead><tr><th>Loja</th><th>Produtos</th><th>Última leitura da planilha</th><th>Situação</th><th></th></tr></thead><tbody>${ls.map(l=>`<tr${catLinhaAttr(l)}${l.ativo?'':' style="opacity:.6"'}>
       <td><b>#${esc(l.code)} ${esc(l.nome)}</b><div><a href="${esc((l.origem&&l.origem.url)||catLinkLoja(l))}" target="_blank" rel="noopener" style="font-size:12px;color:var(--brand)">${esc(l.slug)} ↗</a></div></td>
@@ -5830,6 +5830,7 @@ async function catNovaSalvar(){
   const num=s=>Number(String(s||'').replace(/[^\d.,]/g,'').replace(',','.'))||0;
   const b=$('#cnBtn');b.disabled=true;b.textContent='Criando…';
   try{await lojaCall({acao:'adm_loja_salvar',loja:{code,slug,nome:nome||slug,config:{whatsapp:($('#cnZap').value||'').replace(/\D/g,''),min_pecas:Math.round(num($('#cnMin').value)),min_valor:num($('#cnMinV').value),vendedores:[]}}});
+    if(catDev()){toast('✅ Loja criada. Quando o catálogo estiver pronto, use 📥 Importar um catálogo.');$('#catForm').innerHTML='';catFiltro='';await catCarregar();return;}
     let pbTxt='';try{const a=await catPbAuto(code);if(a.puxados)pbTxt=' · 📖 playbook preenchido pelo kick-off';}catch(e){}
     toast('✅ Loja criada'+pbTxt+'. Agora cadastre o e-mail da dona e mande o 📋 Boas-vindas.');$('#catForm').innerHTML='';await catCarregar();catAbrir(code);}
   catch(e){toast('⚠️ '+e.message);b.disabled=false;b.textContent='Criar loja';}

@@ -217,6 +217,15 @@ body.bx{background:#fff}
 .bx-fim{display:flex;flex-direction:column;align-items:center;gap:4px;color:#3C414A}.bx-fim a,.bx-fim .link{color:#7A5800;font-weight:800;min-height:44px;display:inline-flex;align-items:center}
 .bx-agora{background:#16352B;border:1px solid #36D399;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px;text-align:center}
 .bx-passo{display:flex;gap:14px;align-items:center;background:#1B1E25;border-radius:16px;padding:16px}.bx-passo>b{width:34px;height:34px;border-radius:50%;background:var(--brand);color:var(--brand-ink);display:flex;align-items:center;justify-content:center;flex:none}.bx-passo div{display:flex;flex-direction:column}.bx-passo span,.bx-sheet .bx-mut{color:#B4BAC4;font-size:14px}
+/* 📱 nada passa da largura da tela (o campo de data do iPhone empurrava tudo para o lado) */
+html,body,.app{overflow-x:clip}main,main>*,label.f,.row>*{min-width:0}.in{min-width:0;max-width:100%}
+input[type=date].in{-webkit-appearance:none;appearance:none;display:block;text-align:left}input[type=date].in::-webkit-date-and-time-value{text-align:left}
+/* ➕ registrar venda */
+.cria{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.cria button{height:46px;border-radius:13px;border:1px solid var(--line);background:var(--card);font-weight:800;color:#C9CED6}.cria button.on{border:2px solid var(--brand);background:var(--warn-bg);color:var(--brand)}
+.ufc{display:grid;grid-template-columns:104px minmax(0,1fr);gap:8px}
+.vp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06)}.vp:last-child{border-bottom:0}.vp.f{grid-template-columns:52px minmax(0,1fr) auto}.vp img,.vp .ph{width:52px;height:64px;border-radius:12px;object-fit:cover;background:var(--card2)}.vp b{display:block;overflow-wrap:anywhere}
+.qt{display:flex;align-items:center;gap:4px}.qt button{width:44px;height:44px;border-radius:13px;border:1px solid var(--line);background:var(--card2);font-size:20px;font-weight:800}.qt span{min-width:26px;text-align:center;font-weight:800}
+.obr{color:var(--brand)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -257,7 +266,7 @@ const svg=(p,s=22)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="n
 let S=null;
 try{S=JSON.parse(localStorage.getItem('floow-loja')||'null');}catch(e){S=null;}
 const salvarS=()=>{try{localStorage.setItem('floow-loja',JSON.stringify(S));}catch(e){}};
-const st={aba:'inicio',dados:{},filtro:'novo',origem:'anuncio',pecas:'',login:{passo:'email',email:''},busca:'',uf:'',periodo:30,grafico:'valor',diaSel:null};
+const st={aba:'inicio',dados:{},filtro:'novo',login:{passo:'email',email:''},busca:'',uf:'',periodo:30,grafico:'valor',diaSel:null};
 
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2800);}
 
@@ -645,29 +654,81 @@ function telaMais(){
     ${sec('Configurações')}<div class="lista">${it('compartilhar','🔗','Compartilhar catálogo','Link e mensagens prontas')}${it('dados','🏬','Dados da loja','WhatsApp, pedido mínimo, endereço')}${it('info','🔔','Aviso e ajuda',av)}${S.lojas&&S.lojas.length>1?`<button class="mi" onclick="trocarLoja()"><span class="ic">🔁</span><span class="tx">Trocar de loja<small>Você tem acesso a ${S.lojas.length} lojas</small></span><span class="seta">›</span></button>`:''}</div>
     <div class="lista" style="margin-top:6px"><button class="mi" style="color:var(--bad)" onclick="if(confirm('Sair do app neste aparelho?'))sair()"><span class="ic">↩</span><span class="tx">Sair<small>${esc(S.email||'')}</small></span></button></div>`;
 }
+// rascunho da venda: fica guardado enquanto a tela recarrega (e zera ao trocar de loja)
+const CRIATIVOS=['T1','T2','T3','T4','M1','M2','M3','M4','B1','B2','B3','B4'];
+function vd(){if(!st.v||st.v.code!==S.code)st.v={code:S.code,valor:'',origem:'anuncio',criativo:'',cliente:'',uf:'',cidade:'',data:hoje(),itens:[]};return st.v;}
+function vendaLinha(v){return [origNome(v.origem)+(v.criativo?' '+v.criativo:''),v.cliente,[v.cidade,v.uf].filter(Boolean).join('/')].filter(Boolean).map(esc).join(' · ');}
 function telaVender(){
-  const vs=st.dados.vendas;
+  const vs=st.dados.vendas,v=vd();
   return `<div class="h2">Registrar venda</div>
-    <label class="f"><span>Valor da venda</span><input class="in valor" id="vValor" inputmode="decimal" placeholder="R$ 0,00" oninput="fmtValor(this)"></label>
-    <label class="f"><span>Quantas peças</span><div class="step"><button class="btn" aria-label="Menos uma peça" onclick="pec(-1)">−</button><input class="in" id="vPecas" inputmode="numeric" value="${esc(st.pecas)}" placeholder="0" aria-label="Peças"><button class="btn" aria-label="Mais uma peça" onclick="pec(1)">+</button></div></label>
+    <label class="f"><span>Valor da venda <b class="obr">*</b></span><input class="in valor" id="vValor" inputmode="decimal" placeholder="R$ 0,00" value="${esc(v.valor)}" oninput="fmtValor(this);vd().valor=this.value;vSoma()"></label>
+    <label class="f"><span>Nome da cliente <b class="obr">*</b></span><input class="in" id="vCli" maxlength="120" autocomplete="off" placeholder="Nome da cliente" value="${esc(v.cliente)}" oninput="vd().cliente=this.value"></label>
+    <div class="ufc"><label class="f"><span>Estado</span><select class="in" id="vUf" onchange="vd().uf=this.value">${UFS.map(u=>`<option value="${u}" ${u===v.uf?'selected':''}>${u||'UF'}</option>`).join('')}</select></label>
+      <label class="f"><span>Cidade</span><input class="in" id="vCid" maxlength="80" autocomplete="off" placeholder="Cidade da cliente" value="${esc(v.cidade)}" oninput="vd().cidade=this.value"></label></div>
     <div style="display:flex;flex-direction:column;gap:7px"><span class="flbl">De onde veio essa cliente?</span>
-      <div class="orig">${ORIG.map(([k,t])=>`<button class="${st.origem===k?'on':''}" data-k="${k}" onclick="st.origem='${k}';document.querySelectorAll('.orig button').forEach(b=>b.classList.toggle('on',b.dataset.k==='${k}'))">${t}</button>`).join('')}</div></div>
-    <label class="f"><span>Cliente (opcional)</span><input class="in" id="vCli" placeholder="Nome ou cidade"></label>
-    <label class="f"><span>Data</span><input class="in" id="vData" type="date" value="${hoje()}" max="${hoje()}"></label>
+      <div class="orig" id="vOrig">${ORIG.map(([k,t])=>`<button class="${v.origem===k?'on':''}" data-k="${k}" onclick="vOrigem('${k}')">${t}</button>`).join('')}</div></div>
+    <div id="vCriaBox" style="display:${v.origem==='anuncio'?'flex':'none'};flex-direction:column;gap:7px"><span class="flbl">Qual criativo trouxe a cliente?</span>
+      <div class="cria" id="vCria">${CRIATIVOS.map(c=>`<button class="${v.criativo===c?'on':''}" aria-pressed="${v.criativo===c}" data-c="${c}" onclick="vCriativo('${c}')">${c}</button>`).join('')}</div>
+      <span class="dica">Não sabe qual foi? Pode deixar sem marcar.</span></div>
+    <div style="display:flex;flex-direction:column;gap:7px"><span class="flbl">Produtos</span><div id="vItens">${vItensHTML()}</div></div>
+    <label class="f"><span>Data</span><input class="in" id="vData" type="date" value="${esc(v.data)}" max="${hoje()}" onchange="vd().data=this.value"></label>
     <button class="btn pri big" id="bVen" onclick="salvarVenda()">Salvar venda</button>
     <div class="card"><span class="lbl">Últimos 7 dias</span>
-      ${!vs?'<div class="mut">Carregando…</div>':vs.length?vs.map(v=>`<div class="venda"><div><b>${brl(v.valor)}</b>${v.pecas?` · ${v.pecas} pç`:''}<div class="mut">${ddmm(v.data)} · ${esc(origNome(v.origem))}${v.cliente?' · '+esc(v.cliente):''}</div></div>
-        ${v.data===hoje()?`<button class="link" style="color:var(--bad)" onclick="apagarVenda(${v.id})">Apagar</button>`:''}</div>`).join(''):'<div class="mut">Nenhuma venda registrada ainda.</div>'}
+      ${!vs?'<div class="mut">Carregando…</div>':vs.length?vs.map(x=>`<div class="venda"><div style="min-width:0"><b>${brl(x.valor)}</b>${x.pecas?` · ${x.pecas} pç`:''}<div class="mut">${ddmm(x.data)} · ${vendaLinha(x)}</div></div>
+        ${x.data===hoje()?`<button class="link" style="color:var(--bad)" onclick="apagarVenda(${x.id})">Apagar</button>`:''}</div>`).join(''):'<div class="mut">Nenhuma venda registrada ainda.</div>'}
     </div>`;
 }
+function vOrigem(k){const v=vd();v.origem=k;if(k!=='anuncio')v.criativo='';document.querySelectorAll('#vOrig button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));$('#vCriaBox').style.display=k==='anuncio'?'flex':'none';vCriaPintar();}
+function vCriativo(c){const v=vd();v.criativo=v.criativo===c?'':c;vCriaPintar();}
+function vCriaPintar(){const c=vd().criativo;document.querySelectorAll('#vCria button').forEach(b=>{const on=b.dataset.c===c;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});}
+// 👗 produtos da venda
+const vTotal=()=>Math.round(vd().itens.reduce((a,i)=>a+i.qtd*(Number(i.preco)||0),0)*100)/100;
+const vValorNum=()=>Number((vd().valor||'').replace(/\D/g,''))/100;
+const qtHTML=(q,menos,mais,nome)=>`<div class="qt"><button aria-label="Menos: ${esc(nome)}" onclick="${menos}">−</button><span>${q}</span><button aria-label="Mais: ${esc(nome)}" onclick="${mais}">+</button></div>`;
+function vSomaHTML(){const t=vTotal(),n=vd().itens.reduce((a,i)=>a+i.qtd,0);if(!n)return '';
+  return `<span class="mut">${n} peça${n===1?'':'s'}${t?' · soma '+brl(t):''}</span>${t&&Math.abs(t-vValorNum())>=.01?'<button class="link" style="padding:8px 0" onclick="vUsarSoma()">Usar este valor</button>':''}`;}
+function vItensHTML(){
+  const its=vd().itens;
+  return `${its.length?`<div class="card" style="gap:0;padding:8px 16px;margin-bottom:8px">${its.map((i,k)=>`<div class="vp"><div style="min-width:0"><b>${esc(i.nome)}</b>${i.preco?`<span class="mut">${brl(i.preco)}</span>`:''}</div>${qtHTML(i.qtd,`vQtd(${k},-1)`,`vQtd(${k},1)`,i.nome)}</div>`).join('')}<div class="row" id="vSoma" style="align-items:center;padding:8px 0">${vSomaHTML()}</div></div>`:''}
+    <button class="btn" style="width:100%" onclick="vEscolher()">+ ${its.length?'Adicionar mais':'Adicionar'} produtos</button>`;
+}
+function vPintar(){const el=$('#vItens');if(el)el.innerHTML=vItensHTML();}
+function vSoma(){const el=$('#vSoma');if(el)el.innerHTML=vSomaHTML();}
+function vUsarSoma(){const v=vd();v.valor=brl(vTotal());const el=$('#vValor');if(el)el.value=v.valor;vSoma();}
+function vQtd(k,n){const its=vd().itens,i=its[k];if(!i)return;i.qtd=Math.min(9999,i.qtd+n);if(i.qtd<1)its.splice(k,1);vPintar();}
+function vMudar(p,n){ // p = {nome, sku, preco}
+  const its=vd().itens,a=its.find(i=>i.nome===p.nome&&(i.sku||'')===(p.sku||''));
+  if(a){a.qtd=Math.min(9999,a.qtd+n);if(a.qtd<1)its.splice(its.indexOf(a),1);}
+  else if(n>0){if(its.length>=80){toast('No máximo 80 produtos por venda');return;}its.push({nome:p.nome,sku:p.sku||'',preco:Number(p.preco)||0,qtd:n});}
+  vPintar();
+}
+async function vEscolher(){
+  const el=document.createElement('div');el.className='sheet';el.onclick=e=>{if(e.target===el)el.remove();};
+  el.innerHTML=`<div class="box"><div class="barra"><div class="h2">Produtos da venda</div><button class="btn sm pri" onclick="this.closest('.sheet').remove()">Pronto</button></div>
+    <input class="in" id="pkBusca" style="flex:none" placeholder="🔍 Buscar produto" aria-label="Buscar produto" autocomplete="off"><div id="pkLista"><div class="sk" style="height:84px"></div></div>
+    <div style="display:flex;flex-direction:column;gap:7px"><label class="flbl" for="pkOutro">Não está na lista? Digite o nome</label><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px"><input class="in" id="pkOutro" maxlength="120" autocomplete="off" placeholder="Nome do produto"><button class="btn" style="height:52px" id="pkAdd">Adicionar</button></div></div></div>`;
+  document.body.appendChild(el);
+  let ps=[];
+  const pintar=()=>{const l=el.querySelector('#pkLista'),b=semAcento(el.querySelector('#pkBusca').value||''),its=vd().itens;
+    const m=ps.map((p,i)=>({p,i})).filter(x=>!b||semAcento([x.p.nome,x.p.categoria,x.p.sku].join(' ')).includes(b));
+    l.innerHTML=m.length?m.map(({p,i})=>{const a=its.find(y=>y.nome===p.nome&&(y.sku||'')===(p.sku||''));
+      return `<div class="vp f">${p.fotos&&p.fotos[0]?`<img src="${esc(p.fotos[0])}" alt="" loading="lazy">`:'<div class="ph"></div>'}<div style="min-width:0"><b>${esc(p.nome)}</b><span class="mut">${p.preco!=null?brl(p.preco):'sem preço'}</span></div>${a?`<div class="qt"><button aria-label="Menos: ${esc(p.nome)}" data-i="${i}" data-n="-1">−</button><span>${a.qtd}</span><button aria-label="Mais: ${esc(p.nome)}" data-i="${i}" data-n="1">+</button></div>`:`<div class="qt"><button aria-label="Adicionar: ${esc(p.nome)}" data-i="${i}" data-n="1">+</button></div>`}</div>`;}).join(''):`<div class="vazio" style="padding:16px 0">${ps.length?'Nenhum produto com esse nome.':'Sua loja ainda não tem produtos cadastrados. Digite o nome abaixo.'}</div>`;};
+  el.querySelector('#pkLista').onclick=e=>{const b=e.target.closest('button[data-i]');if(!b)return;vMudar(ps[Number(b.dataset.i)],Number(b.dataset.n));pintar();};
+  el.querySelector('#pkBusca').oninput=pintar;
+  el.querySelector('#pkAdd').onclick=()=>{const o=el.querySelector('#pkOutro'),n=o.value.trim();if(!n){toast('Digite o nome do produto');return;}const p=ps.find(x=>semAcento(x.nome)===semAcento(n));vMudar(p||{nome:n},1);o.value='';toast('✓ '+(p?p.nome:n));pintar();};
+  try{if(!st.dados.produtos){const r=await chamar('app_produtos');st.dados.produtos=r.produtos;st.coresPlanilha=!!r.cores_planilha;}ps=st.dados.produtos.filter(p=>p.ativo);}
+  catch(e){toast(e.message);}
+  if(el.isConnected)pintar();
+}
 function fmtValor(el){const d=el.value.replace(/\D/g,'');if(!d){el.value='';return;}el.value=brl(Number(d)/100);}
-function pec(n){const el=$('#vPecas');el.value=Math.max(0,(parseInt(el.value,10)||0)+n);st.pecas=el.value;}
 async function salvarVenda(){
-  const d=($('#vValor').value||'').replace(/\D/g,'');if(!d){toast('Digite o valor da venda');return;}
+  const v=vd(),valor=vValorNum(),cli=v.cliente.trim();
+  if(!(valor>0)){toast('Digite o valor da venda');$('#vValor').focus();return;}
+  if(cli.length<2){toast('Digite o nome da cliente');$('#vCli').focus();return;}
   $('#bVen').disabled=true;
-  try{await chamar('app_venda_salvar',{valor:Number(d)/100,pecas:$('#vPecas').value,origem:st.origem,cliente:$('#vCli').value,data:$('#vData').value});
-    toast('✓ Venda salva');st.pecas='';st.dados.inicio=null;render();carregar();}
-  catch(e){toast(e.message);$('#bVen').disabled=false;}
+  try{await chamar('app_venda_salvar',{valor,cliente:cli,uf:v.uf,cidade:v.cidade.trim(),origem:v.origem,criativo:v.criativo,itens:v.itens,data:v.data});
+    toast('✓ Venda salva');st.v=null;st.dados.inicio=null;render();carregar();window.scrollTo(0,0);}
+  catch(e){toast(e.message);if($('#bVen'))$('#bVen').disabled=false;}
 }
 async function apagarVenda(id){
   if(!confirm('Apagar esta venda?'))return;
@@ -939,7 +1000,7 @@ function telaHistorico(){
   const porDia={};vs.forEach(v=>{(porDia[v.data]=porDia[v.data]||[]).push(v);});
   return `<div class="card"><span class="lbl">Últimos 90 dias</span><div class="big" style="font-size:30px">${brl0(tot)}</div><div class="mut">${vs.length} venda${vs.length===1?'':'s'} registradas</div></div>
     ${Object.keys(porDia).sort().reverse().map(d=>`<div class="card"><div class="row"><b>${ddmm(d)}</b><span class="mut">${brl(porDia[d].reduce((a,v)=>a+(Number(v.valor)||0),0))}</span></div>
-      ${porDia[d].map(v=>`<div class="venda"><div><b>${brl(v.valor)}</b>${v.pecas?` · ${v.pecas} pç`:''}<div class="mut">${esc(origNome(v.origem))}${v.cliente?' · '+esc(v.cliente):''}</div></div></div>`).join('')}</div>`).join('')||'<div class="vazio">Nenhuma venda registrada nos últimos 90 dias.</div>'}`;
+      ${porDia[d].map(v=>`<div class="venda"><div><b>${brl(v.valor)}</b>${v.pecas?` · ${v.pecas} pç`:''}<div class="mut">${vendaLinha(v)}</div></div></div>`).join('')}</div>`).join('')||'<div class="vazio">Nenhuma venda registrada nos últimos 90 dias.</div>'}`;
 }
 function telaClientes(){
   const ls=st.dados.clientes;if(!ls)return '<div class="sk" style="height:110px"></div><div class="sk" style="height:110px"></div>';

@@ -827,6 +827,33 @@
   :root[data-theme="light"] .prj-wa{background:#efeae2}
   .prj-bubble{background:#005c4b;color:#e9edef;border-radius:10px 2px 10px 10px;padding:10px 12px;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
   :root[data-theme="light"] .prj-bubble{background:#d9fdd3;color:#111b21}
+  /* 📊 Painel enxuto */
+  .pd-sec{font-size:12.5px;letter-spacing:.12em;color:var(--txt-faint);font-weight:800;margin:22px 0 10px;text-transform:uppercase}
+  .dash>.pd-sec:first-child{margin-top:4px}
+  .pd-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+  .pd-k{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+  .pd-k .n{font-size:34px;font-weight:800;line-height:1}.pd-k .n small{font-size:18px;color:var(--txt-faint)}
+  .pd-k .l{font-size:13.5px;color:var(--txt-dim);margin-top:6px}.pd-k .m{font-size:12px;margin-top:10px;color:var(--txt-faint);line-height:1.5}.pd-k .m b{color:var(--txt)}
+  .pd-k.hero{border-color:var(--brand);background:linear-gradient(135deg,var(--brand-deep),var(--surface) 65%)}
+  .pd-bars{display:flex;align-items:flex-end;gap:6px;height:44px;margin-top:10px}
+  .pd-bars div{flex:1;background:var(--line);border-radius:4px 4px 0 0;position:relative}.pd-bars div.on{background:var(--brand)}
+  .pd-bars span{position:absolute;bottom:-17px;left:0;right:0;text-align:center;font-size:10px;color:var(--txt-faint)}
+  .pd-k .m b.up,.pd-k .m .up{color:#f2675c}.pd-k .m b.ok{color:#36d399}
+  .pd-acoes{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+  .pd-a{display:flex;align-items:center;gap:14px;padding:12px 18px;border-top:1px solid var(--line)}.pd-a:first-child{border-top:0}
+  .pd-a .t{flex:1;min-width:0}.pd-a .t b{display:block;font-size:15px}.pd-a .t small{display:block;color:var(--txt-dim);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pd-pill{font-size:11.5px;font-weight:800;padding:5px 10px;border-radius:999px;white-space:nowrap;min-width:86px;text-align:center}
+  .pd-pill.p1{background:rgba(242,103,92,.15);color:#f2675c}.pd-pill.p2{background:var(--brand-deep);color:var(--brand)}.pd-pill.p3{background:var(--surface-2);color:var(--txt-dim)}
+  :root[data-theme="light"] .pd-pill.p2{color:#8a6500}
+  .pd-btn{background:transparent;border:1px solid var(--line);color:var(--txt-dim);border-radius:999px;padding:7px 13px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+  .pd-btn:hover{border-color:var(--brand);color:var(--txt)}.pd-btn.pri{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+  .pd-foot{color:var(--txt-faint);font-size:12.5px;margin-top:8px}
+  .pd-jor{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+  .pd-f{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+  .pd-f .n{font-size:24px;font-weight:800}.pd-f .n small{font-size:13px;color:var(--txt-faint);font-weight:700}.pd-f .l{font-size:12.5px;color:var(--txt-dim);margin-top:3px}
+  .pd-bar{height:7px;background:var(--surface-2);border-radius:9px;margin-top:10px;overflow:hidden}.pd-bar i{display:block;height:100%;background:var(--brand)}.pd-bar i.r{background:#f2675c}
+  .pd-det{margin-top:22px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 18px}.pd-det summary{cursor:pointer;font-weight:700;color:var(--txt-dim)}
+  @media(max-width:800px){.pd-kpis,.pd-jor{grid-template-columns:repeat(2,1fr)}.pd-a{flex-wrap:wrap}}
   /* 🏆 Vitórias do dia */
   .vit-top{display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:linear-gradient(135deg,var(--brand-deep),var(--surface) 60%);border:1px solid var(--line);border-radius:18px;padding:18px 20px;margin-bottom:14px}
   .vit-auto{display:flex;align-items:center;gap:12px;min-width:240px;flex:1}
@@ -1849,7 +1876,7 @@ function renderKickoffsInner(){
     <tbody>${ls.map(c=>`<tr><td class="res-cli">${c.code?`<span class="ccode">#${esc(c.code)}</span> `:''}${esc(c.name)}</td><td>${esc(c.segment||'—')}</td><td>${dt(c)}</td><td>${c.kickoff&&c.kickoff.salvo?'<span style="color:#36d399;font-weight:600">✓ Preenchido</span>':'<span class="empty-hint" style="margin:0">Ainda vazio</span>'}</td><td><button class="btn ghost opt-link" onclick="koAbrir('${esc(c.id)}')">👁️ Ver</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty-hint">Nenhum cliente encontrado.</td></tr>'}</tbody></table></div></div>`;
 }
 /* cabeçalho grande de cada página (design v2) */
-const PAGINAS={dash:['Painel','Visão geral da equipe e dos clientes'],cal:['Calendário','Entregas e compromissos da equipe'],tasks:['Tarefas','Demandas de cada pessoa'],
+const PAGINAS={dash:['Painel','O que importa no mês e o que fazer hoje'],cal:['Calendário','Entregas e compromissos da equipe'],tasks:['Tarefas','Demandas de cada pessoa'],
   deliver:['Entregas','Checklist de onboarding de cada cliente'],otim:['Otimizações','Situação das campanhas semana a semana'],relacao:['Relacionamento','Semáforo de retenção: quem está saindo e o que fazer'],
   resultados:['Resultados','Investimento, conversas e vendas de todos os clientes'],rastreio:['Rastreio','De qual anúncio veio cada conversa e venda'],robo:['Robô','Rode as tarefas do robô sem abrir o Apps Script'],
   clients:['Clientes','Cadastro e ficha de cada cliente'],novocli:['Novo cliente','Cadastre o cliente que fechou com a FLOOW'],catalogos:['APP FLOOW','Lojas, catálogos e o app de cada cliente'],vitorias:['Vitórias do dia','O que fizemos hoje por cada cliente, direto no grupo do WhatsApp'],kickoffs:['Kick-off','O que foi combinado com cada cliente — só para consulta'],pastas:['Pastas dos clientes','Atalhos do Drive de cada cliente: abrir ou copiar o link'],melhorias:['Melhorias','O que dá para melhorar no processo e no app'],horas:['Horas','Horas trabalhadas por colaborador'],config:['Configurações','Equipe, demandas, checklist e integrações']};
@@ -1943,64 +1970,112 @@ function renderUserChip(){
 function setTab(t){if(t==='cal'&&tab!=='cal')view='day';tab=t;render();toggleSide(false);}
 
 /* ---------- dashboard (admin) ---------- */
-function renderDash(app){
-  const today=iso(new Date());
-  const cs=state.clients.filter(c=>c.status!=='arquivado'&&!clientInterno(c)), evs=state.events.filter(e=>!clientArchived(e.clientId));
-  const total=cs.length, ativos=cs.filter(c=>c.status==='ativo').length;
-  const pend=evs.filter(e=>!e.done).length;
-  const atras=evs.filter(e=>!e.done&&e.date<today).length;
-  const optVenc=cs.filter(c=>c.status!=='arquivado'&&optAlertLevel(c)==='red').length;
-  // saúde e "Precisam de atenção": só quem tem CONTA DE ANÚNCIO vinculada (cliente que acabou de entrar ainda não tem → não aparece)
-  const temListaContas=!!((saldosCache&&Array.isArray(saldosCache.contas)&&saldosCache.contas.length)||(liveCache&&Array.isArray(liveCache.contas)&&liveCache.contas.length));
-  const csAds=temListaContas?cs.filter(c=>c.code&&(contaDoCliente(c.code)||liveDoCliente(c.code))):cs;
-  const situ={};csAds.forEach(c=>{const s=clientSituacao(c);situ[s]=(situ[s]||0)+1;});
-  const segs=RESULT_STATUS.map(h=>situ[h.id]?`<span style="width:${(situ[h.id]/Math.max(csAds.length,1)*100)}%;background:${h.color}" title="${h.label}: ${situ[h.id]}"></span>`:'').join('');
-  const leg=RESULT_STATUS.map(h=>situ[h.id]?`<span class="it"><span class="dot" style="background:${h.color}"></span>${h.label} <b>${situ[h.id]}</b></span>`:'').join('');
-  const funcs=state.users;
-  const maxLoad=Math.max(1,...funcs.map(m=>evs.filter(e=>evTemResp(e,m.id)&&!e.done).length));
-  const loadRows=funcs.map(m=>{const n=evs.filter(e=>evTemResp(e,m.id)&&!e.done).length;const ov=evs.filter(e=>evTemResp(e,m.id)&&!e.done&&e.date<today).length;
-    return `<div class="loadrow"><span class="ln">${esc(respName(m.id))}</span><div class="lbar"><span style="width:${n/maxLoad*100}%;background:${m.color}"></span></div><span class="ln-n">${n}${ov?` <b class="bad">(${ov}!)</b>`:''}</span></div>`;}).join('');
-  const attn=csAds.map(c=>({c,s:clientSituacao(c)})).filter(x=>['ruim','observacao'].includes(x.s)).sort((a,b)=>(a.s==='ruim'?0:1)-(b.s==='ruim'?0:1));
-  // modelo novo: o porquê vem dos 3 sinais (📣 anúncio · 💰 venda · 🤝 relação); ✏️ = situação marcada à mão
-  attn.sort((a,b)=>(a.s==='ruim'?0:1)-(b.s==='ruim'?0:1)||((a.c.status==='pausado')-(b.c.status==='pausado'))||byCode(a.c,b.c));
-  const attnHtml=attn.length?attn.map(x=>{const c=x.c;const h=resultMeta(x.s);
-    let por='';try{const org=situacaoOrigem(c);if(org==='propria'||org==='herdada')por='✏️ marcado à mão na aba Resultados';else{const s=saude3(c,weekKeyNow(),true);por=s.motivos.join(' · ');}}catch(e){}
-    return `<div class="attn-item" style="--h:${h.color}" onclick="setTab('resultados')"><span class="hbadge" style="--h:${h.color}">${h.em} ${h.label}</span><b>${c.code?'#'+esc(c.code)+' ':''}${esc(c.name)}</b>${c.status==='pausado'?'<span class="rel-tag" title="Status do cliente: pausado">⏸ pausado</span>':''}<span class="empty-hint" style="margin:0;font-size:11.5px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(por)}">${esc(por)}</span><span class="attn-pend">${clientPending(c.id)} pend.</span></div>`;}).join(''):'<div class="tp-empty">Nenhum cliente em alerta 🎉</div>';
-  // entregas / onboarding
-  cs.forEach(ensureChecklist);
-  const completos=cs.filter(deliverComplete).length;
-  const itensFeitos=cs.reduce((s,c)=>s+deliverDone(c),0), itensTotal=cs.length*CHECK_().length;
-  const ovPct=itensTotal?Math.round(itensFeitos/itensTotal*100):0;
-  const itemRows=CHECK_().map(i=>{const n=cs.filter(c=>c.checklist&&c.checklist[i.id]===true).length;const p=total?Math.round(n/total*100):0;
-    return `<div class="loadrow"><span class="ln">${esc(i.label)}</span><div class="lbar"><span style="width:${p}%;background:var(--ok)"></span></div><span class="ln-n">${n}/${total}</span></div>`;}).join('');
-  const sBaixos=saldosBaixos();
-  const saldoBanner=sBaixos.length?`
-    <div class="saldo-alert">
-      <div class="sa-top">🚨 <b>Saldo baixo em ${sBaixos.length} conta${sBaixos.length>1?'s':''}</b> <span class="empty-hint" style="margin:0">(abaixo de ${fmtBRL(saldoMin())})</span></div>
-      <div class="saldo-list">${sBaixos.map(c=>`<span class="saldo-chip">${esc(c.nome)} <b>${fmtBRL(c.saldo)}</b></span>`).join('')}</div>
-      <div class="empty-hint" style="margin:8px 0 0">💡 Adicione saldo pra não parar as campanhas.</div>
-    </div>`:'';
-  app.insertAdjacentHTML('beforeend',`
-    <div class="dash">
-      <div class="metrics">
-        <div class="metric"><div class="mv">${total}</div><div class="ml">Clientes</div></div>
-        <div class="metric"><div class="mv">${ativos}</div><div class="ml">Ativos</div></div>
-        <div class="metric"><div class="mv">${pend}</div><div class="ml">Demandas pendentes</div></div>
-        <div class="metric ${atras?'alert':''}"><div class="mv">${atras}</div><div class="ml">Demandas atrasadas</div></div>
-        <div class="metric ${optVenc?'alert':''}" style="cursor:pointer" onclick="setTab('otim')"><div class="mv">${optVenc}</div><div class="ml">Otimizações vencidas</div></div>
-      </div>
-      <div class="panel"><h3>Saúde dos projetos <span class="h3-side">${csAds.length} com conta de anúncio · pelos 3 sinais: 📣 anúncio · 💰 venda · 🤝 relação</span></h3>
-        <div class="health-bar">${segs||'<span style="width:100%;background:var(--surface-2)"></span>'}</div>
-        <div class="hleg">${leg}</div></div>
-      <div class="panel">
-        <h3>Entregas (onboarding) <span class="h3-side">${completos}/${total} com onboarding completo · ${ovPct}% no total</span></h3>
-        ${itemRows}
-      </div>
-      <div class="panel"><h3>Precisam de atenção <span class="h3-side">o motivo aparece ao lado · clique para abrir os Resultados</span></h3><div class="attn">${attnHtml}</div></div>
-      <div class="panel"><h3>Carga por responsável (demandas pendentes)</h3>${loadRows}</div>
-    </div>`);
+/* 📊 PAINEL ENXUTO (nov/2026, pedido do Eduardo: menos informação, mais decisão).
+   Responde 3 perguntas: 1) como estamos no mês (4 números) · 2) o que fazer HOJE (no máx. 10 ações)
+   · 3) onde o cliente novo trava (jornada dos primeiros 60 dias). O resto fica nas abas de cada assunto.
+   Saída de clientes = arquivados no mês ÷ clientes no início do mês. Entrada = 1ª tarefa do cliente. */
+function dashEntradas(){const m={};state.events.forEach(e=>{if(e.date&&(!m[e.clientId]||e.date<m[e.clientId]))m[e.clientId]=e.date;});return m;}
+function dashArq(c){
+  if(c.status!=='arquivado'||!c.archivedAt)return null;const a=c.archivedAt;
+  const d=typeof a==='number'?iso(new Date(a)):String(a).slice(0,10);
+  return d>='2026-06-25'&&d<='2026-06-30'?'2026-07-01':d; // saídas do fim de junho contam em julho (tinham anúncio em julho)
 }
-
+const dashContaCli=c=>!clientInterno(c)&&!!rastCod(c.code);
+function dashSaida(ini,fim,ent){
+  const cs=state.clients.filter(dashContaCli);
+  const base=cs.filter(c=>{const e=ent[c.id],a=dashArq(c);return e&&e<ini&&(!a||a>=ini);}).length;
+  const sai=cs.filter(c=>{const a=dashArq(c);return a&&a>=ini&&a<fim;}).length;
+  const entrou=cs.filter(c=>{const e=ent[c.id];return e&&e>=ini&&e<fim&&e<=iso(new Date());}).length;
+  return {base,sai,entrou,pct:base?Math.round(sai/base*1000)/10:0};
+}
+const DASH_MESES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+function dashUltimaEnquete(){const k=Object.keys((enqRobo&&enqRobo.enviados)||{}).filter(x=>x<=weekKeyNow()).sort();return k[k.length-1]||null;}
+function dashLigar(cid){setTab('relacao');setTimeout(()=>{abrirLigar(cid);const r=document.querySelector('.lig-form');if(r)r.scrollIntoView({block:'center'});},250);}
+function dashRel(filtro){setTab('relacao');setTimeout(()=>setRelFiltro(filtro),50);}
+function dashKickoffs(){
+  const hoje=iso(new Date()),ent=dashEntradas();
+  const ls=state.clients.filter(c=>c.status!=='arquivado'&&dashContaCli(c)&&ent[c.id]&&ent[c.id]>=addDiasISO(hoje,-60)&&!(c.kickoff&&c.kickoff.salvo)).sort(byCode);
+  let s=$('#dashKoScrim');if(!s){document.body.insertAdjacentHTML('beforeend','<div class="scrim" id="dashKoScrim" onclick="if(event.target===this)this.remove()"><div class="modal" style="max-width:560px"></div></div>');s=$('#dashKoScrim');}
+  s.querySelector('.modal').innerHTML=`<h3 style="margin:0 0 4px">📝 Clientes novos sem kick-off salvo (${ls.length})</h3>
+    <div class="empty-hint" style="margin:0 0 12px">Salvar o kick-off liga a meta da 1ª venda e o alerta automático de "a venda não veio".</div>
+    <div style="max-height:60vh;overflow:auto">${ls.map(c=>`<div style="display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)">
+      <span class="ccode">#${esc(c.code)}</span><b style="flex:1">${esc(c.name)}</b><span class="empty-hint" style="margin:0">${Math.round((new Date()-parseISO(ent[c.id]))/864e5)} dias</span>
+      <button class="btn primary opt-link" onclick="document.getElementById('dashKoScrim').remove();koAbrir('${c.id}')">Preencher</button></div>`).join('')||'<div class="empty-hint">Todos preenchidos 🎉</div>'}</div>
+    <div style="text-align:right;margin-top:12px"><button class="btn ghost" onclick="document.getElementById('dashKoScrim').remove()">Fechar</button></div>`;
+  s.classList.add('on');
+}
+function renderDash(app){
+  if(!painelLoaded&&!painelLoading)loadPainel();
+  if(!saldosLoaded&&!saldosLoading)loadSaldos();
+  loadEnqRobo();
+  const hoje=iso(new Date()),d0=new Date(),ent=dashEntradas();
+  const cs=state.clients.filter(c=>c.status!=='arquivado'&&dashContaCli(c));
+  // 1) números do mês
+  const meses=[];for(let i=4;i>=0;i--){const a=new Date(d0.getFullYear(),d0.getMonth()-i,1),b=new Date(d0.getFullYear(),d0.getMonth()-i+1,1);
+    meses.push(Object.assign({nome:DASH_MESES[a.getMonth()]},dashSaida(iso(a),iso(b),ent)));}
+  const mes=meses[4],maxP=Math.max(1,...meses.map(m=>m.pct));
+  const rodando=cs.filter(c=>c.status==='ativo').length,pausados=cs.length-rodando;
+  const novos=cs.filter(c=>ent[c.id]&&ent[c.id]>=addDiasISO(hoje,-60));
+  const comKo=novos.filter(c=>c.kickoff&&c.kickoff.salvo);
+  const kEnq=dashUltimaEnquete(),enviadas=kEnq?((enqRobo.enviados[kEnq]||[]).length):0;
+  const resp=kEnq?cs.map(c=>enqueteSemana(c,kEnq)).filter(Boolean):[];
+  const bem=resp.filter(r=>r==='muitas'||r==='normal').length,nada=resp.filter(r=>r==='nenhuma').length;
+  const pctResp=enviadas?Math.round(Math.min(resp.length,enviadas)/enviadas*100):0;
+  // 2) faça hoje
+  const acoes=[];const add=(nivel,tag,tit,sub,btn,fn)=>acoes.push({nivel,tag,tit,sub,btn,fn});
+  const hs=cs.map(c=>({c,h:health(c),ul:ultimaLigacao(c)}));
+  const ligar=hs.filter(x=>x.h.s.cor==='vermelho'&&!(x.ul&&Math.round((new Date()-parseISO(x.ul.em))/864e5)<=7));
+  ligar.slice(0,3).forEach(x=>add(1,'LIGAR HOJE',`#${x.c.code} ${x.c.name}`,x.h.motivos.join(' · ')||'semáforo vermelho','📞 Registrar ligação',`dashLigar('${x.c.id}')`));
+  if(ligar.length>3)add(1,'LIGAR HOJE',`+${ligar.length-3} clientes no vermelho`,ligar.slice(3).map(x=>x.c.name).join(' · '),'Ver todos',`dashRel('vermelho')`);
+  const venda=[];
+  cs.forEach(c=>{if(koMetaVencida(c))venda.push({c,sub:'a meta da 1ª venda combinada no kick-off venceu'});
+    else if(kEnq&&ent[c.id]>=addDiasISO(hoje,-60)&&enqueteSemana(c,kEnq)==='nenhuma')venda.push({c,sub:`${Math.round((new Date()-parseISO(ent[c.id]))/864e5)} dias de casa · enquete: ❌ nenhum pedido`});});
+  venda.slice(0,2).forEach(x=>add(2,'1ª VENDA',`#${x.c.code} ${x.c.name}`,x.sub,'Ver o cliente',`openClient('${x.c.id}')`));
+  if(venda.length>2)add(2,'1ª VENDA',`+${venda.length-2} clientes novos sem venda`,venda.slice(2).map(x=>x.c.name).join(' · '),'Ver',`setTab('resultados')`);
+  const rev=hs.filter(x=>x.ul&&x.ul.revisar&&x.ul.revisar<=hoje&&x.ul.resultado!=='sai');
+  if(rev.length)add(3,'REVISAR',`${rev.length} ${rev.length===1?'ligação com revisão vencida':'ligações com revisão vencida'}`,rev.map(x=>x.c.name).join(' · '),'Abrir',`dashRel('revisar')`);
+  const sB=[]; // saldo baixo já aparece como motivo do vermelho (e na aba Otimizações)
+  if(sB.length)add(2,'SALDO',`${sB.length} ${sB.length===1?'conta com saldo baixo':'contas com saldo baixo'}`,sB.map(x=>x.nome.replace(/^CA \| /,'')+' '+fmtBRL(x.saldo)).join(' · '),'Ver',`setTab('otim')`);
+  const semKo=novos.length-comKo.length;
+  if(semKo)add(3,'KICK-OFF',`${semKo} ${semKo===1?'cliente novo sem kick-off salvo':'clientes novos sem kick-off salvo'}`,'salvar o kick-off liga a meta da 1ª venda e o alerta automático','Ver a lista','dashKickoffs()');
+  const optV=cs.filter(c=>optAlertLevel(c)==='red').length;
+  if(optV)add(3,'OTIMIZAR',`${optV} ${optV===1?'otimização vencida':'otimizações vencidas'}`,'a próxima otimização é 7 dias após a última','Abrir',`setTab('otim')`);
+  const atras=state.events.filter(e=>!e.done&&e.date<hoje&&!clientArchived(e.clientId)).length;
+  if(atras)add(4,'TAREFAS',`${atras} ${atras===1?'tarefa atrasada':'tarefas atrasadas'}`,'de toda a equipe','Abrir',`setTab('tasks')`);
+  const lista=acoes.slice(0,10);
+  const tagCls={1:'p1',2:'p2',3:'p3',4:'p3'};
+  // 3) jornada do cliente novo
+  const pm=painelMap();
+  const noAr=novos.filter(c=>{const raw=pm[rastCod(c.code)]||pm[String(c.code)];const lv=liveDoCliente(rastCod(c.code));
+    return (raw&&Array.isArray(raw.semanas)&&raw.semanas.some(w=>w.d>=addDiasISO(ent[c.id],-6)&&Number(w.conv)>0))||(lv&&Number(lv.conv)>0);});
+  const vendeu=novos.filter(c=>koVendeuDesde(c,ent[c.id]));
+  const jor=[['Clientes novos',novos.length],['Kick-off salvo',comKo.length],['Anúncio no ar',noAr.length],['1ª venda anotada',vendeu.length]];
+  const funcs=state.users,evs=state.events.filter(e=>!clientArchived(e.clientId));
+  const maxLoad=Math.max(1,...funcs.map(m=>evs.filter(e=>evTemResp(e,m.id)&&!e.done).length));
+  const loadRows=funcs.map(m=>{const n=evs.filter(e=>evTemResp(e,m.id)&&!e.done).length;const ov=evs.filter(e=>evTemResp(e,m.id)&&!e.done&&e.date<hoje).length;
+    return `<div class="loadrow"><span class="ln">${esc(respName(m.id))}</span><div class="lbar"><span style="width:${n/maxLoad*100}%;background:${m.color}"></span></div><span class="ln-n">${n}${ov?` <b class="bad">(${ov}!)</b>`:''}</span></div>`;}).join('');
+  app.insertAdjacentHTML('beforeend',`<div class="dash">
+    <div class="pd-sec">📊 Os números do mês · ${DASH_MESES[d0.getMonth()]}</div>
+    <div class="pd-kpis">
+      <div class="pd-k hero"><div class="n">${String(mes.pct).replace('.',',')}%</div><div class="l">Saída de clientes no mês</div>
+        <div class="pd-bars">${meses.map((m,i)=>`<div class="${i===4?'on':''}" style="height:${Math.max(6,m.pct/maxP*100)}%" title="${m.nome}: ${String(m.pct).replace('.',',')}% (${m.sai} de ${m.base})"><span>${m.nome}</span></div>`).join('')}</div>
+        <div class="m" style="margin-top:22px">Meta: <b>abaixo de 10%</b> · ${mes.sai} de ${mes.base} saíram</div></div>
+      <div class="pd-k" onclick="setTab('clients')" style="cursor:pointer"><div class="n">${cs.length}</div><div class="l">Clientes na casa</div>
+        <div class="m"><b class="ok">+${mes.entrou}</b> entraram · <b class="up">−${mes.sai}</b> saíram<br>${rodando} rodando · ${pausados} pausados</div></div>
+      <div class="pd-k" onclick="dashKickoffs()" style="cursor:pointer"><div class="n">${comKo.length}<small> / ${novos.length}</small></div><div class="l">Novos com kick-off salvo</div>
+        <div class="m">Clientes com menos de 60 dias${semKo?`<br><b class="up">${semKo} sem kick-off: o alerta da 1ª venda não funciona</b>`:''}</div></div>
+      <div class="pd-k" onclick="abrirEnquete()" style="cursor:pointer"><div class="n">${kEnq?pctResp+'%':'—'}</div><div class="l">Responderam a enquete de vendas</div>
+        <div class="m">${kEnq?`${Math.min(resp.length,enviadas)} de ${enviadas} na última sexta<br>🔥✅ vendendo bem: <b>${bem}</b> · ❌ sem pedido: <b class="up">${nada}</b>`:'carregando…'}</div></div>
+    </div>
+    <div class="pd-sec">🎯 Faça hoje · ${lista.length} ${lista.length===1?'ação':'ações'}</div>
+    <div class="pd-acoes">${lista.map(a=>`<div class="pd-a"><span class="pd-pill ${tagCls[a.nivel]}">${a.tag}</span><div class="t"><b>${esc(a.tit)}</b><small>${esc(a.sub)}</small></div><button class="pd-btn${a.nivel===1?' pri':''}" onclick="${a.fn}">${a.btn}</button></div>`).join('')||'<div class="pd-a"><div class="t"><b>Nada urgente hoje 🎉</b><small>Aproveite para adiantar as tarefas da semana.</small></div></div>'}</div>
+    <div class="pd-foot">Só aparece o que precisa de alguém agora (no máximo 10). O detalhe de cada assunto continua na aba dele.</div>
+    <div class="pd-sec">🧭 Jornada do cliente novo · primeiros 60 dias</div>
+    <div class="pd-jor">${jor.map(([l,n],i)=>{const p=novos.length?Math.round(n/novos.length*100):0;return `<div class="pd-f"><div class="n">${n}${i?` <small>${p}%</small>`:''}</div><div class="l">${l}</div><div class="pd-bar"><i class="${i&&p<50?'r':''}" style="width:${i?p:100}%"></i></div></div>`;}).join('')}</div>
+    <div class="pd-foot">Mostra em que etapa o cliente novo trava. A maioria das saídas acontece antes dos 60 dias.</div>
+    <details class="pd-det"><summary>👥 Carga da equipe (tarefas pendentes)</summary><div style="margin-top:10px">${loadRows}</div></details>
+  </div>`);
+}
 /* ---------- financeiro (admin) ---------- */
 function DEFAULT_EXPENSES(){const e=(desc,category,type,value,obs)=>({id:uid(),desc,category,type,value,obs:obs||''});return [
   e('Colaborador 1 | Gestor criativo','Equipe','Variável',3000,'PJ'),
@@ -2609,7 +2684,7 @@ function toggleSinal(cid,sid){
 }
 /* 📞 ligações: resultado + mudança combinada + data para revisar */
 const LIG_RES={fica:'✅ fica',pausa:'⏸ pausa',sai:'🚪 sai',naoatendeu:'📵 não atendeu'};
-let relLigarId=null, relFiltro='todos', relBusca='';
+let relLigarId=null, relFiltro='acao', relBusca=''; // abre só em quem precisa de ação (pedido do Eduardo: menos informação)
 function ultimaLigacao(c){const l=(c&&c.ligacoes)||[];return l.length?l[l.length-1]:null;}
 function abrirLigar(cid){relLigarId=(relLigarId===cid?null:cid);renderRelacaoInner();}
 function salvarLigacao(cid){
@@ -3045,6 +3120,7 @@ function renderRelacaoInner(){
   let rows=all.filter(r=>matchCliente(r.c,relBusca));
   if(relFiltro==='vermelho'||relFiltro==='amarelo'||relFiltro==='verde')rows=rows.filter(r=>r.s.cor===relFiltro);
   else if(relFiltro==='revisar')rows=rows.filter(r=>r.revisar);
+  else if(relFiltro==='acao')rows=rows.filter(r=>r.s.cor==='vermelho'||r.revisar);
   else if(relFiltro==='semligar')rows=rows.filter(r=>r.s.cor==='vermelho'&&!r.ligRec);
   rows.sort((a,b)=>(b.revisar-a.revisar)||((ordem[a.s.cor]??3)-(ordem[b.s.cor]??3))||(b.h.r-a.h.r)||byCode(a.c,b.c));
   const corBadge=s=>{const m={vermelho:['🔴','Vermelho','#f2675c'],amarelo:['🟡','Amarelo','#f5b400'],verde:['🟢','Verde','#36d399']}[s.cor]||['➖','Sem dados','#6B7280'];
@@ -3079,7 +3155,7 @@ function renderRelacaoInner(){
     </div>
     <div class="cfg-row" style="gap:8px;align-items:center;margin:-4px 0 12px;flex-wrap:wrap">
       <input class="search" id="relBusca" style="max-width:240px" placeholder="🔍 Buscar cliente…" value="${esc(relBusca)}" oninput="setRelBusca(this.value)">
-      <div class="seg">${fb('todos','Todos')}${fb('vermelho','🔴 '+cnt.vermelho)}${fb('amarelo','🟡 '+cnt.amarelo)}${fb('verde','🟢 '+cnt.verde)}${fb('revisar','⏰ '+revisoes)}</div>
+      <div class="seg">${fb('acao','🎯 Precisa de ação '+all.filter(r=>r.s.cor==='vermelho'||r.revisar).length)}${fb('todos','Todos')}${fb('vermelho','🔴 '+cnt.vermelho)}${fb('amarelo','🟡 '+cnt.amarelo)}${fb('verde','🟢 '+cnt.verde)}${fb('revisar','⏰ '+revisoes)}</div>
     </div>
     <div class="empty-hint" style="margin:-4px 0 12px"><b>Como usar:</b> viu algo no grupo? Marque o ícone em <b>Sinais do grupo</b> (🚪 cancelar · 💸 dinheiro · 🙅 lead ruim · 📦 estoque · 📵 desmarcou reunião). <b>🔴 = ligar em até 48h</b> e registrar a ligação com a mudança combinada.</div>
     <div class="panel" style="overflow-x:auto">
@@ -6520,7 +6596,7 @@ async function loadEnqRobo(forcar){
   enqRoboCarregando=true;
   try{const r=await fetch(RAST_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({acao:'enq_respostas',semanas:8})});
     const j=await r.json();if(j&&j.ok){enqRobo={respostas:j.respostas||{},enviados:j.enviados||{}};enqRoboEm=Date.now();
-      if($('#enqScrim'))renderEnquete();if(tab==='otim')renderOptInner();else if(tab==='resultados')renderResultadosInner();else if(tab==='relacao')renderRelacaoInner();}}
+      if($('#enqScrim'))renderEnquete();if(tab==='dash'&&!document.querySelector('.scrim.on'))render();else if(tab==='otim')renderOptInner();else if(tab==='resultados')renderResultadosInner();else if(tab==='relacao')renderRelacaoInner();}}
   catch(e){}finally{enqRoboCarregando=false;}
 }
 function enqueteRobo(c,k){const r=enqRobo.respostas[k];return r?(r[rastCod(c&&c.code)]||null):null;}

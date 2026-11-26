@@ -1981,6 +1981,15 @@ function dashArq(c){
   return d>='2026-06-25'&&d<='2026-06-30'?'2026-07-01':d; // saídas do fim de junho contam em julho (tinham anúncio em julho)
 }
 const dashContaCli=c=>!clientInterno(c)&&!!rastCod(c.code);
+// 📝 o kick-off passou do Docs para o FLOOW Gestão em 11/11/2026: só cobra de quem teve a reunião a partir dessa data (e que já aconteceu)
+const KO_DESDE='2026-11-11';
+function dashKoData(c,ent){
+  if(c.projeto&&c.projeto.kickoff)return c.projeto.kickoff;
+  const tk=(state.types||[]).find(x=>/kick-?off/i.test(x.label||''));
+  const e=tk&&state.events.filter(x=>x.clientId===c.id&&x.type===tk.id&&x.date).sort((a,b)=>a.date.localeCompare(b.date))[0];
+  return e?e.date:ent[c.id];
+}
+function dashKoConta(c,ent,hoje){const d=dashKoData(c,ent);return !!(d&&d>=KO_DESDE&&d<hoje);} // reunião já aconteceu (até ontem)
 function dashSaida(ini,fim,ent){
   const cs=state.clients.filter(dashContaCli);
   const base=cs.filter(c=>{const e=ent[c.id],a=dashArq(c);return e&&e<ini&&(!a||a>=ini);}).length;
@@ -1994,12 +2003,12 @@ function dashLigar(cid){setTab('relacao');setTimeout(()=>{abrirLigar(cid);const 
 function dashRel(filtro){setTab('relacao');setTimeout(()=>setRelFiltro(filtro),50);}
 function dashKickoffs(){
   const hoje=iso(new Date()),ent=dashEntradas();
-  const ls=state.clients.filter(c=>c.status!=='arquivado'&&dashContaCli(c)&&ent[c.id]&&ent[c.id]>=addDiasISO(hoje,-60)&&!(c.kickoff&&c.kickoff.salvo)).sort(byCode);
+  const ls=state.clients.filter(c=>c.status!=='arquivado'&&dashContaCli(c)&&dashKoConta(c,ent,hoje)&&!(c.kickoff&&c.kickoff.salvo)).sort(byCode);
   let s=$('#dashKoScrim');if(!s){document.body.insertAdjacentHTML('beforeend','<div class="scrim" id="dashKoScrim" onclick="if(event.target===this)this.remove()"><div class="modal" style="max-width:560px"></div></div>');s=$('#dashKoScrim');}
-  s.querySelector('.modal').innerHTML=`<h3 style="margin:0 0 4px">📝 Clientes novos sem kick-off salvo (${ls.length})</h3>
-    <div class="empty-hint" style="margin:0 0 12px">Salvar o kick-off liga a meta da 1ª venda e o alerta automático de "a venda não veio".</div>
+  s.querySelector('.modal').innerHTML=`<h3 style="margin:0 0 4px">📝 Kick-offs sem preencher (${ls.length})</h3>
+    <div class="empty-hint" style="margin:0 0 12px">Reuniões de kick-off feitas desde 11/11 (quando o kick-off passou para o Gestão). Salvar liga a meta da 1ª venda e o alerta automático de "a venda não veio".</div>
     <div style="max-height:60vh;overflow:auto">${ls.map(c=>`<div style="display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)">
-      <span class="ccode">#${esc(c.code)}</span><b style="flex:1">${esc(c.name)}</b><span class="empty-hint" style="margin:0">${Math.round((new Date()-parseISO(ent[c.id]))/864e5)} dias</span>
+      <span class="ccode">#${esc(c.code)}</span><b style="flex:1">${esc(c.name)}</b><span class="empty-hint" style="margin:0">kick-off ${String(dashKoData(c,ent)).split('-').reverse().slice(0,2).join('/')}</span>
       <button class="btn primary opt-link" onclick="document.getElementById('dashKoScrim').remove();koAbrir('${c.id}')">Preencher</button></div>`).join('')||'<div class="empty-hint">Todos preenchidos 🎉</div>'}</div>
     <div style="text-align:right;margin-top:12px"><button class="btn ghost" onclick="document.getElementById('dashKoScrim').remove()">Fechar</button></div>`;
   s.classList.add('on');
@@ -2016,7 +2025,7 @@ function renderDash(app){
   const mes=meses[4],maxP=Math.max(1,...meses.map(m=>m.pct));
   const rodando=cs.filter(c=>c.status==='ativo').length,pausados=cs.length-rodando;
   const novos=cs.filter(c=>ent[c.id]&&ent[c.id]>=addDiasISO(hoje,-60));
-  const comKo=novos.filter(c=>c.kickoff&&c.kickoff.salvo);
+  const koEleg=cs.filter(c=>dashKoConta(c,ent,hoje)||(c.kickoff&&c.kickoff.salvo&&(dashKoData(c,ent)||'')>=KO_DESDE)),comKo=koEleg.filter(c=>c.kickoff&&c.kickoff.salvo);
   const kEnq=dashUltimaEnquete(),enviadas=kEnq?((enqRobo.enviados[kEnq]||[]).length):0;
   const resp=kEnq?cs.map(c=>enqueteSemana(c,kEnq)).filter(Boolean):[];
   const bem=resp.filter(r=>r==='muitas'||r==='normal').length,nada=resp.filter(r=>r==='nenhuma').length;
@@ -2036,8 +2045,8 @@ function renderDash(app){
   if(rev.length)add(3,'REVISAR',`${rev.length} ${rev.length===1?'ligação com revisão vencida':'ligações com revisão vencida'}`,rev.map(x=>x.c.name).join(' · '),'Abrir',`dashRel('revisar')`);
   const sB=[]; // saldo baixo já aparece como motivo do vermelho (e na aba Otimizações)
   if(sB.length)add(2,'SALDO',`${sB.length} ${sB.length===1?'conta com saldo baixo':'contas com saldo baixo'}`,sB.map(x=>x.nome.replace(/^CA \| /,'')+' '+fmtBRL(x.saldo)).join(' · '),'Ver',`setTab('otim')`);
-  const semKo=novos.length-comKo.length;
-  if(semKo)add(3,'KICK-OFF',`${semKo} ${semKo===1?'cliente novo sem kick-off salvo':'clientes novos sem kick-off salvo'}`,'salvar o kick-off liga a meta da 1ª venda e o alerta automático','Ver a lista','dashKickoffs()');
+  const semKo=koEleg.length-comKo.length;
+  if(semKo)add(3,'KICK-OFF',`${semKo} ${semKo===1?'kick-off sem preencher no Gestão':'kick-offs sem preencher no Gestão'}`,'reunião feita desde 11/11 · salvar liga a meta da 1ª venda e o alerta automático','Ver a lista','dashKickoffs()');
   const optV=cs.filter(c=>optAlertLevel(c)==='red').length;
   if(optV)add(3,'OTIMIZAR',`${optV} ${optV===1?'otimização vencida':'otimizações vencidas'}`,'a próxima otimização é 7 dias após a última','Abrir',`setTab('otim')`);
   const atras=state.events.filter(e=>!e.done&&e.date<hoje&&!clientArchived(e.clientId)).length;
@@ -2049,7 +2058,7 @@ function renderDash(app){
   const noAr=novos.filter(c=>{const raw=pm[rastCod(c.code)]||pm[String(c.code)];const lv=liveDoCliente(rastCod(c.code));
     return (raw&&Array.isArray(raw.semanas)&&raw.semanas.some(w=>w.d>=addDiasISO(ent[c.id],-6)&&Number(w.conv)>0))||(lv&&Number(lv.conv)>0);});
   const vendeu=novos.filter(c=>koVendeuDesde(c,ent[c.id]));
-  const jor=[['Clientes novos',novos.length],['Kick-off salvo',comKo.length],['Anúncio no ar',noAr.length],['1ª venda anotada',vendeu.length]];
+  const jor=[['Clientes novos',novos.length,100,''],['Kick-off no Gestão (desde 11/11)',comKo.length,koEleg.length?Math.round(comKo.length/koEleg.length*100):0,' de '+koEleg.length],['Anúncio no ar',noAr.length,null,''],['1ª venda anotada',vendeu.length,null,'']];
   const funcs=state.users,evs=state.events.filter(e=>!clientArchived(e.clientId));
   const maxLoad=Math.max(1,...funcs.map(m=>evs.filter(e=>evTemResp(e,m.id)&&!e.done).length));
   const loadRows=funcs.map(m=>{const n=evs.filter(e=>evTemResp(e,m.id)&&!e.done).length;const ov=evs.filter(e=>evTemResp(e,m.id)&&!e.done&&e.date<hoje).length;
@@ -2062,8 +2071,8 @@ function renderDash(app){
         <div class="m" style="margin-top:22px">Meta: <b>abaixo de 10%</b> · ${mes.sai} de ${mes.base} saíram</div></div>
       <div class="pd-k" onclick="setTab('clients')" style="cursor:pointer"><div class="n">${cs.length}</div><div class="l">Clientes na casa</div>
         <div class="m"><b class="ok">+${mes.entrou}</b> entraram · <b class="up">−${mes.sai}</b> saíram<br>${rodando} rodando · ${pausados} pausados</div></div>
-      <div class="pd-k" onclick="dashKickoffs()" style="cursor:pointer"><div class="n">${comKo.length}<small> / ${novos.length}</small></div><div class="l">Novos com kick-off salvo</div>
-        <div class="m">Clientes com menos de 60 dias${semKo?`<br><b class="up">${semKo} sem kick-off: o alerta da 1ª venda não funciona</b>`:''}</div></div>
+      <div class="pd-k" onclick="dashKickoffs()" style="cursor:pointer"><div class="n">${comKo.length}<small> / ${koEleg.length}</small></div><div class="l">Kick-offs preenchidos no Gestão</div>
+        <div class="m">Reuniões feitas desde 11/11${semKo?`<br><b class="up">${semKo} sem preencher: o alerta da 1ª venda não funciona</b>`:'<br><b class="ok">todos preenchidos ✓</b>'}</div></div>
       <div class="pd-k" onclick="abrirEnquete()" style="cursor:pointer"><div class="n">${kEnq?pctResp+'%':'—'}</div><div class="l">Responderam a enquete de vendas</div>
         <div class="m">${kEnq?`${Math.min(resp.length,enviadas)} de ${enviadas} na última sexta<br>🔥✅ vendendo bem: <b>${bem}</b> · ❌ sem pedido: <b class="up">${nada}</b>`:'carregando…'}</div></div>
     </div>
@@ -2071,7 +2080,7 @@ function renderDash(app){
     <div class="pd-acoes">${lista.map(a=>`<div class="pd-a"><span class="pd-pill ${tagCls[a.nivel]}">${a.tag}</span><div class="t"><b>${esc(a.tit)}</b><small>${esc(a.sub)}</small></div><button class="pd-btn${a.nivel===1?' pri':''}" onclick="${a.fn}">${a.btn}</button></div>`).join('')||'<div class="pd-a"><div class="t"><b>Nada urgente hoje 🎉</b><small>Aproveite para adiantar as tarefas da semana.</small></div></div>'}</div>
     <div class="pd-foot">Só aparece o que precisa de alguém agora (no máximo 10). O detalhe de cada assunto continua na aba dele.</div>
     <div class="pd-sec">🧭 Jornada do cliente novo · primeiros 60 dias</div>
-    <div class="pd-jor">${jor.map(([l,n],i)=>{const p=novos.length?Math.round(n/novos.length*100):0;return `<div class="pd-f"><div class="n">${n}${i?` <small>${p}%</small>`:''}</div><div class="l">${l}</div><div class="pd-bar"><i class="${i&&p<50?'r':''}" style="width:${i?p:100}%"></i></div></div>`;}).join('')}</div>
+    <div class="pd-jor">${jor.map(([l,n,pp,de],i)=>{const p=pp!=null?pp:(novos.length?Math.round(n/novos.length*100):0);return `<div class="pd-f"><div class="n">${n}${i?` <small>${de}${de?' · ':''}${p}%</small>`:''}</div><div class="l">${l}</div><div class="pd-bar"><i class="${i&&p<50?'r':''}" style="width:${i?p:100}%"></i></div></div>`;}).join('')}</div>
     <div class="pd-foot">Mostra em que etapa o cliente novo trava. A maioria das saídas acontece antes dos 60 dias.</div>
     <details class="pd-det"><summary>👥 Carga da equipe (tarefas pendentes)</summary><div style="margin-top:10px">${loadRows}</div></details>
   </div>`);

@@ -854,6 +854,14 @@
   .pd-bar{height:7px;background:var(--surface-2);border-radius:9px;margin-top:10px;overflow:hidden}.pd-bar i{display:block;height:100%;background:var(--brand)}.pd-bar i.r{background:#f2675c}
   .pd-det{margin-top:22px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 18px}.pd-det summary{cursor:pointer;font-weight:700;color:var(--txt-dim)}
   @media(max-width:800px){.pd-kpis,.pd-jor{grid-template-columns:repeat(2,1fr)}.pd-a{flex-wrap:wrap}}
+  /* ✅ Checagem do projeto */
+  .chk-grid{display:grid;grid-template-columns:1fr 1.1fr;gap:18px}
+  .chk-h{display:flex;align-items:center;gap:8px;font-weight:800;margin:0 0 8px}.chk-h span{font-weight:400;font-size:12px;color:var(--txt-faint)}
+  .chk-it{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:6px;color:var(--txt-dim);font:inherit;font-size:14px;cursor:pointer}
+  .chk-it.on{color:var(--txt);border-color:rgba(54,211,153,.45)}.chk-it:hover{border-color:var(--brand)}
+  .chk-b{width:22px;text-align:center}
+  .chk-msg{width:100%;min-height:520px;font-size:13.5px;line-height:1.5;resize:vertical}
+  @media(max-width:800px){.chk-grid{grid-template-columns:1fr}.chk-msg{min-height:340px}}
   /* 🏆 Vitórias do dia */
   .vit-top{display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:linear-gradient(135deg,var(--brand-deep),var(--surface) 60%);border:1px solid var(--line);border-radius:18px;padding:18px 20px;margin-bottom:14px}
   .vit-auto{display:flex;align-items:center;gap:12px;min-width:240px;flex:1}
@@ -4266,6 +4274,7 @@ function renderProjetoResumo(){
   if(!c.projeto){
     w.innerHTML=`<div class="prj-box"><div style="flex:1;min-width:200px" class="empty-hint">Nenhum projeto agendado. Na reunião de kick-off, combine as datas com o cliente e gere a agenda do grupo.</div>
       <button class="btn" onclick="koAbrir('${c.id}')" title="Roteiro, combinados e briefing do kick-off + PDF do cliente">📝 Kick-off</button>
+      <button class="btn" onclick="chkAbrir('${c.id}')" title="Checagem do projeto: o que foi entregue, o que falta e a mensagem para o grupo">✅ Checagem</button>
       ${podeAlterar()?`<button class="btn primary" onclick="prjAbrir('${c.id}')">🗓️ Agendar projeto</button>`:''}</div>`+platClienteHTML(c);return;
   }
   const g=prjProgresso(c);
@@ -4277,6 +4286,7 @@ function renderProjetoResumo(){
     </div>
     <button class="btn${c.projeto.finalizado?'':' primary'}" onclick="prjAbrir('${c.id}')">${c.projeto.finalizado?'Abrir projeto':'Continuar agendamento'}</button>
     <button class="btn" onclick="koAbrir('${c.id}')" title="Roteiro, combinados e briefing do kick-off + PDF do cliente">📝 Kick-off${koMetaVencida(c)?' <span style="color:#f2675c">⚠</span>':''}</button>
+    <button class="btn" onclick="chkAbrir('${c.id}')" title="Checagem do projeto: o que foi entregue, o que falta e a mensagem para o grupo">✅ Checagem${chkUltima(c)?' <span class="empty-hint" style="margin:0">'+chkUltima(c).em.split('-').reverse().slice(0,2).join('/')+'</span>':''}</button>
     <button class="btn" onclick="rmapAbrir('${c.id}')" title="Visão do projeto: marcos, linha do tempo, pendências e anotações">📊 Visão do projeto</button>
     ${c.projeto.finalizado?`<button class="btn" onclick="prjCopiar('${c.id}')">📋 Copiar agenda</button>`:''}
   </div>`+platClienteHTML(c);
@@ -7181,7 +7191,95 @@ function vitDesenhar(w){
         ${pul?`<button class="vit-btn" onclick="vitPular('${s.code}',false)">↩️ Voltar</button>`:''}</div>
         ${pul?'':notaHTML(s.code)}</div>`;}).join('')}</div>`:''}
     <div class="empty-hint" style="margin-top:18px">Entra quem teve <b>tarefa feita hoje</b>, <b>anotação</b> ou <b>custo por conversa mais barato</b> que nos outros dias da semana. Tarefas internas não aparecem. Cada grupo recebe no máximo 1 por dia, com frases que mudam a cada mensagem e intervalo entre os grupos.</div>`;
-}/* ---------- 📲 Rastreio (FLOOW Rastreio: conversas e vendas vindas de anúncio) ----------
+}/* ✅ CHECAGEM DO PROJETO (nov/2026) — antes era feita à mão no Claude, um cliente por vez.
+   Dois blocos: ✅ Entregas da FLOOW (a MESMA lista da aba Entregas / Config, marcada sozinha; as internas não aparecem)
+   e 👉 Da sua parte (o que o cliente aplica: link na bio, foto no WhatsApp, vídeos, registrar vendas no app).
+   + 🎉 Primeira venda realizada (sugerida pela enquete / pedidos / robô). Monta a mensagem e manda no grupo pelo número do CS.
+   Salva em c.checagens [{em, floow:{id:true|false}, cliente:{...}, venda}] (últimas 10) e marca a entrega "Checagem de projeto". */
+const CHK_INTERNAS=/kick-?off|checagem|alinhamento estrat[eé]gico mensal/i;
+const CHK_NOME={edicao:'Criativos editados e prontos',catalogo:'Catálogo / site de alta conversão',planilha:'Implementação do APP FLOOW',campanhas:'Campanhas no ar',bio:'Link estratégico do Instagram',foto:'Foto profissional do WhatsApp'};
+const CHK_CLIENTE=[
+  {id:'bio',l:'Link estratégico na bio do Instagram',p:'Adicionar o link estratégico na bio do Instagram.'},
+  {id:'foto',l:'Foto de perfil profissional no WhatsApp',p:'Colocar a foto de perfil profissional no WhatsApp.'},
+  {id:'videos',l:'Vídeos postados no Instagram',p:'Postar os vídeos no Instagram.'},
+  {id:'app',l:'Registrando as vendas no APP FLOOW',p:'Registrar as vendas no APP FLOOW.'}
+];
+let chk=null; // {cid, floow:{}, cliente:{}, venda, texto, editado, enviando}
+const chkUltima=c=>{const l=(c&&c.checagens)||[];return l.length?l[l.length-1]:null;};
+const chkItens=()=>CHECK_().filter(i=>!CHK_INTERNAS.test(i.label||''));
+const chkNome=i=>CHK_NOME[i.id]||i.label;
+function chkAbrir(cid){
+  const c=clientById(cid);if(!c)return;ensureChecklist(c);
+  const ult=chkUltima(c),ent=dashEntradas()[c.id]||'2000-01-01';
+  const floow={};chkItens().forEach(i=>{const v=c.checklist&&c.checklist[i.id];if(v!=='na')floow[i.id]=v===true;});
+  const cliente={};CHK_CLIENTE.forEach(x=>cliente[x.id]=!!(ult&&ult.cliente&&ult.cliente[x.id]));
+  let venda=!!(ult&&ult.venda);try{if(!venda)venda=koVendeuDesde(c,ent);}catch(e){}
+  chk={cid,floow,cliente,venda,texto:'',editado:false,enviando:false};chkMontar();
+  let s=$('#chkScrim');if(!s){document.body.insertAdjacentHTML('beforeend','<div class="scrim" id="chkScrim" onclick="if(event.target===this)chkFechar()"><div class="modal wide" id="chkModal" style="max-width:980px"></div></div>');s=$('#chkScrim');}
+  s.classList.add('on');chkRender();
+}
+function chkFechar(){const s=$('#chkScrim');if(s)s.remove();chk=null;}
+function chkMontar(){
+  if(!chk||chk.editado)return;const c=clientById(chk.cid);if(!c)return;
+  const its=chkItens().filter(i=>i.id in chk.floow),faltaF=its.filter(i=>!chk.floow[i.id]),faltaC=CHK_CLIENTE.filter(x=>!chk.cliente[x.id]);
+  const tudo=!faltaF.length&&!faltaC.length&&chk.venda,cod=rastCod(c.code);
+  const L=[];
+  L.push(`${tudo?'✅':'⏳'} *${cod?'#'+cod+' · ':''}${c.name} — Checklist ${tudo?'Concluído':'em Andamento'}*`,'');
+  L.push(chk.venda?'Tudo conferido e o projeto já está trazendo resultados!':'Tudo conferido! Agora é acelerar para chegar nas primeiras vendas.','');
+  L.push('✅ *Entregas da FLOOW*');its.forEach(i=>L.push(`- ${chk.floow[i.id]?'✅':'❌'} ${chkNome(i)}`));L.push('');
+  L.push('👉 *Da sua parte*');CHK_CLIENTE.forEach(x=>L.push(`- ${chk.cliente[x.id]?'✅':'❌'} ${x.l}`));
+  L.push(chk.venda?'- 🎉 Primeira venda realizada!':'- ⏳ Primeira venda: estamos trabalhando para ela chegar logo!');
+  if(faltaF.length||faltaC.length){L.push('','📌 *Pendências:*');
+    if(faltaF.length){L.push('*Da nossa parte*');faltaF.forEach(i=>L.push(`- Concluir: ${chkNome(i)}.`));}
+    if(faltaC.length){L.push('*Da sua parte*');faltaC.forEach(x=>L.push(`- ${x.p}`));}}
+  L.push('',tudo?'🚀 *Projeto revisado e tudo em dia! Agora é escalar com as estratégias!*':'🚀 *Projeto revisado! Assim que as pendências forem resolvidas, seguimos escalando com as estratégias!*');
+  chk.texto=L.join('\n');
+}
+function chkSet(grupo,id){if(!chk)return;if(grupo==='venda')chk.venda=!chk.venda;else chk[grupo][id]=!chk[grupo][id];chk.editado=false;chkMontar();chkRender();}
+function chkEditou(v){if(!chk)return;chk.texto=v;chk.editado=true;const b=$('#chkRefazer');if(b)b.style.display='';}
+function chkRefazer(){if(!chk)return;chk.editado=false;chkMontar();chkRender();}
+function chkSalvar(enviada){
+  const c=clientById(chk.cid);if(!c)return;ensureChecklist(c);
+  Object.keys(chk.floow).forEach(id=>{c.checklist[id]=!!chk.floow[id];}); // a aba Entregas fica igual ao que foi conferido
+  const ich=CHECK_().find(i=>/checagem/i.test(i.label||''));if(ich)c.checklist[ich.id]=true;
+  c.checagens=((c.checagens||[]).concat([{em:iso(new Date()),floow:Object.assign({},chk.floow),cliente:Object.assign({},chk.cliente),venda:chk.venda,enviada:!!enviada,por:(currentUser&&currentUser.name)||''}])).slice(-10);
+  touch(c);saveData();
+}
+function chkCopiar(){if(!chk)return;navigator.clipboard.writeText(chk.texto).then(()=>{chkSalvar(false);toast('📋 Mensagem copiada e checagem salva');chkRender();}).catch(()=>prompt('Copie a mensagem:',chk.texto));}
+async function chkEnviar(){
+  if(!chk)return;const c=clientById(chk.cid);if(!c)return;
+  if(!rastSenha()){toast('Digite a senha da FLOOW na aba 📲 Rastreio primeiro');return;}
+  if(!confirm('Mandar esta mensagem AGORA no grupo de '+c.name+' pelo WhatsApp do CS?'))return;
+  chk.enviando=true;chkRender();
+  try{await rastCall({acao:'msg_grupo',code:rastCod(c.code),texto:chk.texto});chkSalvar(true);toast('✅ Mensagem enviada no grupo e checagem salva');chkFechar();}
+  catch(e){toast('⚠️ '+e.message);chk.enviando=false;chkRender();}
+}
+function chkRender(){
+  const w=$('#chkModal');if(!w||!chk)return;const c=clientById(chk.cid);if(!c)return;
+  const its=chkItens().filter(i=>i.id in chk.floow),ult=chkUltima(c);
+  const lin=(on,txt,fn)=>`<button class="chk-it${on?' on':''}" onclick="${fn}"><span class="chk-b">${on?'✅':'❌'}</span>${esc(txt)}</button>`;
+  w.innerHTML=`<h2>✅ Checagem do projeto · ${c.code?'#'+esc(c.code)+' ':''}${esc(c.name)} <span class="x" onclick="chkFechar()">&times;</span></h2>
+    ${ult?`<div class="empty-hint" style="margin:-6px 0 10px">Última checagem: ${ult.em.split('-').reverse().join('/')}${ult.por?' por '+esc(ult.por):''}${ult.enviada?' · enviada no grupo':''}</div>`:''}
+    <div class="chk-grid">
+      <div>
+        <div class="chk-h">✅ Entregas da FLOOW <span>mesma lista da aba Entregas</span></div>
+        ${its.map(i=>lin(chk.floow[i.id],chkNome(i),`chkSet('floow','${i.id}')`)).join('')||'<div class="empty-hint">Nenhuma entrega cadastrada.</div>'}
+        <div class="chk-h" style="margin-top:14px">👉 Da parte do cliente <span>confira no Instagram e no WhatsApp</span></div>
+        ${CHK_CLIENTE.map(x=>lin(chk.cliente[x.id],x.l,`chkSet('cliente','${x.id}')`)).join('')}
+        <button class="chk-it${chk.venda?' on':''}" onclick="chkSet('venda')"><span class="chk-b">${chk.venda?'🎉':'⏳'}</span>Primeira venda realizada</button>
+      </div>
+      <div>
+        <div class="chk-h">💬 Mensagem para o grupo <span>monta sozinha · dá para editar</span><button class="btn ghost opt-link" id="chkRefazer" style="margin-left:auto;${chk.editado?'':'display:none'}" onclick="chkRefazer()">↩️ Refazer automática</button></div>
+        <textarea class="t chk-msg" oninput="chkEditou(this.value)">${esc(chk.texto)}</textarea>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;justify-content:flex-end">
+          <button class="btn ghost" onclick="chkCopiar()">📋 Copiar</button>
+          <button class="btn primary" ${chk.enviando?'disabled':''} onclick="chkEnviar()">${chk.enviando?'⏳ Enviando…':'📤 Mandar no grupo'}</button>
+        </div>
+        <div class="empty-hint" style="margin:8px 0 0">Ao copiar ou mandar, a checagem fica salva e a aba Entregas é atualizada com o que você marcou.</div>
+      </div>
+    </div>`;
+}
+/* ---------- 📲 Rastreio (FLOOW Rastreio: conversas e vendas vindas de anúncio) ----------
    Os dados vêm da função rastreio-api do projeto Supabase "floow-rastreio" (separado deste).
    A senha da FLOOW fica salva só neste navegador (localStorage), nunca no código. */
 const RAST_API='https://uqyyjokexnyrvlpaktup.supabase.co/functions/v1/rastreio-api';

@@ -7052,7 +7052,7 @@ function vitProximo(){ // texto do próximo envio automático (seg–sex 18h30, 
   return 'Próximo envio: '+(dias===1?'amanhã':'segunda')+' às 18h30';
 }
 const vitIniciais=n=>String(n||'').replace(/^use\s+/i,'').split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase()||'?';
-const vitWa=s=>esc(s).replace(/\*([^*\n]+)\*/g,'<b>$1</b>');
+const vitWa=s=>esc(s).replace(/\*([^*\n]+)\*/g,'<b>$1</b>').replace(/(^|\s)_([^_\n]+)_(?=$|[\s.,!?])/g,'$1<i>$2</i>');
 function vitDesenhar(w){
   if(!rastSenha()){w.innerHTML=`<div class="panel"><b>🔑 Senha da FLOOW</b><div class="empty-hint">A mesma senha do 📲 Rastreio.</div>
     <div style="display:flex;gap:6px;margin-top:8px"><input class="t" type="password" id="rastSenhaIn" placeholder="senha da FLOOW" style="max-width:220px"><button class="btn primary" onclick="rastSalvarSenha();vitCarregar()">Entrar</button></div></div>`;return;}

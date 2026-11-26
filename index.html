@@ -827,6 +827,41 @@
   :root[data-theme="light"] .prj-wa{background:#efeae2}
   .prj-bubble{background:#005c4b;color:#e9edef;border-radius:10px 2px 10px 10px;padding:10px 12px;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
   :root[data-theme="light"] .prj-bubble{background:#d9fdd3;color:#111b21}
+  /* 🏆 Vitórias do dia */
+  .vit-top{display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:linear-gradient(135deg,var(--brand-deep),var(--surface) 60%);border:1px solid var(--line);border-radius:18px;padding:18px 20px;margin-bottom:14px}
+  .vit-auto{display:flex;align-items:center;gap:12px;min-width:240px;flex:1}
+  .vit-auto-ic{width:46px;height:46px;border-radius:14px;background:var(--brand);color:var(--on-brand);display:grid;place-items:center;font-size:22px;flex:none}
+  .vit-auto b{display:block;font-size:16px}.vit-auto small{color:var(--txt-dim);font-size:13px}
+  .vit-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#36d399;margin-right:6px;box-shadow:0 0 0 4px rgba(54,211,153,.18)}
+  .vit-dot.off{background:var(--txt-faint);box-shadow:none}
+  .vit-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+  .vit-kpi{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;cursor:pointer;text-align:left;color:var(--txt);font:inherit;transition:border-color .15s,transform .15s}
+  .vit-kpi:hover{transform:translateY(-1px)}.vit-kpi.on{border-color:var(--brand);box-shadow:0 0 0 1px var(--brand) inset}
+  .vit-kpi .n{font-size:26px;font-weight:800;line-height:1.1}.vit-kpi .l{font-size:12px;color:var(--txt-dim);margin-top:2px}
+  .vit-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:12px}
+  .vit-card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
+  .vit-card.enviada{opacity:.75}
+  .vit-head{display:flex;align-items:center;gap:10px}
+  .vit-av{width:38px;height:38px;border-radius:50%;background:var(--surface-2);display:grid;place-items:center;font-weight:800;font-size:14px;color:var(--brand);flex:none}
+  .vit-nome{flex:1;min-width:0}.vit-nome b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vit-nome small{color:var(--txt-faint);font-size:12px}
+  .vit-chip{font-size:12px;font-weight:700;padding:4px 9px;border-radius:999px;white-space:nowrap;background:var(--surface-2);color:var(--txt-dim)}
+  .vit-chip.ok{background:rgba(54,211,153,.14);color:#36d399}.vit-chip.err{background:rgba(242,103,92,.14);color:#f2675c}.vit-chip.fila{background:var(--brand-deep);color:var(--brand)}
+  :root[data-theme="light"] .vit-chip.fila{color:#8a6500}
+  .vit-wa{background:#0b141a;border-radius:12px;padding:12px}
+  :root[data-theme="light"] .vit-wa{background:#efeae2}
+  .vit-bolha{background:#005c4b;color:#e9edef;border-radius:10px 2px 10px 10px;padding:9px 11px 6px;font-size:14px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;margin-left:28px}
+  :root[data-theme="light"] .vit-bolha{background:#d9fdd3;color:#111b21}
+  .vit-hora{display:block;text-align:right;font-size:11px;opacity:.65;margin-top:2px}
+  .vit-acoes{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .vit-btn{background:transparent;border:1px solid var(--line);color:var(--txt-dim);border-radius:999px;padding:6px 11px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
+  .vit-btn:hover{border-color:var(--brand);color:var(--txt)}.vit-btn:disabled{opacity:.4;cursor:default}
+  .vit-btn.pri{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+  .vit-nota{width:100%;overflow:hidden;background:var(--surface-2);border:1px dashed var(--line);border-radius:12px;padding:9px 11px;color:var(--txt);font:inherit;font-size:13.5px;resize:vertical;min-height:42px}
+  .vit-nota:focus{outline:none;border-style:solid;border-color:var(--brand)}
+  .vit-sem{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+  .vit-sem .vit-card{padding:12px;gap:8px}
+  .vit-sec{display:flex;align-items:center;gap:8px;margin:22px 0 10px;font-weight:800;font-size:15px}
+  @media(max-width:700px){.vit-kpis{grid-template-columns:repeat(2,1fr)}.vit-grid,.vit-sem{grid-template-columns:1fr}}
 /* 🔒 CS só agenda: telas fora da agenda ficam só para leitura */
 
 
@@ -1708,7 +1743,8 @@ const NAV_ICONS={
   relacao:_svg('<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8z"/>'),
   suporte:_svg('<path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>'),
   pastas:_svg('<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>'),
-  catalogos:_svg('<path d="M6 6h15l-1.5 9h-12z"/><path d="M6 6L5 3H2"/><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/>'),
+  catalogos:_svg('<rect x="6" y="2" width="12" height="20" rx="2.5"/><line x1="10.5" y1="18.5" x2="13.5" y2="18.5"/>'),
+  vitorias:_svg('<path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3"/><path d="M7 5H4v2a3 3 0 0 0 3 3"/>'),
   kickoffs:_svg('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/>'),
   minha:_svg('<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>'),
   robo:_svg('<rect x="4" y="7" width="16" height="12" rx="2"/><line x1="12" y1="3" x2="12" y2="7"/><circle cx="9" cy="13" r="1.3"/><circle cx="15" cy="13" r="1.3"/><line x1="9" y1="16.5" x2="15" y2="16.5"/>'),
@@ -1752,14 +1788,15 @@ function render(){
   if(canManage()){
     const full=isAdmin(); // só admin vê Horas, Financeiro e Config
     // guias Suporte, Financeiro e Melhorias escondidas do menu (out/2026, a pedido do Eduardo); o código continua, a extensão ainda abre o Suporte
-    const allowed=full?['dash','cal','tasks','deliver','otim','resultados','rastreio','robo','relacao','horas','clients','catalogos','pastas','config']:['dash','cal','tasks','deliver','otim','resultados','rastreio','robo','relacao','clients','catalogos','pastas'];
+    const allowed=full?['dash','cal','tasks','deliver','otim','resultados','rastreio','robo','vitorias','relacao','horas','clients','catalogos','pastas','config']:['dash','cal','tasks','deliver','otim','resultados','rastreio','robo','vitorias','relacao','clients','catalogos','pastas'];
     if(SUP_EMBED){tab='suporte';allowed.push('suporte');} // aberto pela extensão: fica só na guia Suporte
     if(!allowed.includes(tab))tab='dash'; // CS não cai numa aba restrita
     const sec=t=>`<div class="snav-sec">${t}</div>`;
     if(side)side.innerHTML=minha+item('dash','📊','Painel')+item('cal','📅','Calendário')
       +sec('Operação')+item('tasks','✅','Tarefas')+item('deliver','📦','Entregas')+item('otim','📈','Otimizações')+item('relacao','🤝','Relacionamento')
-      +sec('Análise')+item('resultados','📊','Resultados')+item('rastreio','📲','Rastreio',rastCaidosN)+item('robo','🤖','Robô')
-      +sec('Gestão')+item('clients','👥','Clientes',full?state.clients.filter(c=>c.status!=='arquivado'&&!clientInterno(c)).length:0)+item('catalogos','🛒','Catálogos')+item('pastas','📂','Pastas')
+      +sec('Análise')+item('resultados','📊','Resultados')
+      +sec('Automação')+item('catalogos','📱','APP FLOOW')+item('robo','🤖','Robô')+item('rastreio','📲','Rastreio',rastCaidosN)+item('vitorias','🏆','Vitórias do dia')
+      +sec('Gestão')+item('clients','👥','Clientes',full?state.clients.filter(c=>c.status!=='arquivado'&&!clientInterno(c)).length:0)+item('pastas','📂','Pastas')
       +(full?item('horas','⏱️','Horas'):'')+(full?item('config','⚙️','Config'):'');
     app.insertAdjacentHTML('beforeend',paginaCab(tab));
     if(tab==='dash')renderDash(app);
@@ -1770,6 +1807,7 @@ function render(){
     else if(tab==='resultados')renderResultados(app);
     else if(tab==='rastreio')renderRastreio(app);
     else if(tab==='robo')renderRobo(app);
+    else if(tab==='vitorias')renderVitorias(app);
     else if(tab==='catalogos')renderCatalogos(app);
     else if(tab==='pastas')renderPastas(app);
     else if(tab==='relacao')renderRelacao(app);
@@ -1791,7 +1829,7 @@ function render(){
     else if(tab==='tasks')renderTasks(app);else if(tab==='pastas')renderPastas(app);else renderCal(app);
   }else{
     if(tab!=='tasks'&&tab!=='pastas'&&!(tab==='kickoffs'&&veKickoff())&&!(tab==='catalogos'&&catDev()))tab='cal';
-    if(side)side.innerHTML=minha+item('cal','📅','Calendário')+item('tasks','✅',isViewer()?'Tarefas':'Minhas tarefas')+(veKickoff()?item('kickoffs','📝','Kick-off'):'')+(catDev()?item('catalogos','🛒','Catálogos'):'')+item('pastas','📂','Pastas dos clientes');
+    if(side)side.innerHTML=minha+item('cal','📅','Calendário')+item('tasks','✅',isViewer()?'Tarefas':'Minhas tarefas')+(veKickoff()?item('kickoffs','📝','Kick-off'):'')+(catDev()?item('catalogos','📱','APP FLOOW'):'')+item('pastas','📂','Pastas dos clientes');
     app.insertAdjacentHTML('beforeend',paginaCab(tab));
     if(tab==='kickoffs')renderKickoffs(app);
     else if(tab==='catalogos')renderCatalogos(app);
@@ -1814,7 +1852,7 @@ function renderKickoffsInner(){
 const PAGINAS={dash:['Painel','Visão geral da equipe e dos clientes'],cal:['Calendário','Entregas e compromissos da equipe'],tasks:['Tarefas','Demandas de cada pessoa'],
   deliver:['Entregas','Checklist de onboarding de cada cliente'],otim:['Otimizações','Situação das campanhas semana a semana'],relacao:['Relacionamento','Semáforo de retenção: quem está saindo e o que fazer'],
   resultados:['Resultados','Investimento, conversas e vendas de todos os clientes'],rastreio:['Rastreio','De qual anúncio veio cada conversa e venda'],robo:['Robô','Rode as tarefas do robô sem abrir o Apps Script'],
-  clients:['Clientes','Cadastro e ficha de cada cliente'],novocli:['Novo cliente','Cadastre o cliente que fechou com a FLOOW'],catalogos:['Catálogos','Lojas da plataforma e seus catálogos'],kickoffs:['Kick-off','O que foi combinado com cada cliente — só para consulta'],pastas:['Pastas dos clientes','Atalhos do Drive de cada cliente: abrir ou copiar o link'],melhorias:['Melhorias','O que dá para melhorar no processo e no app'],horas:['Horas','Horas trabalhadas por colaborador'],config:['Configurações','Equipe, demandas, checklist e integrações']};
+  clients:['Clientes','Cadastro e ficha de cada cliente'],novocli:['Novo cliente','Cadastre o cliente que fechou com a FLOOW'],catalogos:['APP FLOOW','Lojas, catálogos e o app de cada cliente'],vitorias:['Vitórias do dia','O que fizemos hoje por cada cliente, direto no grupo do WhatsApp'],kickoffs:['Kick-off','O que foi combinado com cada cliente — só para consulta'],pastas:['Pastas dos clientes','Atalhos do Drive de cada cliente: abrir ou copiar o link'],melhorias:['Melhorias','O que dá para melhorar no processo e no app'],horas:['Horas','Horas trabalhadas por colaborador'],config:['Configurações','Equipe, demandas, checklist e integrações']};
 function paginaCab(t){const p=PAGINAS[t];return p?`<div class="page-h"><div><h1>${p[0]}</h1><p>${p[1]}</p></div></div>`:'';}
 /* tema claro / escuro (fica salvo neste navegador) */
 function temaAtual(){try{return localStorage.getItem('floow-tema')||'dark';}catch(e){return 'dark';}}
@@ -6965,7 +7003,100 @@ function renderResultadosInner(){
     </div>`;
 }
 
-/* ---------- 📲 Rastreio (FLOOW Rastreio: conversas e vendas vindas de anúncio) ----------
+/* ---------- 🏆 VITÓRIAS DO DIA ----------
+   Mensagem curta no grupo de cada cliente ATIVO com o que a FLOOW fez hoje (tarefas feitas + "o que fiz hoje")
+   e os números bons do Meta. O robô manda de segunda a sexta às 18h30 pelo número do CS (o mesmo da enquete).
+   A mensagem é montada no servidor (rastreio-api → vit_previa): esta tela mostra exatamente o que vai sair.
+   Por cliente, no dia: c.vitNota={d,t} (anotação) · c.vitTexto={d,t} (texto editado à mão) · c.vitPular=d (não mandar). */
+let vit={dados:null,carregando:false,erro:'',enviando:false,editando:null};
+const vitHoje=()=>iso(new Date());
+function renderVitorias(app){app.insertAdjacentHTML('beforeend','<div id="vitWrap"></div>');renderVitoriasInner();if(Date.now()-(vit.em||0)>60e3)vitCarregar();}
+async function vitCarregar(){
+  if(!rastSenha()||vit.carregando)return;vit.carregando=true;vit.em=Date.now();renderVitoriasInner();
+  try{vit.dados=await rastCall({acao:'vit_previa'});vit.erro='';}catch(e){vit.erro=e.message;}
+  vit.carregando=false;renderVitoriasInner();
+}
+const vitCli=code=>state.clients.find(c=>c.status==='ativo'&&!clientInterno(c)&&rastCod(c.code)===String(code))||null;
+async function vitGravar(code,fn,msg){
+  const c=vitCli(code);if(!c){toast('Cliente não encontrado');return;}
+  fn(c);touch(c);await saveData();if(msg)toast(msg);vitCarregar();
+}
+function vitNota(code,v){const t=String(v||'').trim();const c=vitCli(code);const ant=c&&c.vitNota&&c.vitNota.d===vitHoje()?c.vitNota.t:'';if(t===ant)return;
+  vitGravar(code,c=>{if(t)c.vitNota={d:vitHoje(),t};else delete c.vitNota;},'✍️ Anotado');}
+function vitPular(code,sim){vitGravar(code,c=>{if(sim)c.vitPular=vitHoje();else delete c.vitPular;},sim?'🚫 Não vai mandar hoje':'↩️ Volta a mandar hoje');}
+function vitEditar(code){vit.editando=code;renderVitoriasInner();const t=$('#vitEd');if(t)t.focus();}
+function vitSalvarTexto(code){const t=(($('#vitEd')||{}).value||'').trim();vit.editando=null;
+  vitGravar(code,c=>{if(t)c.vitTexto={d:vitHoje(),t};else delete c.vitTexto;},'✏️ Texto salvo');}
+function vitAutomatico(code){vit.editando=null;vitGravar(code,c=>{delete c.vitTexto;},'↩️ Voltou ao texto automático');}
+async function vitEnviar(code){
+  if(!confirm(code?'Mandar AGORA a mensagem só para este cliente? Vai de verdade para o grupo dele.':'Mandar AGORA para todos que ainda não receberam hoje? Leva alguns minutos: deixe esta tela aberta.'))return;
+  vit.enviando=true;renderVitoriasInner();let tot=0,err=0;
+  try{for(let i=0;i<20;i++){const j=await rastCall(Object.assign({acao:'vit_enviar'},code?{codes:[code]}:{}));
+      tot+=j.enviados||0;err+=j.erros||0;if(j.faltam)toast(`📤 ${tot} enviadas · faltam ${j.faltam}`);if(!j.faltam||code)break;}
+    toast(`✅ ${tot} mensage${tot===1?'m enviada':'ns enviadas'}${err?' · ⚠️ '+err+' com erro':''}`);}
+  catch(e){toast('⚠️ '+e.message);}
+  vit.enviando=false;vitCarregar();
+}
+function renderVitoriasInner(){
+  const w=$('#vitWrap');if(!w)return;
+  const ae=document.activeElement,foco=ae&&ae.tagName==='TEXTAREA'&&w.contains(ae)?{k:ae.getAttribute('onchange')||ae.id,v:ae.value,s:ae.selectionStart}:null;
+  vitDesenhar(w);
+  if(foco){const t=[...w.querySelectorAll('textarea')].find(x=>(x.getAttribute('onchange')||x.id)===foco.k);if(t){t.value=foco.v;t.focus();try{t.setSelectionRange(foco.s,foco.s);}catch(e){}}}
+}
+let vitFiltro='todos';
+function vitFiltrar(f){vitFiltro=vitFiltro===f?'todos':f;renderVitoriasInner();}
+function vitProximo(){ // texto do próximo envio automático (seg–sex 18h30, horário de Brasília)
+  const n=new Date(),dw=n.getDay(),min=n.getHours()*60+n.getMinutes();
+  if(dw>=1&&dw<=5&&min<18*60+30)return 'Próximo envio: hoje às 18h30';
+  const dias=dw===5||dw===6?(dw===5?3:2):(dw===0?1:1);
+  return 'Próximo envio: '+(dias===1?'amanhã':'segunda')+' às 18h30';
+}
+const vitIniciais=n=>String(n||'').replace(/^use\s+/i,'').split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase()||'?';
+const vitWa=s=>esc(s).replace(/\*([^*\n]+)\*/g,'<b>$1</b>');
+function vitDesenhar(w){
+  if(!rastSenha()){w.innerHTML=`<div class="panel"><b>🔑 Senha da FLOOW</b><div class="empty-hint">A mesma senha do 📲 Rastreio.</div>
+    <div style="display:flex;gap:6px;margin-top:8px"><input class="t" type="password" id="rastSenhaIn" placeholder="senha da FLOOW" style="max-width:220px"><button class="btn primary" onclick="rastSalvarSenha();vitCarregar()">Entrar</button></div></div>`;return;}
+  const d=vit.dados,ms=(d&&d.mensagens)||[],sem=(d&&d.sem)||[];
+  const enviadas=ms.filter(m=>m.enviado),fila=ms.filter(m=>!m.enviado&&m.grupo),semGrupo=ms.filter(m=>!m.grupo&&!m.enviado);
+  const hora=d&&d.atualizado?new Date(d.atualizado).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'';
+  const hm=x=>new Date(x).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  const notaHTML=code=>{const c=vitCli(code);const v=c&&c.vitNota&&c.vitNota.d===vitHoje()?c.vitNota.t:'';
+    return `<textarea class="vit-nota" rows="${v?Math.min(v.split('\n').length+1,5):1}" placeholder="✍️ O que fizemos hoje? (uma coisa por linha)" onchange="vitNota('${code}',this.value)">${esc(v)}</textarea>`;};
+  const chip=m=>m.enviado?`<span class="vit-chip ok">✓ Enviada ${hm(m.enviado)}</span>`:m.erro?`<span class="vit-chip err" title="${esc(m.erro)}">⚠️ Erro no envio</span>`:!m.grupo?'<span class="vit-chip err" title="Vincule o grupo em Otimizações → 📊 Enquete">Sem grupo</span>':'<span class="vit-chip fila">⏳ Na fila</span>';
+  const card=m=>{const ed=vit.editando===m.code;
+    return `<div class="vit-card${m.enviado?' enviada':''}">
+      <div class="vit-head"><div class="vit-av">${esc(vitIniciais(m.nome))}</div>
+        <div class="vit-nome"><b>${esc(m.nome)}</b><small>#${esc(m.code)}${m.editado?' · ✏️ texto editado':''}</small></div>${chip(m)}</div>
+      ${ed?`<textarea class="vit-nota" id="vitEd" rows="9" style="border-style:solid">${esc(m.texto)}</textarea>
+        <div class="vit-acoes"><button class="vit-btn pri" onclick="vitSalvarTexto('${m.code}')">Salvar texto</button><button class="vit-btn" onclick="vit.editando=null;renderVitoriasInner()">Cancelar</button></div>`
+      :`<div class="vit-wa"><div class="vit-bolha">${vitWa(m.texto)}<span class="vit-hora">${m.enviado?hm(m.enviado):'18:30'} ✓✓</span></div></div>`}
+      ${m.enviado||m.editado||ed?'':notaHTML(m.code)}
+      ${m.enviado||ed?'':`<div class="vit-acoes">
+        <button class="vit-btn" onclick="vitEditar('${m.code}')">✏️ Editar</button>
+        ${m.editado?`<button class="vit-btn" onclick="vitAutomatico('${m.code}')">↩️ Automático</button>`:''}
+        <button class="vit-btn" onclick="vitPular('${m.code}',true)" title="Não mandar para este cliente hoje">🚫 Pular hoje</button>
+        ${m.grupo?`<button class="vit-btn" ${vit.enviando?'disabled':''} onclick="vitEnviar('${m.code}')">📤 Mandar já</button>`:''}</div>`}
+    </div>`;};
+  const lista=vitFiltro==='enviadas'?enviadas:vitFiltro==='fila'?fila:vitFiltro==='semgrupo'?semGrupo:ms;
+  const kpi=(f,n,l)=>`<button class="vit-kpi${vitFiltro===f?' on':''}" onclick="vitFiltrar('${f}')"><div class="n">${n}</div><div class="l">${l}</div></button>`;
+  const fds=[0,6].includes(new Date().getDay());
+  w.innerHTML=`<div class="vit-top">
+      <div class="vit-auto"><div class="vit-auto-ic">🤖</div><div><b><span class="vit-dot${fds?' off':''}"></span>Envio automático · seg a sex · 18h30</b>
+        <small>${vitProximo()} · pelo WhatsApp do CS${hora?` · números do Meta de ${hora}`:''}</small></div></div>
+      <button class="vit-btn" ${vit.carregando?'disabled':''} onclick="vitCarregar()">${vit.carregando?'⏳ Carregando…':'🔄 Atualizar'}</button>
+      <button class="vit-btn pri" ${vit.enviando||!fila.length?'disabled':''} onclick="vitEnviar()">${vit.enviando?'⏳ Enviando…':'📤 Mandar agora p/ quem falta'}</button>
+    </div>
+    ${vit.erro?`<div class="panel" style="color:#f2675c;margin-bottom:14px">⚠️ ${esc(vit.erro)}</div>`:''}
+    <div class="vit-kpis">${kpi('fila',fila.length,'⏳ Na fila para hoje')}${kpi('enviadas',enviadas.length,'✓ Já receberam')}${kpi('sem',sem.length,'😶 Sem vitória hoje')}${kpi('semgrupo',semGrupo.length,'⚠️ Sem grupo vinculado')}</div>
+    ${!d&&vit.carregando?'<div class="empty-hint">Montando as mensagens…</div>':''}
+    ${vitFiltro==='sem'?'':`<div class="vit-grid">${lista.map(card).join('')||'<div class="empty-hint">Nada aqui.</div>'}</div>`}
+    ${sem.length&&(vitFiltro==='todos'||vitFiltro==='sem')?`<div class="vit-sec">😶 Sem vitória hoje <span class="vit-chip">${sem.length}</span><span class="empty-hint" style="margin:0;font-weight:400">não recebem. Se fizemos algo, anote que o cliente entra na lista.</span></div>
+      <div class="vit-sem">${sem.map(s=>{const pul=/não mandar/.test(s.porque);return `<div class="vit-card">
+        <div class="vit-head"><div class="vit-av">${esc(vitIniciais(s.nome))}</div><div class="vit-nome"><b>${esc(s.nome)}</b><small>#${esc(s.code)} · ${esc(s.porque)}</small></div>
+        ${pul?`<button class="vit-btn" onclick="vitPular('${s.code}',false)">↩️ Voltar</button>`:''}</div>
+        ${pul?'':notaHTML(s.code)}</div>`;}).join('')}</div>`:''}
+    <div class="empty-hint" style="margin-top:18px">Entra quem teve <b>tarefa feita hoje</b>, <b>anotação</b> ou <b>custo por conversa mais barato</b> que nos outros dias da semana. Tarefas internas não aparecem. Cada grupo recebe no máximo 1 por dia, com frases que mudam a cada mensagem e intervalo entre os grupos.</div>`;
+}/* ---------- 📲 Rastreio (FLOOW Rastreio: conversas e vendas vindas de anúncio) ----------
    Os dados vêm da função rastreio-api do projeto Supabase "floow-rastreio" (separado deste).
    A senha da FLOOW fica salva só neste navegador (localStorage), nunca no código. */
 const RAST_API='https://uqyyjokexnyrvlpaktup.supabase.co/functions/v1/rastreio-api';

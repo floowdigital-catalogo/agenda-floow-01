@@ -2035,7 +2035,7 @@ function renderDash(app){
   const novos=cs.filter(c=>ent[c.id]&&ent[c.id]>=addDiasISO(hoje,-60));
   const koEleg=cs.filter(c=>dashKoConta(c,ent,hoje)||(c.kickoff&&c.kickoff.salvo&&(dashKoData(c,ent)||'')>=KO_DESDE)),comKo=koEleg.filter(c=>c.kickoff&&c.kickoff.salvo);
   const kEnq=dashUltimaEnquete(),enviadas=kEnq?((enqRobo.enviados[kEnq]||[]).length):0;
-  const resp=kEnq?cs.map(c=>enqueteSemana(c,kEnq)).filter(Boolean):[];
+  const resp=kEnq?cs.filter(c=>!ehInicial(c)).map(c=>enqueteSemana(c,kEnq)).filter(Boolean):[];
   const bem=resp.filter(r=>r==='muitas'||r==='normal').length,nada=resp.filter(r=>r==='nenhuma').length;
   const pctResp=enviadas?Math.round(Math.min(resp.length,enviadas)/enviadas*100):0;
   // 2) faça hoje
@@ -2045,7 +2045,7 @@ function renderDash(app){
   ligar.slice(0,3).forEach(x=>add(1,'LIGAR HOJE',`#${x.c.code} ${x.c.name}`,x.h.motivos.join(' · ')||'semáforo vermelho','📞 Registrar ligação',`dashLigar('${x.c.id}')`));
   if(ligar.length>3)add(1,'LIGAR HOJE',`+${ligar.length-3} clientes no vermelho`,ligar.slice(3).map(x=>x.c.name).join(' · '),'Ver todos',`dashRel('vermelho')`);
   const venda=[];
-  cs.forEach(c=>{if(koMetaVencida(c))venda.push({c,sub:'a meta da 1ª venda combinada no kick-off venceu'});
+  cs.filter(c=>!ehInicial(c)).forEach(c=>{if(koMetaVencida(c))venda.push({c,sub:'a meta da 1ª venda combinada no kick-off venceu'});
     else if(kEnq&&ent[c.id]>=addDiasISO(hoje,-60)&&enqueteSemana(c,kEnq)==='nenhuma')venda.push({c,sub:`${Math.round((new Date()-parseISO(ent[c.id]))/864e5)} dias de casa · enquete: ❌ nenhum pedido`});});
   venda.slice(0,2).forEach(x=>add(2,'1ª VENDA',`#${x.c.code} ${x.c.name}`,x.sub,'Ver o cliente',`openClient('${x.c.id}')`));
   if(venda.length>2)add(2,'1ª VENDA',`+${venda.length-2} clientes novos sem venda`,venda.slice(2).map(x=>x.c.name).join(' · '),'Ver',`setTab('resultados')`);
@@ -2451,11 +2451,13 @@ function renderOptInner(){
   const optCfg=resultCfg(); // faixas de custo por conversa (as mesmas da aba Resultados)
   const enqK=optEnqKey();
   const enqDe=c=>enqueteSemana(c,enqK)||'falta';
-  const csBusca=cs.filter(c=>matchCliente(c,optSearch)); // 🔍 busca (as métricas de cima seguem com todos)
+  const csTodos=cs.filter(c=>matchCliente(c,optSearch)); // 🔍 busca (as métricas de cima seguem com todos)
+  const nIni=csTodos.filter(ehInicial).length;
+  const csBusca=optEnqFiltro==='inicial'?csTodos.filter(ehInicial):csTodos.filter(c=>!ehInicial(c)); // 🌱 inicial fica na aba dele
   // contagens de cada filtro levam em conta a busca e o OUTRO filtro (assim o número bate com o que aparece ao clicar)
   const nEnq=v=>csBusca.filter(c=>(!optCampFiltro||optCampEstado(c)===optCampFiltro)&&enqDe(c)===v).length;
   const nCamp=v=>csBusca.filter(c=>(!optEnqFiltro||enqDe(c)===optEnqFiltro)&&optCampEstado(c)===v).length;
-  const csShow=csBusca.filter(c=>(!optEnqFiltro||enqDe(c)===optEnqFiltro)&&(!optCampFiltro||optCampEstado(c)===optCampFiltro));
+  const csShow=csBusca.filter(c=>(!optEnqFiltro||optEnqFiltro==='inicial'||enqDe(c)===optEnqFiltro)&&(!optCampFiltro||optCampEstado(c)===optCampFiltro));
   const chip=(on,fn,v,txt,n)=>`<button class="btn ${on?'primary':'ghost'}" style="padding:4px 10px;font-size:12px" onclick="${fn}('${v}')">${txt} <span style="opacity:.7">${n}</span></button>`;
   const fmtSem=k=>k.split('-').reverse().slice(0,2).join('/');
   const filtrosHTML=`
@@ -2466,6 +2468,7 @@ function renderOptInner(){
       <span class="empty-hint" style="margin:0 4px">(sem. de ${fmtSem(enqK)})</span>
       ${ENQ_OPC.map(o=>chip(optEnqFiltro===o.id,'setOptEnqFiltro',o.id,o.em+' '+o.label.replace(/\s*\(.*\)/,''),nEnq(o.id))).join('')}
       ${chip(optEnqFiltro==='falta','setOptEnqFiltro','falta','⏳ Falta responder',nEnq('falta'))}
+      ${nIni||optEnqFiltro==='inicial'?chip(optEnqFiltro==='inicial','setOptEnqFiltro','inicial','🌱 Inicial',nIni):''}
     </div>
     <div class="cfg-row" style="gap:6px;align-items:center;margin:0 0 12px;flex-wrap:wrap">
       <span class="cfg-dem-lbl" style="margin:0">▶️ Campanhas:</span>
@@ -2518,9 +2521,9 @@ function renderOptInner(){
       <td>${cpcCell}</td>
       <td><input class="t" style="width:140px" type="date" value="${c.optDate||''}" onchange="setOptDate('${c.id}',this.value)"></td>
       <td>${prox}</td>
-      <td>${(function(){const k=enqK,cur=enqueteSemana(c,k),outraK=optEnqSem==='passada'?weekKeyNow():addDiasISO(k,-7),ou=ENQ_OPC.find(o=>o.id===enqueteSemana(c,outraK)),outraLbl=optEnqSem==='passada'?'esta sem.':'sem. passada';
-        return `<select class="filter enq-sel${cur?' on':''}" onchange="setEnquete('${c.id}',this.value,'${k}')" title="Resposta da enquete de vendas da semana de ${fmtSem(k)}">
-          <option value="">— sem resposta —</option>${ENQ_OPC.map(o=>`<option value="${o.id}" ${cur===o.id?'selected':''}>${o.em} ${o.label}</option>`).join('')}</select>
+      <td>${ehInicial(c)?`<span class="hbadge" style="--h:#36d399" title="Ainda sem campanha: fora da enquete e dos alertas desde ${esc(String(c.inicial).split('-').reverse().join('/'))}">🌱 Inicial</span>${isAdmin()?`<div><button class="btn ghost opt-link" style="margin-top:4px" onclick="setInicial('${c.id}',false)">Começou a anunciar</button></div>`:''}`:(function(){const k=enqK,cur=enqueteSemana(c,k),outraK=optEnqSem==='passada'?weekKeyNow():addDiasISO(k,-7),ou=ENQ_OPC.find(o=>o.id===enqueteSemana(c,outraK)),outraLbl=optEnqSem==='passada'?'esta sem.':'sem. passada';
+        return `<select class="filter enq-sel${cur?' on':''}" onchange="if(this.value==='__inicial'){if(confirm('Marcar como 🌱 INICIAL (ainda sem campanha)? Sai da enquete e dos alertas até você tirar.'))setInicial('${c.id}',true);else this.value='${cur||''}';return;}setEnquete('${c.id}',this.value,'${k}')" title="Resposta da enquete de vendas da semana de ${fmtSem(k)}">
+          <option value="">— sem resposta —</option>${ENQ_OPC.map(o=>`<option value="${o.id}" ${cur===o.id?'selected':''}>${o.em} ${o.label}</option>`).join('')}${isAdmin()?'<option value="__inicial">🌱 Inicial (ainda sem campanha)</option>':''}</select>
           <div class="empty-hint" style="margin:2px 0 0;font-size:11px">${outraLbl}: ${ou?ou.em+' '+ou.label:'—'}</div>`;})()}</td>
       <td>${campCell}</td>
       <td><div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap">${link}${avisoFeito(c)
@@ -6649,7 +6652,7 @@ function setEnqSoPend(v){enqSoPend=v;renderEnquete();}
 /* ⚙️ configuração do robô (só admin, com a senha da FLOOW do Rastreio) */
 let enqAdm={estado:null,numero:'',grupos:0,carregando:false,erro:'',qr:null,vinc:null,enviando:false},enqQrTimer=null;
 // a enquete vai para todo cliente da casa (ativo e pausado) — só o ARQUIVADO fica de fora
-const enqClientes=()=>state.clients.filter(c=>c.status!=='arquivado'&&!clientInterno(c)).sort(byCode);
+const enqClientes=()=>state.clients.filter(c=>c.status!=='arquivado'&&!clientInterno(c)&&!ehInicial(c)).sort(byCode); // 🌱 inicial não recebe a enquete
 let enqAtivosEm=0;
 async function enqSincronizarAtivos(){ // avisa o robô quem está ativo (admin com a senha; no máx. 1x por hora)
   if(!isAdmin()||!rastSenha()||Date.now()-enqAtivosEm<3600e3)return;
@@ -6901,8 +6904,13 @@ function sinalRelacao(c){
   try{if(koMetaVencida(c)){nivel=_nivelMax(nivel,'alto');txt.push('🎯 1ª venda não veio no prazo do kick-off');}}catch(e){}
   return {nivel,txt};
 }
+/* 🌱 INICIAL (27/11/2026): cliente com conta de anúncio, mas que AINDA NÃO subiu as campanhas. Só o admin marca (c.inicial).
+   Sai da enquete (o robô não manda), das contas de venda/anúncio do semáforo e dos alertas de 1ª venda. O cliente não vê nada disso. */
+const ehInicial=c=>!!(c&&c.inicial);
+function setInicial(cid,sim){const c=clientById(cid);if(!c||!isAdmin())return;if(sim)c.inicial=new Date().toISOString().slice(0,10);else delete c.inicial;touch(c);saveData();enqAtivosEm=0;try{enqSincronizarAtivos();}catch(e){}toast(sim?'🌱 Marcado como inicial: saiu da enquete e dos alertas':'✅ Saiu do inicial: volta para a enquete');renderOptInner();}
 function saude3(c,from,atual){
   from=from||weekKeyNow();if(atual==null)atual=(from===weekKeyNow());
+  if(ehInicial(c)){const r=atual?sinalRelacao(c):{nivel:null,txt:[]};const cor=r.nivel==='critico'||r.nivel==='alto'?'amarelo':null;return {a:{nivel:null,txt:[]},v:{nivel:null,txt:['🌱 inicial: ainda sem campanha']},r,cor,st:cor?'observacao':'sem',motivos:['🌱 inicial: ainda sem campanha',...r.txt]};}
   const a=sinalAnuncio(c,from,atual),v=sinalVenda(c,from,atual),r=atual?sinalRelacao(c):{nivel:null,txt:[]};
   if(v.otimo&&a.nivel==='medio')a.nivel='ok'; // vendendo muito: queda leve de conversas não é alerta (segue no texto)
   const ns=[a.nivel,v.nivel,r.nivel];

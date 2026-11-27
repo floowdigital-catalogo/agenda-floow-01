@@ -1302,7 +1302,7 @@ const podeAlterar=()=>canManage(); // mexer em clientes, projetos, melhorias, no
 const isTrafego=()=>!!(currentUser&&currentUser.isTrafego&&!currentUser.isAdmin&&!currentUser.isCS&&!currentUser.isViewer);
 /* 🎭 Acessos da equipe (25/11/2026): todos veem só as PRÓPRIAS tarefas e só marcam "concluída" — nada de data, responsável, criar ou apagar.
    Gestor de tráfego (isTrafego) ganha também Otimizações e Resultados; Roteiros, Editor e Desenvolvedor de catálogo: kick-off (só ver) e pastas. */
-const FUNCOES=[['','👤 Equipe (sem função)'],['trafego','📈 Gestor de tráfego'],['roteiros','✍️ Roteiros'],['editor','🎬 Editor de criativos'],['catalogo','🛒 Desenvolvedor de catálogo'],['comercial','💼 Comercial (só cadastra cliente)']];
+const FUNCOES=[['','👤 Equipe (sem função)'],['trafego','📈 Gestor de tráfego'],['roteiros','✍️ Roteiros'],['editor','🎬 Editor de criativos'],['captacao','🎥 Captação'],['catalogo','🛒 Desenvolvedor de catálogo'],['comercial','💼 Comercial (só cadastra cliente)']];
 const funcaoDe=u=>!u||u.isAdmin||u.isCS||u.isViewer?'':(u.isTrafego?'trafego':(u.funcao||''));
 const minhaFuncao=()=>funcaoDe(currentUser);
 const soComercial=()=>minhaFuncao()==='comercial'; // 💼 só a tela Novo cliente, nada mais
@@ -5643,7 +5643,7 @@ async function saveConfig(){
     try{await window.floowAuth.salvarEquipe(users.map(u=>({email:u.email,nome:u.name.trim(),papel:u.isAdmin?'admin':(u.isCS?'cs':'operacao')})));}
     catch(e){toast('⚠️ Não salvei os acessos no banco: '+e.message);return;}
   }
-  state.users=users.map(u=>({id:u.id,name:u.name.trim()||u.email.split('@')[0],email:u.email.trim(),...(window.floowAuth?{}:{pass:u.pass}),isAdmin:!!u.isAdmin,isCS:!!u.isCS&&!u.isAdmin&&!u.isViewer,soLeitura:!!u.soLeitura&&!!u.isCS&&!u.isAdmin&&!u.isViewer,isViewer:!!u.isViewer&&!u.isAdmin,isTrafego:!!u.isTrafego&&!u.isAdmin&&!u.isCS&&!u.isViewer,funcao:['roteiros','editor','catalogo','comercial'].includes(funcaoDe(u))?funcaoDe(u):'',verTipos:(u.isViewer&&!u.isAdmin)?(u.verTipos||[]).filter(d=>types.find(t=>t.id===d)):[],googleSync:!!u.googleSync,color:u.color||'#888888',demands:(u.demands||[]).filter(d=>types.find(t=>t.id===d))}));
+  state.users=users.map(u=>({id:u.id,name:u.name.trim()||u.email.split('@')[0],email:u.email.trim(),...(window.floowAuth?{}:{pass:u.pass}),isAdmin:!!u.isAdmin,isCS:!!u.isCS&&!u.isAdmin&&!u.isViewer,soLeitura:!!u.soLeitura&&!!u.isCS&&!u.isAdmin&&!u.isViewer,isViewer:!!u.isViewer&&!u.isAdmin,isTrafego:!!u.isTrafego&&!u.isAdmin&&!u.isCS&&!u.isViewer,funcao:['roteiros','editor','captacao','catalogo','comercial'].includes(funcaoDe(u))?funcaoDe(u):'',verTipos:(u.isViewer&&!u.isAdmin)?(u.verTipos||[]).filter(d=>types.find(t=>t.id===d)):[],googleSync:!!u.googleSync,color:u.color||'#888888',demands:(u.demands||[]).filter(d=>types.find(t=>t.id===d))}));
   state.types=types.map(t=>({id:t.id,em:(t.em||'📌').trim()||'📌',label:t.label.trim(),link:(t.link&&validLinks.has(t.link))?t.link:null,dur:Number(t.dur)||0,online:!!t.online,equipe:!!t.equipe}));
   state.checklist=check.map(c=>({id:c.id,label:c.label.trim()}));
   if(driveDraft){state.driveRoot=(driveDraft.root||'').trim();state.driveTree=(driveDraft.tree||'');

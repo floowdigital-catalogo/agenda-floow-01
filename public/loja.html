@@ -164,7 +164,7 @@ details.card summary::-webkit-details-marker{display:none}
 .tour-furo{position:absolute;border-radius:20px;box-shadow:0 0 0 9999px rgba(0,0,0,.72),0 0 0 3px var(--brand);transition:all .25s ease;pointer-events:none}
 .tour-bal{position:absolute;left:16px;right:16px;max-width:520px;margin:0 auto;background:#1B1E25;border:1px solid rgba(245,180,0,.35);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:6px;box-shadow:0 18px 50px rgba(0,0,0,.6);animation:tsobe .2s ease}
 /* ✨ LAYOUT v3 (simples): 4 abas + botão + no meio · tela Mais em lista · Seu projeto */
-nav.tab .in2{grid-template-columns:1fr 1fr 74px 1fr 1fr;align-items:end}
+nav.tab .in2{grid-template-columns:1fr 1fr 70px 1fr 1fr 1fr;align-items:end}
 nav.tab button.mais-btn{justify-self:center;width:58px;height:58px;padding:0;border-radius:50%;background:var(--brand);color:var(--brand-ink);display:flex;align-items:center;justify-content:center;transform:translateY(-18px);box-shadow:0 10px 24px rgba(245,180,0,.42),0 0 0 5px #0D0F13}
 nav.tab button.mais-btn.on{background:#FFD45C}
 nav.tab button.mais-btn:active{transform:translateY(-18px) scale(.94)}
@@ -229,7 +229,27 @@ input[type=date].in{-webkit-appearance:none;appearance:none;display:block;text-a
 .qt{display:flex;align-items:center;gap:4px}.qt button{width:44px;height:44px;border-radius:13px;border:1px solid var(--line);background:var(--card2);font-size:20px;font-weight:800}.qt span{min-width:26px;text-align:center;font-weight:800}
 .obr{color:var(--brand)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-</style>
+/* 🏭 Fábrica */
+.fab-seg{display:flex;background:var(--card2);border-radius:14px;padding:4px;margin-bottom:12px}.fab-seg button{flex:1;border:0;background:none;color:var(--mut);font:inherit;font-weight:800;font-size:13px;padding:9px 0;border-radius:11px}.fab-seg button.on{background:var(--brand);color:var(--brand-ink)}
+.fab-kp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.fab-kp div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}.fab-kp b{font-family:'Space Grotesk',Manrope,sans-serif;font-size:24px;display:block}.fab-kp span{font-size:12px;color:var(--mut);font-weight:700}
+.fab-it{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:10px 0;color:inherit;font:inherit}.fab-it:first-child{border-top:0}
+.fab-it .tx{flex:1;min-width:0}.fab-it .tx b{display:block;font-size:14px}.fab-it .tx small{color:var(--mut);font-size:12px}
+.fab-ft{width:42px;height:52px;border-radius:9px;background:var(--card2);flex:none;display:grid;place-items:center;font-size:20px;overflow:hidden}.fab-ft img{width:100%;height:100%;object-fit:cover}.fab-ft.big{width:64px;height:80px;border-radius:12px}
+.fab-mg{display:flex;gap:3px;margin-top:6px}.fab-mg i{flex:1;height:6px;border-radius:3px;background:var(--ok);max-width:28px}.fab-mg i.l{background:var(--brand)}.fab-mg i.z{background:var(--bad)}
+.fab-pr{display:flex;gap:12px;align-items:center}
+.fab-tot{display:flex;gap:8px;margin-top:12px}.fab-tot div{flex:1;background:var(--card2);border-radius:12px;padding:8px 10px}.fab-tot b{font-family:'Space Grotesk',Manrope,sans-serif;font-size:20px;display:block}.fab-tot span{font-size:11px;color:var(--mut)}
+.fab-gr{width:100%;border-collapse:separate;border-spacing:4px}.fab-gr th{font-size:11px;color:var(--mut);text-align:center}.fab-gr td{background:var(--card2);border-radius:10px;text-align:center;padding:2px;min-width:48px}
+.fab-gr td.c{background:none;text-align:left;font-weight:700;font-size:13px;white-space:nowrap;min-width:0}
+.fab-gr input{width:100%;background:none;border:0;color:var(--txt);text-align:center;font:700 16px 'Space Grotesk',Manrope,sans-serif;padding:8px 0}
+.fab-gr td.l{background:var(--warn-bg)}.fab-gr td.l input{color:var(--brand)}.fab-gr td.z{background:var(--bad-bg)}.fab-gr td.z input{color:var(--bad)}
+.fab-gr small{display:block;font-size:9px;color:var(--blue);font-weight:700;padding-bottom:4px}
+.fab-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:1px solid rgba(255,255,255,.2)}
+.fab-leg{display:flex;gap:12px;font-size:11px;color:var(--mut);margin-top:6px;flex-wrap:wrap}.fab-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}.fab-leg i.l{background:var(--warn-bg);border:1px solid var(--brand)}.fab-leg i.z{background:var(--bad-bg);border:1px solid var(--bad)}
+.fab-q{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.fab-q label span{display:block;text-align:center;font-size:11px;color:var(--mut);font-weight:800;margin-bottom:4px}.fab-q .in{text-align:center;font:700 18px 'Space Grotesk',Manrope,sans-serif}
+.fab-row{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.fab-row:first-of-type{border-top:0}.fab-row .tx{flex:1;min-width:0}.fab-row .tx b{display:block;font-size:14px}.fab-row .tx small{color:var(--mut);font-size:12px}
+.fab-acts{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.fab-bar{height:6px;background:var(--card2);border-radius:9px;margin-top:6px;overflow:hidden}.fab-bar i{display:block;height:100%;background:var(--bad)}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;padding:5px 10px;border-radius:99px;white-space:nowrap}.p-blue{background:var(--blue-bg);color:var(--blue)}.p-ok{background:var(--ok-bg);color:var(--ok)}.p-bad{background:var(--bad-bg);color:var(--bad)}.p-warn{background:var(--warn-bg);color:var(--brand)}</style>
 </head>
 <body>
 <div class="app" id="app"></div>
@@ -261,7 +281,8 @@ const ICON={
  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5h.01"/>',
  loja:'<path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9h18"/><path d="M9 20v-6h6v6"/>',
  zap:'<path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/>',
- mais:'<path d="M4 7h16M4 12h16M4 17h16"/>'};
+ mais:'<path d="M4 7h16M4 12h16M4 17h16"/>',
+ fabrica:'<path d="M3 21V10l5 3V10l5 3V6l8 4v11z"/><path d="M7 17h2M12 17h2M17 17h1"/>'};
 const svg=(p,s=22)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 
 // ── sessão (fica só neste aparelho) ──
@@ -357,6 +378,7 @@ async function carregar(){
     else if(a==='produtos'){const r=await chamar('app_produtos');st.dados.produtos=r.produtos;st.coresPlanilha=!!r.cores_planilha;st.corFoto=!!r.cor_foto;}
     else if(a==='excursoes')st.dados.excursoes=(await chamar('app_excursoes',{uf:st.uf})).excursoes;
     else if(a==='projeto'||a==='mais')st.dados.projeto=await chamar('app_projeto');
+    else if(a==='fabrica'){const r=await chamar('app_fabrica');st.dados.fab=r;if(st.fabEd&&st.fabPeca){const p=(r.produtos||[]).find(x=>x.id===st.fabPeca);if(p)st.fabEd=Object.assign({},p.estoque);}}
     if(st.aba!==a)return; // trocou de tela enquanto carregava
     render();
     if(a==='projeto')projMarcarVisto();
@@ -366,7 +388,7 @@ async function carregar(){
 }
 function somaDias(s,n){const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10);}
 // telas: 4 abas embaixo (Início, Pedidos, Produtos, Mais) + o botão + (registrar venda); o resto fica dentro de Mais
-const SOB_MAIS=['projeto','excursoes','playbook','clientes','relatorios','historico','config','compartilhar','dados','info'];
+const SOB_MAIS=['projeto','excursoes','playbook','clientes','relatorios','historico','config','compartilhar','dados','info','suporte'];
 const SOB_CONFIG=['compartilhar','dados','info'];
 const ANTIGAS={vendas:'pedidos',site:'produtos',registrar:'vender'}; // nomes do layout anterior
 function ir(aba,sub){aba=sub?(ANTIGAS[sub]||sub):(ANTIGAS[aba]||aba);st.aba=aba;render();carregar();window.scrollTo(0,0);}
@@ -652,9 +674,139 @@ function telaMais(){
   return `<div class="h2">Mais</div>
     ${sec('Projeto')}<div class="lista">${it('projeto','📅','Seu projeto','Agenda: o que a FLOOW marcou e já fez',n?`<span class="bdg">${n}</span>`:'')}</div>
     ${sec('Vendas')}<div class="lista">${it('clientes','👥','Clientes','Quem comprou e quem sumiu')}${it('playbook','📖','Playbook de vendas','Mensagens prontas para o WhatsApp')}${it('excursoes','🚌','Excursões','Busque pela cidade da cliente')}</div>
+    ${sec('Ajuda')}<div class="lista">${it('suporte','💬','Suporte FLOOW','Fale com o time da FLOOW no WhatsApp')}</div>
     ${sec('Análise')}<div class="lista">${it('relatorios','📊','Relatórios','Vendas por dia, origens, produtos e cidades')}${it('historico','📜','Vendas registradas','Últimos 90 dias')}</div>
     ${sec('Configurações')}<div class="lista">${it('compartilhar','🔗','Compartilhar catálogo','Link e mensagens prontas')}${it('dados','🏬','Dados da loja','WhatsApp, pedido mínimo, endereço')}${it('info','🔔','Aviso e ajuda',av)}${S.lojas&&S.lojas.length>1?`<button class="mi" onclick="trocarLoja()"><span class="ic">🔁</span><span class="tx">Trocar de loja<small>Você tem acesso a ${S.lojas.length} lojas</small></span><span class="seta">›</span></button>`:''}</div>
     <div class="lista" style="margin-top:6px"><button class="mi" style="color:var(--bad)" onclick="if(confirm('Sair do app neste aparelho?'))sair()"><span class="ic">↩</span><span class="tx">Sair<small>${esc(S.email||'')}</small></span></button></div>`;
+}
+// 🏭 FÁBRICA (27/11/2026): estoque do fabricante. Abinhas 📦 Estoque · 🧵 Produção · 🔥 Produzir.
+// O servidor guarda o estoque por "Cor|Tam" em cada peça; pedido novo reserva, "Virou venda" desconta,
+// "Não fechou" devolve, zerou → esgota no catálogo sozinho. Peça só entra no controle depois da 1ª contagem.
+const FAB_ABAS=[['estoque','📦 Estoque'],['producao','🧵 Produção'],['produzir','🔥 Produzir']];
+const fabCores=p=>(p.cores&&p.cores.length?p.cores:[{nome:'',hex:''}]);
+const fabTams=p=>{const t=(p.tamanhos||[]).filter(Boolean);if(t.length)return t;const s=new Set();Object.keys(p.estoque||{}).forEach(k=>s.add(k.split('|')[1]));return s.size?[...s]:['Único'];};
+const fabK=(c,t)=>(c||'')+'|'+t;
+const fabSoma=o=>Object.values(o||{}).reduce((s,n)=>s+(Number(n)||0),0);
+const fabControla=p=>Object.keys(p.estoque||{}).length>0;
+const fabDia=d=>d?d.split('-').reverse().slice(0,2).join('/'):'';
+const fabFalta=d=>{if(!d)return null;return Math.round((new Date(d+'T12:00:00')-new Date(hoje()+'T12:00:00'))/864e5);};
+function fabProd(id){return ((st.dados.fab&&st.dados.fab.produtos)||[]).find(p=>p.id===id);}
+function telaFabrica(){
+  const d=st.dados.fab;if(!d)return '<div class="h2">🏭 Fábrica</div><div class="sk" style="height:320px"></div>';
+  if(!d.ligada)return `<div class="h2">🏭 Fábrica</div><div class="card" style="text-align:center;padding:22px 18px">
+    <div style="font-size:42px">🏭</div><div style="font-size:19px;font-weight:800;margin:8px 0 6px">Controle o estoque pelo celular</div>
+    <div class="mut" style="text-align:left;line-height:1.6;margin:10px 0 16px">📦 Quantas peças tem de cada <b>cor e tamanho</b><br>🧵 O que está <b>em produção</b> e quando chega<br>🔥 Aviso do que está <b>acabando</b><br>✅ Vendeu, o estoque <b>baixa sozinho</b> e o catálogo <b>esgota e volta</b> sozinho</div>
+    <button class="btn pri big" onclick="fabLigar()">Começar a usar</button>
+    <div class="dica" style="margin-top:10px">Depois é só lançar a quantidade de cada peça. Peça sem quantidade continua como está hoje.</div></div>`;
+  if(st.fabPeca)return telaFabPeca();
+  if(st.fabNova)return telaFabNova();
+  const aba=st.fabAba||'estoque';
+  const seg=`<div class="fab-seg">${FAB_ABAS.map(([k,t])=>`<button class="${aba===k?'on':''}" onclick="st.fabAba='${k}';render()">${t}</button>`).join('')}</div>`;
+  return `<div class="h2">🏭 Fábrica</div>${seg}${aba==='producao'?fabProducao():aba==='produzir'?fabProduzir():fabEstoque()}`;
+}
+function fabEstoque(){
+  const d=st.dados.fab,ps=d.produtos,emProd={};
+  d.producoes.filter(x=>x.status==='andamento').forEach(x=>{emProd[x.produto_id]=(emProd[x.produto_id]||0)+fabSoma(x.grade);});
+  const ctrl=ps.filter(fabControla);let tot=0,res=0,esg=0;
+  ctrl.forEach(p=>{tot+=fabSoma(p.estoque);res+=fabSoma(p.reservado);fabCores(p).forEach(c=>fabTams(p).forEach(t=>{if((p.estoque[fabK(c.nome,t)]||0)<=0&&(fabK(c.nome,t) in p.estoque))esg++;}));});
+  const b=(st.fabBusca||'').toLowerCase();
+  const ls=ps.slice().sort((a,b2)=>(fabControla(b2)-fabControla(a)));
+  const barra=p=>{const cs=[];fabCores(p).forEach(c=>fabTams(p).forEach(t=>{const k=fabK(c.nome,t);if(!(k in p.estoque))return;const n=p.estoque[k]||0,v=(p.vendido30[k]||0)/30;cs.push(n<=0?'z':(v>0&&n/v<=7)||n<=3?'l':'');}));return cs.length?`<div class="fab-mg">${cs.slice(0,24).map(c=>`<i class="${c}"></i>`).join('')}</div>`:'';};
+  const linha=p=>{const c=fabControla(p),n=fabSoma(p.estoque),acab=c?Object.keys(p.estoque).filter(k=>{const q=p.estoque[k]||0,v=(p.vendido30[k]||0)/30;return q>0&&((v>0&&q/v<=7)||q<=3);}).length:0,z=c?Object.values(p.estoque).filter(q=>(q||0)<=0).length:0;
+    return `<button class="fab-it" data-n="${esc(String(p.nome).toLowerCase())}" style="${b&&!String(p.nome).toLowerCase().includes(b)?'display:none':''}" onclick="fabAbrirPeca('${p.id}')"><span class="fab-ft">${p.foto?`<img src="${esc(p.foto.split('#')[0])}" alt="" loading="lazy">`:'👗'}</span>
+      <span class="tx"><b>${esc(p.nome)}</b><small>${c?`${n} peças${acab?` · ${acab} acabando`:''}${z?` · ${z} esgotado${z>1?'s':''}`:''}`:'toque para lançar o estoque'}</small>${c?barra(p):''}</span>
+      ${emProd[p.id]?`<span class="pill p-blue">🧵 ${emProd[p.id]}</span>`:''}</button>`;};
+  return `<div class="fab-kp"><div><b>${tot}</b><span>peças em estoque</span></div><div><b style="color:var(--brand)">${res}</b><span>reservadas em pedidos</span></div>
+      <div><b style="color:var(--blue)">${Object.values(emProd).reduce((s,n)=>s+n,0)}</b><span>em produção</span></div><div><b style="color:var(--bad)">${esg}</b><span>tamanhos esgotados</span></div></div>
+    <input class="in" placeholder="🔍 Buscar peça…" value="${esc(st.fabBusca||'')}" oninput="st.fabBusca=this.value;const b=this.value.toLowerCase();document.querySelectorAll('.fab-it[data-n]').forEach(e=>e.style.display=!b||e.dataset.n.includes(b)?'':'none')" style="margin-bottom:12px">
+    ${ctrl.length?'':'<div class="dica" style="margin:-4px 0 12px">Toque numa peça e coloque quantas tem de cada cor e tamanho. A partir daí o estoque se controla sozinho.</div>'}
+    <div class="card" style="padding:4px 14px">${ls.map(linha).join('')||'<div class="mut" style="padding:14px 0">Nenhuma peça.</div>'}</div>`;
+}
+function fabAbrirPeca(id){const p=fabProd(id);if(!p)return;st.fabPeca=id;st.fabEd=Object.assign({},p.estoque);render();window.scrollTo(0,0);}
+function telaFabPeca(){
+  const p=fabProd(st.fabPeca);if(!p){st.fabPeca=null;return telaFabrica();}
+  const cs=fabCores(p),ts=fabTams(p),ed=st.fabEd||{},vend=fabSoma(p.vendido30),res=fabSoma(p.reservado);
+  const prods=st.dados.fab.producoes.filter(x=>x.produto_id===p.id&&x.status==='andamento');
+  const cel=(c,t)=>{const k=fabK(c.nome,t),q=ed[k],v=(p.vendido30[k]||0)/30,cls=q==null||q===''?'':(Number(q)<=0?'z':((v>0&&q/v<=7)||q<=3?'l':''));
+    return `<td class="${cls}"><input inputmode="numeric" value="${q==null?'':esc(q)}" placeholder="–" onfocus="this.select()" oninput="st.fabEd['${esc(k).replace(/'/g,"\\'")}']=this.value===''?null:Math.max(0,parseInt(this.value)||0)">${p.reservado[k]?`<small>${p.reservado[k]} reserv.</small>`:''}</td>`;};
+  return `<button class="link voltar" onclick="st.fabPeca=null;render()">‹ Fábrica</button>
+    <div class="card"><div class="fab-pr"><span class="fab-ft big">${p.foto?`<img src="${esc(p.foto.split('#')[0])}" alt="">`:'👗'}</span><div><b style="font-size:17px">${esc(p.nome)}</b><div class="mut">${p.preco?brl(p.preco):''}</div>
+      ${prods.map(x=>`<div style="margin-top:6px"><span class="pill p-blue">🧵 ${fabSoma(x.grade)} chegando${x.previsao?' dia '+fabDia(x.previsao):''}${x.cor?' · '+esc(x.cor):''}</span></div>`).join('')}</div></div>
+      <div class="fab-tot"><div><b>${fabSoma(p.estoque)}</b><span>em estoque</span></div><div><b style="color:var(--brand)">${res}</b><span>reservadas</span></div><div><b style="color:var(--ok)">${vend}</b><span>vendidas (30d)</span></div></div></div>
+    <div class="card"><span class="lbl">Quantas tem de cada · toque no número para corrigir</span>
+      <div style="overflow-x:auto"><table class="fab-gr"><tr><th></th>${ts.map(t=>`<th>${esc(t)}</th>`).join('')}</tr>
+      ${cs.map(c=>`<tr><td class="c">${c.hex?`<span class="fab-dot" style="background:${esc(c.hex)}"></span>`:''}${esc(c.nome||'Todas')}</td>${ts.map(t=>cel(c,t)).join('')}</tr>`).join('')}</table></div>
+      <div class="fab-leg"><span><i class="l"></i>acabando</span><span><i class="z"></i>esgotado no catálogo</span><span>– sem controle</span></div></div>
+    <div class="row"><button class="btn big" onclick="fabSalvarPeca()">💾 Salvar contagem</button><button class="btn pri big" onclick="fabNovaProducao('${p.id}')">🧵 Nova produção</button></div>`;
+}
+async function fabSalvarPeca(){
+  const p=fabProd(st.fabPeca);if(!p)return;const est={};
+  Object.entries(st.fabEd||{}).forEach(([k,v])=>{if(v!=null&&v!=='')est[k]=Math.max(0,parseInt(v)||0);});
+  try{await chamar('app_estoque_salvar',{id:p.id,estoque:est});toast('✓ Estoque salvo');p.estoque=est;st.fabPeca=null;carregar();}catch(e){toast(e.message);}
+}
+function fabNovaProducao(pid){
+  const p=pid?fabProd(pid):null;st.fabNova={produto_id:p?p.id:'',cor:p?(fabCores(p)[0].nome||''):'',grade:{},previsao:'',local:''};st.fabPeca=null;render();window.scrollTo(0,0);
+}
+function telaFabNova(){
+  const n=st.fabNova,ps=st.dados.fab.produtos,p=fabProd(n.produto_id);
+  const tot=fabSoma(n.grade);
+  return `<button class="link voltar" onclick="st.fabNova=null;st.fabAba='producao';render()">‹ Fábrica</button><div class="h2">🧵 Nova produção</div>
+    <div class="card"><label class="f"><span>Peça</span><select class="in" onchange="st.fabNova.produto_id=this.value;const q=fabProd(this.value);st.fabNova.cor=q?(fabCores(q)[0].nome||''):'';st.fabNova.grade={};render()"><option value="">— escolha a peça —</option>${ps.map(x=>`<option value="${x.id}" ${x.id===n.produto_id?'selected':''}>${esc(x.nome)}</option>`).join('')}</select></label>
+    ${p?`${fabCores(p).length>1||fabCores(p)[0].nome?`<span class="lbl" style="margin-top:6px">Cor</span><div class="chips" style="gap:6px;flex-wrap:wrap">${fabCores(p).map(c=>`<button class="chip${n.cor===c.nome?' on':''}" onclick="st.fabNova.cor='${esc(c.nome).replace(/'/g,"\\'")}';render()">${esc(c.nome)}</button>`).join('')}</div>`:''}
+      <span class="lbl" style="margin-top:14px">Quantas peças de cada tamanho</span>
+      <div class="fab-q">${fabTams(p).map(t=>`<label><span>${esc(t)}</span><input class="in" inputmode="numeric" value="${n.grade[t]||''}" placeholder="0" onfocus="this.select()" oninput="st.fabNova.grade['${esc(t).replace(/'/g,"\\'")}']=Math.max(0,parseInt(this.value)||0);const e=document.getElementById('fabTot');if(e)e.textContent=fabSoma(st.fabNova.grade)"></label>`).join('')}</div>
+      <div style="margin:10px 0 4px">Total: <b id="fabTot" style="font-family:'Space Grotesk',Manrope;font-size:18px">${tot}</b> peças</div>
+      <label class="f" style="margin-top:10px"><span>Previsão de ficar pronto</span><input class="in" type="date" value="${esc(n.previsao)}" min="${hoje()}" onchange="st.fabNova.previsao=this.value"></label>
+      <label class="f"><span>Onde está sendo feito (opcional)</span><input class="in" maxlength="80" value="${esc(n.local)}" placeholder="Ex.: Facção da Rosa / produção própria" oninput="st.fabNova.local=this.value"></label>`:''}
+    </div>${p?`<button class="btn pri big" onclick="fabSalvarProducao()">Salvar produção</button><div class="dica" style="text-align:center;margin-top:8px">Quando ficar pronto, toque em ✅ Chegou e as peças entram no estoque.</div>`:''}`;
+}
+async function fabSalvarProducao(){
+  const n=st.fabNova;if(!n.produto_id){toast('Escolha a peça');return;}if(!fabSoma(n.grade)){toast('Coloque a quantidade de pelo menos um tamanho');return;}
+  try{await chamar('app_producao_salvar',{producao:n});toast('🧵 Produção salva');st.fabNova=null;st.fabAba='producao';carregar();}catch(e){toast(e.message);}
+}
+function fabProducao(){
+  const d=st.dados.fab,anda=d.producoes.filter(x=>x.status==='andamento'),che=d.producoes.filter(x=>x.status==='chegou').slice(0,10);
+  const nome=x=>{const p=fabProd(x.produto_id);return esc(p?p.nome:'Peça')+(x.cor?' · '+esc(x.cor):'');};
+  const prazo=x=>{const f=fabFalta(x.previsao);if(f==null)return '<span class="pill p-blue">sem data</span>';return `<span class="pill ${f<0?'p-bad':f<=3?'p-warn':'p-blue'}">📅 ${f<0?`atrasada ${-f} dia${f===-1?'':'s'}`:`chega ${fabDia(x.previsao)} · ${f===0?'hoje':'faltam '+f+' dia'+(f===1?'':'s')}`}</span>`;};
+  return `<button class="btn pri big" style="margin-bottom:12px" onclick="fabNovaProducao()">➕ Nova produção</button>
+    <div class="card"><span class="lbl">Em andamento</span>${anda.map(x=>`<div class="fab-row"><div class="tx"><b>${nome(x)}</b><small>${fabSoma(x.grade)} peças · ${Object.entries(x.grade).map(([t,q])=>esc(t)+' '+q).join(' · ')}${x.local?' · '+esc(x.local):''}</small><div style="margin-top:6px">${prazo(x)}</div></div>
+      <div class="fab-acts"><button class="btn pri" onclick="fabChegou(${x.id})">✅ Chegou</button><button class="link" style="color:var(--mut);font-size:12px" onclick="fabCancelar(${x.id})">cancelar</button></div></div>`).join('')||'<div class="mut">Nada em produção. Toque em ➕ Nova produção quando mandar cortar/costurar.</div>'}</div>
+    ${che.length?`<div class="card"><span class="lbl">Chegou recentemente</span>${che.map(x=>{const a=fabSoma(x.grade),c=fabSoma(x.chegou||x.grade);return `<div class="fab-row"><div class="tx"><b>${nome(x)}</b><small>${c} peças · entrou no estoque ${x.chegou_em?new Date(x.chegou_em).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}):''}${c<a?` · veio ${a-c} a menos`:''}</small></div><span class="pill p-ok">✓</span></div>`;}).join('')}</div>`:''}`;
+}
+async function fabChegou(id){
+  const x=st.dados.fab.producoes.find(y=>y.id===id);if(!x)return;
+  const txt=Object.entries(x.grade).map(([t,q])=>t+': '+q).join(', ');
+  const r=prompt(`Chegou tudo? Confira e corrija se veio diferente (tamanho: quantidade):\n\n`,txt);if(r==null)return;
+  const g={};r.split(',').forEach(s=>{const m=s.split(':');if(m.length===2){const t=m[0].trim(),q=parseInt(m[1]);if(t&&q>=0)g[t]=q;}});
+  try{await chamar('app_producao_chegou',{id,grade:g});toast('✅ Entrou no estoque');carregar();}catch(e){toast(e.message);}
+}
+async function fabCancelar(id){if(!confirm('Cancelar essa produção? Nada entra no estoque.'))return;try{await chamar('app_producao_cancelar',{id});toast('Produção cancelada');carregar();}catch(e){toast(e.message);}}
+function fabProduzir(){
+  const d=st.dados.fab,acab=[],parado=[];
+  d.produtos.forEach(p=>{
+    if(!fabControla(p))return;
+    Object.entries(p.estoque).forEach(([k,q])=>{const v=(p.vendido30[k]||0)/30;if(v>0){const dias=q/v;if(dias<=14)acab.push({p,k,q,v,dias});}});
+    if(fabSoma(p.estoque)>0&&fabSoma(p.vendido30)===0)parado.push(p);
+  });
+  acab.sort((a,b)=>a.dias-b.dias);
+  const kTxt=k=>{const [c,t]=k.split('|');return esc(t)+(c?' '+esc(c):'');};
+  return `<div class="card"><span class="lbl">🔥 Produzir agora · acaba em poucos dias</span>${acab.slice(0,20).map(x=>`<button class="fab-it" onclick="fabNovaProducao('${x.p.id}')"><span class="tx"><b>${esc(x.p.nome)} · ${kTxt(x.k)}</b><small>restam ${x.q} · vende ${x.v>=1?Math.round(x.v)+' por dia':Math.round(x.v*7)+' por semana'} · ${x.q<=0?'esgotado':'acaba em ~'+Math.max(1,Math.round(x.dias))+' dia'+(Math.round(x.dias)>1?'s':'')}</small><div class="fab-bar"><i style="width:${Math.max(8,100-Math.round(x.dias/14*100))}%"></i></div></span></button>`).join('')||'<div class="mut">Nada acabando pelo ritmo de venda dos últimos 30 dias 👍</div>'}</div>
+    <div class="card"><span class="lbl">😴 Parado há 30 dias · pensar em promoção</span>${parado.slice(0,15).map(p=>`<button class="fab-it" onclick="fabAbrirPeca('${p.id}')"><span class="tx"><b>${esc(p.nome)}</b><small>${fabSoma(p.estoque)} peças · nenhuma venda em 30 dias</small></span><span class="pill p-warn">Promo</span></button>`).join('')||'<div class="mut">Nenhuma peça parada 👍</div>'}</div>
+    <div class="dica">O ritmo vem das vendas dos últimos 30 dias (pedidos que viraram venda e vendas registradas no app).</div>`;
+}
+async function fabLigar(){try{await chamar('app_fabrica_ligar',{ligado:true});toast('🏭 Fábrica ligada');carregar();}catch(e){toast(e.message);}}
+
+// 💬 SUPORTE: falar com o CS da FLOOW pelo WhatsApp, já dizendo a loja e o assunto
+const SUPORTE_ZAP='558197548687'; // número do CS da FLOOW (o mesmo da enquete e das vitórias)
+const SUP_ASSUNTOS=[['🛒','Pedido ou catálogo','Um pedido não chegou / o catálogo está com problema'],['👗','Produtos e fotos','Quero mudar peça, foto ou preço'],['📣','Anúncios','Dúvida sobre as campanhas'],['📱','Usar o app','Não sei fazer algo no FLOOW APP'],['💬','Outro assunto','']];
+function supLink(assunto){const t=`Oi, FLOOW! Sou da ${S.nome} (#${S.code}).${assunto?' Assunto: '+assunto+'.':''} Preciso de ajuda com: `;return 'https://wa.me/'+SUPORTE_ZAP+'?text='+encodeURIComponent(t);}
+function telaSuporte(){
+  return `<div class="h2">💬 Suporte FLOOW</div>
+    <div class="card" style="text-align:center;padding:20px 16px"><div style="font-size:40px">🎧</div><div style="font-size:18px;font-weight:800;margin:6px 0 4px">Fale com o time da FLOOW</div>
+      <div class="mut" style="margin-bottom:14px">Atendimento pelo WhatsApp, em horário comercial.</div>
+      <a class="btn pri big" style="background:#25D366;border-color:#25D366;color:#fff;text-decoration:none" href="${supLink('')}" target="_blank" rel="noopener">💬 Chamar no WhatsApp</a></div>
+    <div class="card"><span class="lbl">Ou escolha o assunto</span><div class="lista" style="margin:0">${SUP_ASSUNTOS.map(([ic,t,s])=>`<a class="mi" style="text-decoration:none;color:inherit" href="${supLink(t)}" target="_blank" rel="noopener"><span class="ic">${ic}</span><span class="tx">${t}${s?`<small>${s}</small>`:''}</span><span class="seta">›</span></a>`).join('')}</div></div>
+    <div class="dica" style="text-align:center">A mensagem já vai com o nome e o número da sua loja.</div>`;
 }
 // rascunho da venda: fica guardado enquanto a tela recarrega (e zera ao trocar de loja)
 const CRIATIVOS=['T1','T2','T3','T4','M1','M2','M3','M4','B1','B2','B3','B4'];
@@ -1088,7 +1240,7 @@ function render(){
   if(st.aba==='compartilhar'){const link=linkCatalogo();st.__msgs=[`Olá! 😍 Conheça a coleção da ${S.nome} no atacado: escolha as peças, monte seu pedido e mande direto no nosso WhatsApp 👉 ${link}`,`Chegou novidade na ${S.nome}! 🔥 Veja as peças novas e garanta as suas antes de esgotar: ${link}`,`🛍️ Catálogo atacado · pedido pelo WhatsApp 👇\n${link}`];}
   const TELAS={inicio:telaInicio,pedidos:telaPedidos,vender:telaVender,produtos:telaProdutos,mais:telaMais,projeto:telaProjeto,excursoes:telaExcursoes,
     playbook:()=>'<div class="h2">Playbook de vendas</div>'+telaPlaybook(),clientes:()=>'<div class="h2">Clientes</div>'+telaClientes(),relatorios:telaRelatorios,
-    historico:()=>'<div class="h2">Vendas registradas</div>'+telaHistorico(),config:telaConfig,compartilhar:telaCompartilhar,dados:telaDados,info:telaInfo};
+    historico:()=>'<div class="h2">Vendas registradas</div>'+telaHistorico(),config:telaConfig,compartilhar:telaCompartilhar,dados:telaDados,info:telaInfo,fabrica:telaFabrica,suporte:telaSuporte};
   if(!TELAS[st.aba])st.aba='inicio';
   const volta=SOB_MAIS.includes(st.aba)?voltar():'';
   const tela=volta+TELAS[st.aba]();
@@ -1099,7 +1251,7 @@ function render(){
     <main>${tela}</main>
     <nav class="tab" aria-label="Menu"><div class="in2">${bt('inicio','Início')}${bt('pedidos','Pedidos',novos)}
       <button class="mais-btn${st.aba==='vender'?' on':''}" data-tour="vender" onclick="ir('vender')" aria-label="Registrar venda" title="Registrar venda">${svg('<path d="M12 5v14M5 12h14"/>',30)}</button>
-      ${bt('produtos','Site')}${bt('mais','Mais',nProj)}</div></nav>`;
+      ${bt('produtos','Site')}${bt('fabrica','Fábrica')}${bt('mais','Mais',nProj)}</div></nav>`;
 }
 function saud(){const h=new Date().getHours();return h<12?'Bom dia':h<18?'Boa tarde':'Boa noite';}
 

@@ -862,6 +862,23 @@
   .chk-b{width:22px;text-align:center}
   .chk-msg{width:100%;min-height:520px;font-size:13.5px;line-height:1.5;resize:vertical}
   @media(max-width:800px){.chk-grid{grid-template-columns:1fr}.chk-msg{min-height:340px}}
+  /* 🚀 Implantação do APP FLOOW */
+  .im-funil{display:grid;gap:8px;margin:12px 0}
+  .im-f{background:var(--surface-2);border:1px solid var(--line);border-radius:14px;padding:10px 12px;text-align:left;color:var(--txt);font:inherit;cursor:pointer}
+  .im-f.on{border-color:var(--brand);box-shadow:0 0 0 1px var(--brand) inset}.im-f .n{font-size:24px;font-weight:800;line-height:1.1}.im-f.ok .n{color:#36d399}
+  .im-f .l{font-size:12px;color:var(--txt-dim);margin-top:2px}.im-f .q{font-size:11px;color:var(--txt-faint);margin-top:5px}
+  .im-tb{border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .im-r{display:grid;grid-template-columns:minmax(180px,250px) 1fr auto;gap:12px;align-items:center;padding:10px 14px;border-top:1px solid var(--line)}.im-r:first-child{border-top:0}
+  .im-nm b{display:block}.im-nm small{color:var(--txt-faint);font-size:12px}
+  .im-pass{display:flex;gap:4px;min-width:0}
+  .im-p{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--txt-faint);flex:1;min-width:0}
+  .im-p i{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:11px;flex:none;border:2px solid var(--line)}
+  .im-p.ok i{background:#36d399;border-color:#36d399;color:#053}.im-p.ok{color:var(--txt-dim)}
+  .im-p.now i{border-color:var(--brand)}.im-p.now{color:var(--brand);font-weight:800}
+  .im-p span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .im-acao{text-align:right}.im-who{font-size:10.5px;color:var(--txt-faint);margin-top:3px}
+  .im-sem{background:none;border:0;color:var(--txt-faint);font:inherit;font-size:11px;cursor:pointer;margin-top:2px;padding:0}.im-sem:hover{color:#f2675c}
+  @media(max-width:900px){.im-r{grid-template-columns:1fr}.im-acao{text-align:left}.im-funil{grid-template-columns:repeat(3,1fr)!important}}
   /* 🏆 Vitórias do dia */
   .vit-top{display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:linear-gradient(135deg,var(--brand-deep),var(--surface) 60%);border:1px solid var(--line);border-radius:18px;padding:18px 20px;margin-bottom:14px}
   .vit-auto{display:flex;align-items:center;gap:12px;min-width:240px;flex:1}
@@ -5934,7 +5951,7 @@ function renderCatDev(w){
     <div style="display:flex;gap:8px;margin-top:8px"><input class="t" type="password" id="catSenhaDev" aria-label="Senha dos catálogos" style="max-width:240px"><button class="btn primary" onclick="const v=$('#catSenhaDev').value.trim();if(v)catDevSenha(v)">Entrar</button></div></div>`;return;}
   if(!catDados){w.innerHTML=`<div class="panel"><div class="empty-hint">${catCarregando?'Carregando as lojas…':esc(catErro||'Sem dados')}</div>${catErro?'<button class="btn" onclick="catCarregar()">Tentar de novo</button> <button class="btn ghost" onclick="catDevSenha(\'\')">Trocar a senha</button>':''}</div>`;return;}
   const todas=catDados.lojas||[],off=todas.filter(l=>!l.ativo).length,ls=todas.filter(l=>l.ativo||catVerOff),dt=x=>x?new Date(x).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
-  w.innerHTML=`<div class="panel"><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" onclick="catImportarForm()">📥 Importar um catálogo</button>
+  w.innerHTML=catImplHTML()+`<div class="panel"><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" onclick="catImportarForm()">📥 Importar um catálogo</button>
       <button class="btn" onclick="catNovaForm()">➕ Nova loja</button><button class="btn" id="catConfBtn" onclick="catConferir()">🔍 Conferir páginas</button><button class="btn ghost" onclick="catCarregar()">🔄 Atualizar</button></div>
     <div id="catForm"></div>${catBuscaHTML(off)}
     <div style="overflow-x:auto;margin-top:12px"><table class="res-table"><thead><tr><th>Loja</th><th>Produtos</th><th>Última leitura da planilha</th><th>Situação</th><th></th></tr></thead><tbody>${ls.map(l=>`<tr${catLinhaAttr(l)}${l.ativo?'':' style="opacity:.6"'}>
@@ -5942,6 +5959,62 @@ function renderCatDev(w){
       <td style="text-align:center">${l.produtos||0}</td><td>${dt(l.origem&&l.origem.lido_em)}${l.origem&&l.origem.erro?`<div style="color:#f2675c;font-size:12px">⚠️ ${esc(l.origem.erro)}</div>`:''}</td>
       <td>${!l.ativo?'<span style="color:#f2675c;font-weight:700">● Desligado</span>':l.na_plataforma===true?'<span style="color:#36d399;font-weight:700">🟢 na plataforma</span>':l.na_plataforma===false?'<span style="color:#f5b83d;font-weight:700">🟡 ainda na planilha</span>':'<span class="empty-hint" style="margin:0">⚪ não conferido</span>'}</td>
       <td style="white-space:nowrap">${l.origem&&l.origem.url?`<button class="btn ghost opt-link" onclick="catAtualizarProdutos(['${esc(l.code)}'])">🔄 Produtos</button>`:''}<button class="btn ghost opt-link" onclick="$('#catForm').innerHTML='<div class=&quot;rmap-sec&quot; style=&quot;margin-top:12px&quot;><h3>🔄 Atualização na hora</h3><div id=&quot;catSincBox&quot;></div></div>';catChaveSinc('${esc(l.code)}')">🔗 Endereço</button></td></tr>`).join('')}</tbody></table></div></div>`;catFiltrar();
+}
+/* 🚀 IMPLANTAÇÃO DO APP FLOOW (26/11/2026): todos os clientes ativos do Gestão, em que etapa cada um está e o próximo passo.
+   Etapas: criar loja → catálogo (link importado) → página ligada à plataforma → produtos → acesso ao app → 1º pedido.
+   O desenvolvedor de catálogo (Nathan) vê só as 4 primeiras (as dele) e não vê dados de venda.
+   "🚫 Não vai ter catálogo" (só FLOOW) grava c.semCatalogo no cliente e tira da fila. */
+const IMPL_ETAPAS=[['criar','Criar a loja','Nathan'],['cat','Fazer o catálogo','Nathan'],['lig','Ligar a página','Nathan'],['prod','Produtos','Nathan'],['acesso','Acesso ao app','CS'],['ped','1º pedido','Loja'],['ok','Tudo pronto','']];
+const IMPL_PASSOS=[['Loja','loja'],['Catálogo','cat'],['Ligado','lig'],['Produtos','prod'],['Acesso','acesso'],['1º pedido','ped']];
+let catImplFiltro=null,catImplAberto=true,catImplTodos=false;
+function catImplLinhas(){
+  const lj={};(catDados&&catDados.lojas||[]).forEach(l=>{lj[String(l.code)]=l;});const dev=catDev();
+  return state.clients.filter(c=>c.status!=='arquivado'&&!clientInterno(c)&&rastCod(c.code)&&!c.semCatalogo).map(c=>{
+    const l=lj[rastCod(c.code)]||null,f={loja:!!l,cat:!!(l&&l.origem&&l.origem.url),lig:!!(l&&l.na_plataforma===true),prod:!!(l&&l.produtos>0),acesso:!!(l&&l.usuarios>0),ped:!!(l&&l.ultimo_pedido)};
+    let e=!f.loja?'criar':!f.cat?'cat':!f.lig?'lig':!f.prod?'prod':!f.acesso?'acesso':!f.ped?'ped':'ok';
+    if(dev&&['acesso','ped'].includes(e))e='ok'; // para o Nathan, depois dos produtos já está pronto
+    if(l&&!l.ativo)e='off';
+    return {c,l,f,e};
+  }).sort((a,b)=>byCode(a.c,b.c));
+}
+function catImplAcao(x){
+  const code=esc(rastCod(x.c.code));
+  if(x.e==='criar')return ['➕ Criar loja',`catImplCriar('${code}')`,'Nathan'];
+  if(x.e==='cat')return ['📥 Importar catálogo',`catImplImportar('${code}')`,'Nathan'];
+  if(x.e==='lig')return ['🔍 Conferir página',`catConferir()`,'Nathan'];
+  if(x.e==='prod')return ['🔄 Puxar produtos',`catAtualizarProdutos(['${code}'])`,'Nathan'];
+  if(catDev())return ['🔗 Abrir catálogo',`window.open('${esc((x.l&&x.l.origem&&x.l.origem.url)||(x.l?catLinkLoja(x.l):''))}','_blank')`,''];
+  if(x.e==='acesso')return ['🔑 Dar acesso',`catAbrir('${code}')`,'CS'];
+  if(x.e==='off')return ['▶ Ver a loja',`catAbrir('${code}')`,'FLOOW'];
+  return [x.e==='ped'?'👀 Acompanhar':'✏️ Abrir',`catAbrir('${code}')`,x.e==='ped'?'CS':''];
+}
+function catImplCriar(code){catNovaForm();setTimeout(()=>{const s=$('#cnCli');if(s){s.value=code;s.onchange&&s.onchange();s.dispatchEvent(new Event('change'));}const f=$('#catForm');if(f)f.scrollIntoView({behavior:'smooth',block:'start'});},50);}
+function catImplImportar(code){catImportarForm();setTimeout(()=>{const s=$('#catCli');if(s)s.value=code;const u=$('#catUrl');if(u)u.focus();const f=$('#catForm');if(f)f.scrollIntoView({behavior:'smooth',block:'start'});},50);}
+function catSemCatalogo(cid){const c=clientById(cid);if(!c||!canManage())return;
+  if(!confirm(`Tirar ${c.name} da fila de implantação? (cliente que não vai ter catálogo nem FLOOW APP)\n\nDá para desfazer na ficha do cliente… ou aqui em "Ver quem não vai ter catálogo".`))return;
+  c.semCatalogo=true;touch(c);saveData();renderCatalogosInner();}
+function catComCatalogo(cid){const c=clientById(cid);if(!c)return;delete c.semCatalogo;touch(c);saveData();renderCatalogosInner();}
+function catImplHTML(){
+  if(!catDados)return '';
+  const dev=catDev(),ls=catImplLinhas(),cnt={};ls.forEach(x=>{cnt[x.e]=(cnt[x.e]||0)+1;});
+  const etapas=IMPL_ETAPAS.filter(([k])=>!dev||!['acesso','ped'].includes(k)).concat(cnt.off?[['off','Loja desligada','FLOOW']]:[]);
+  if(catImplFiltro==null||!etapas.some(([k])=>k===catImplFiltro))catImplFiltro=(etapas.find(([k])=>k!=='ok'&&cnt[k])||['ok'])[0];
+  const mostra=ls.filter(x=>x.e===catImplFiltro),passos=dev?IMPL_PASSOS.slice(0,4):IMPL_PASSOS,sem=state.clients.filter(c=>c.semCatalogo&&c.status!=='arquivado');
+  const linha=x=>{let achou=false;const [bt,fn,quem]=catImplAcao(x);
+    const pp=passos.map(([l,k])=>{const ok=k==='loja'?x.f.loja:x.f[k];const cls=ok?'ok':(!achou&&x.e!=='off'?(achou=true,'now'):'');
+      return `<div class="im-p ${cls}"><i>${ok?'✓':''}</i><span>${l}${k==='prod'&&x.l&&x.l.produtos?' ('+x.l.produtos+')':''}</span></div>`;}).join('');
+    return `<div class="im-r"><div class="im-nm"><b>#${esc(x.c.code)} ${esc(x.c.name)}</b><small>${x.e==='ok'?'tudo pronto':x.e==='off'?'loja desligada'+(x.l&&x.l.motivo_off?' ('+esc(x.l.motivo_off)+')':''):'parado em: '+esc((IMPL_ETAPAS.find(z=>z[0]===x.e)||['',''])[1])}${x.c.status==='pausado'?' · ⏸ pausado':''}</small></div>
+      <div class="im-pass">${pp}</div>
+      <div class="im-acao"><button class="btn ${quem==='Nathan'||(!dev&&quem==='CS')?'primary':'ghost'} opt-link" onclick="${fn}">${bt}</button>${quem?`<div class="im-who">quem faz: ${quem}</div>`:''}
+        ${!dev&&canManage()&&x.e==='criar'?`<button class="im-sem" onclick="catSemCatalogo('${x.c.id}')" title="Cliente que não vai ter catálogo: sai da fila">🚫 Não vai ter catálogo</button>`:''}</div></div>`;};
+  return `<div class="panel im-box" style="margin-bottom:14px">
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0">🚀 Implantação do APP FLOOW</h3><span class="empty-hint" style="margin:0">${dev?'Sua fila: clientes ativos que ainda precisam de loja, catálogo ou produtos. Cliente novo no Gestão entra sozinho aqui.':'Todos os clientes ativos do Gestão, em que etapa cada um está e o próximo passo.'}</span>
+      <button class="btn ghost opt-link" style="margin-left:auto" onclick="catImplAberto=!catImplAberto;renderCatalogosInner()">${catImplAberto?'Esconder':'Mostrar'}</button></div>
+    ${catImplAberto?`<div class="im-funil" style="grid-template-columns:repeat(${etapas.length},minmax(0,1fr))">${etapas.map(([k,l,q])=>`<button class="im-f${k==='ok'?' ok':''}${catImplFiltro===k?' on':''}" onclick="catImplFiltro='${k}';catImplTodos=false;renderCatalogosInner()"><div class="n">${cnt[k]||0}</div><div class="l">${l}</div><div class="q">${q?'com '+q:'✓'}</div></button>`).join('')}</div>
+    <div class="im-tb">${(catImplTodos?mostra:mostra.slice(0,8)).map(linha).join('')||'<div class="empty-hint" style="padding:14px">Ninguém nesta etapa 🎉</div>'}</div>
+    ${mostra.length>8?`<div style="text-align:center;margin-top:8px"><button class="btn ghost opt-link" onclick="catImplTodos=!catImplTodos;renderCatalogosInner()">${catImplTodos?'Mostrar menos':'Ver mais '+(mostra.length-8)}</button></div>`:''}
+    ${!dev&&sem.length?`<details style="margin-top:8px"><summary class="empty-hint" style="cursor:pointer;margin:0">Ver quem não vai ter catálogo (${sem.length})</summary>${sem.map(c=>`<div style="display:flex;gap:8px;align-items:center;padding:6px 0"><b>#${esc(c.code)} ${esc(c.name)}</b><button class="btn ghost opt-link" onclick="catComCatalogo('${c.id}')">↩️ Voltar para a fila</button></div>`).join('')}</details>`:''}`:''}
+  </div>`;
 }
 async function catCarregar(){
   if(!catSenha())return;
@@ -5979,7 +6052,7 @@ function renderCatalogosInner(){
       <td style="white-space:nowrap"><button class="btn ghost opt-link" onclick="catAbrir('${esc(l.code)}')">✏️ Abrir</button></td></tr>`;};
   const vers=catVersoes||[];
   const naPlat=no.filter(l=>l.na_plataforma===true).length;
-  w.innerHTML=`<div class="metrics">${card(no.length,'lojas no ar')}${card(naPlat+'/'+no.length,'já na plataforma',naPlat?'#36d399':'')}${card(off.length,'desligadas',off.length?'#f2675c':'')}${card(sem.ped,'pedidos na semana')}${card(sem.vend,'vendas registradas')}${card('R$ '+Math.round(sem.val).toLocaleString('pt-BR'),'vendido na semana')}${card(parado,'sem pedido há 7 dias',parado?'#f2675c':'')}</div>
+  w.innerHTML=catImplHTML()+`<div class="metrics">${card(no.length,'lojas no ar')}${card(naPlat+'/'+no.length,'já na plataforma',naPlat?'#36d399':'')}${card(off.length,'desligadas',off.length?'#f2675c':'')}${card(sem.ped,'pedidos na semana')}${card(sem.vend,'vendas registradas')}${card('R$ '+Math.round(sem.val).toLocaleString('pt-BR'),'vendido na semana')}${card(parado,'sem pedido há 7 dias',parado?'#f2675c':'')}</div>
     <div class="panel">
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between">
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" onclick="catProcurarForm()">🔎 Procurar e importar todos</button><button class="btn" onclick="catImportarForm()">📥 Importar um catálogo</button>

@@ -862,6 +862,23 @@
   .chk-b{width:22px;text-align:center}
   .chk-msg{width:100%;min-height:520px;font-size:13.5px;line-height:1.5;resize:vertical}
   @media(max-width:800px){.chk-grid{grid-template-columns:1fr}.chk-msg{min-height:340px}}
+  /* 🎬 Editor de vídeos */
+  .ed-grid{display:grid;grid-template-columns:minmax(280px,360px) 1fr;gap:14px;align-items:start}
+  .ed-chips{display:flex;gap:6px;flex-wrap:wrap}.ed-c{background:var(--surface-2);border:1px solid var(--line);color:var(--txt-dim);border-radius:10px;padding:7px 11px;font:inherit;font-weight:800;cursor:pointer}
+  .ed-c.on{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+  .ed-it{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}.ed-it:first-of-type{border-top:0}
+  .ed-l{min-width:0;flex:1}.ed-cri{font-size:12px;font-weight:800;color:var(--brand);margin-left:4px}
+  .ed-st{font-size:11.5px;font-weight:800;padding:3px 8px;border-radius:99px;background:var(--surface-2);color:var(--txt-dim);margin-left:6px;white-space:nowrap}
+  .ed-st.ok{background:rgba(54,211,153,.15);color:#36d399}.ed-st.err{background:rgba(242,103,92,.15);color:#f2675c}.ed-st.edit{background:var(--brand-deep);color:var(--brand)}.ed-st.fila{background:rgba(143,176,255,.14);color:#8fb0ff}
+  .ed-acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+  .ed-pastas{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px}
+  .ed-ph{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.ed-ph a{font-size:12.5px;color:var(--brand)}
+  .ed-pl{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .ed-pa{font-size:12.5px;padding:6px 10px;border-radius:999px;border:1px solid var(--line);color:var(--txt);text-decoration:none;background:var(--surface)}
+  .ed-pa:hover{border-color:var(--brand)}.ed-pa.dest{border-color:rgba(255,194,14,.55)}
+  .ed-arq{display:flex;flex-direction:column;gap:2px;margin-top:6px;font-size:12.5px}.ed-arq a{color:var(--brand)}
+  .ed-leia{margin-top:6px;font-size:12.5px}.ed-leia div{white-space:pre-wrap;color:var(--txt-dim);margin-top:4px}
+  @media(max-width:900px){.ed-grid{grid-template-columns:1fr}}
   /* 🏆 Vitórias do dia */
   .vit-top{display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:linear-gradient(135deg,var(--brand-deep),var(--surface) 60%);border:1px solid var(--line);border-radius:18px;padding:18px 20px;margin-bottom:14px}
   .vit-auto{display:flex;align-items:center;gap:12px;min-width:240px;flex:1}
@@ -1823,14 +1840,14 @@ function render(){
   if(canManage()){
     const full=isAdmin(); // só admin vê Horas, Financeiro e Config
     // guias Suporte, Financeiro e Melhorias escondidas do menu (out/2026, a pedido do Eduardo); o código continua, a extensão ainda abre o Suporte
-    const allowed=full?['dash','cal','tasks','deliver','otim','resultados','rastreio','robo','vitorias','relacao','horas','clients','catalogos','pastas','config']:['dash','cal','tasks','deliver','otim','resultados','rastreio','robo','vitorias','relacao','clients','catalogos','pastas'];
+    const allowed=full?['dash','cal','tasks','deliver','otim','resultados','rastreio','robo','vitorias','editor','relacao','horas','clients','catalogos','pastas','config']:['dash','cal','tasks','deliver','otim','resultados','rastreio','robo','vitorias','editor','relacao','clients','catalogos','pastas'];
     if(SUP_EMBED){tab='suporte';allowed.push('suporte');} // aberto pela extensão: fica só na guia Suporte
     if(!allowed.includes(tab))tab='dash'; // CS não cai numa aba restrita
     const sec=t=>`<div class="snav-sec">${t}</div>`;
     if(side)side.innerHTML=minha+item('dash','📊','Painel')+item('cal','📅','Calendário')
       +sec('Operação')+item('tasks','✅','Tarefas')+item('deliver','📦','Entregas')+item('otim','📈','Otimizações')+item('relacao','🤝','Relacionamento')
       +sec('Análise')+item('resultados','📊','Resultados')
-      +sec('Automação')+item('catalogos','📱','APP FLOOW')+item('robo','🤖','Robô')+item('rastreio','📲','Rastreio',rastCaidosN)+item('vitorias','🏆','Vitórias do dia')
+      +sec('Automação')+item('catalogos','📱','APP FLOOW')+item('robo','🤖','Robô')+item('rastreio','📲','Rastreio',rastCaidosN)+item('vitorias','🏆','Vitórias do dia')+item('editor','🎬','Editor de vídeos')
       +sec('Gestão')+item('clients','👥','Clientes',full?state.clients.filter(c=>c.status!=='arquivado'&&!clientInterno(c)).length:0)+item('pastas','📂','Pastas')
       +(full?item('horas','⏱️','Horas'):'')+(full?item('config','⚙️','Config'):'');
     app.insertAdjacentHTML('beforeend',paginaCab(tab));
@@ -1843,6 +1860,7 @@ function render(){
     else if(tab==='rastreio')renderRastreio(app);
     else if(tab==='robo')renderRobo(app);
     else if(tab==='vitorias')renderVitorias(app);
+    else if(tab==='editor')renderEditorIA(app);
     else if(tab==='catalogos')renderCatalogos(app);
     else if(tab==='pastas')renderPastas(app);
     else if(tab==='relacao')renderRelacao(app);
@@ -1887,7 +1905,7 @@ function renderKickoffsInner(){
 const PAGINAS={dash:['Painel','O que importa no mês e o que fazer hoje'],cal:['Calendário','Entregas e compromissos da equipe'],tasks:['Tarefas','Demandas de cada pessoa'],
   deliver:['Entregas','Checklist de onboarding de cada cliente'],otim:['Otimizações','Situação das campanhas semana a semana'],relacao:['Relacionamento','Semáforo de retenção: quem está saindo e o que fazer'],
   resultados:['Resultados','Investimento, conversas e vendas de todos os clientes'],rastreio:['Rastreio','De qual anúncio veio cada conversa e venda'],robo:['Robô','Rode as tarefas do robô sem abrir o Apps Script'],
-  clients:['Clientes','Cadastro e ficha de cada cliente'],novocli:['Novo cliente','Cadastre o cliente que fechou com a FLOOW'],catalogos:['APP FLOOW','Lojas, catálogos e o app de cada cliente'],vitorias:['Vitórias do dia','O que fizemos hoje por cada cliente, direto no grupo do WhatsApp'],kickoffs:['Kick-off','O que foi combinado com cada cliente — só para consulta'],pastas:['Pastas dos clientes','Atalhos do Drive de cada cliente: abrir ou copiar o link'],melhorias:['Melhorias','O que dá para melhorar no processo e no app'],horas:['Horas','Horas trabalhadas por colaborador'],config:['Configurações','Equipe, demandas, checklist e integrações']};
+  clients:['Clientes','Cadastro e ficha de cada cliente'],novocli:['Novo cliente','Cadastre o cliente que fechou com a FLOOW'],catalogos:['APP FLOOW','Lojas, catálogos e o app de cada cliente'],editor:['Editor de vídeos','Peça a edição dos criativos e revise o que ficou pronto'],vitorias:['Vitórias do dia','O que fizemos hoje por cada cliente, direto no grupo do WhatsApp'],kickoffs:['Kick-off','O que foi combinado com cada cliente — só para consulta'],pastas:['Pastas dos clientes','Atalhos do Drive de cada cliente: abrir ou copiar o link'],melhorias:['Melhorias','O que dá para melhorar no processo e no app'],horas:['Horas','Horas trabalhadas por colaborador'],config:['Configurações','Equipe, demandas, checklist e integrações']};
 function paginaCab(t){const p=PAGINAS[t];return p?`<div class="page-h"><div><h1>${p[0]}</h1><p>${p[1]}</p></div></div>`:'';}
 /* tema claro / escuro (fica salvo neste navegador) */
 function temaAtual(){try{return localStorage.getItem('floow-tema')||'dark';}catch(e){return 'dark';}}
@@ -4278,6 +4296,7 @@ function renderProjetoResumo(){
     w.innerHTML=`<div class="prj-box"><div style="flex:1;min-width:200px" class="empty-hint">Nenhum projeto agendado. Na reunião de kick-off, combine as datas com o cliente e gere a agenda do grupo.</div>
       <button class="btn" onclick="koAbrir('${c.id}')" title="Roteiro, combinados e briefing do kick-off + PDF do cliente">📝 Kick-off</button>
       <button class="btn" onclick="chkAbrir('${c.id}')" title="Checagem do projeto: o que foi entregue, o que falta e a mensagem para o grupo">✅ Checagem</button>
+      <button class="btn" onclick="edAbrirCliente('${c.id}')" title="Pedir a edição dos criativos ao editor de vídeos com IA">🎬 Editar vídeos</button>
       ${podeAlterar()?`<button class="btn primary" onclick="prjAbrir('${c.id}')">🗓️ Agendar projeto</button>`:''}</div>`+platClienteHTML(c);return;
   }
   const g=prjProgresso(c);
@@ -4290,6 +4309,7 @@ function renderProjetoResumo(){
     <button class="btn${c.projeto.finalizado?'':' primary'}" onclick="prjAbrir('${c.id}')">${c.projeto.finalizado?'Abrir projeto':'Continuar agendamento'}</button>
     <button class="btn" onclick="koAbrir('${c.id}')" title="Roteiro, combinados e briefing do kick-off + PDF do cliente">📝 Kick-off${koMetaVencida(c)?' <span style="color:#f2675c">⚠</span>':''}</button>
     <button class="btn" onclick="chkAbrir('${c.id}')" title="Checagem do projeto: o que foi entregue, o que falta e a mensagem para o grupo">✅ Checagem${chkUltima(c)?' <span class="empty-hint" style="margin:0">'+chkUltima(c).em.split('-').reverse().slice(0,2).join('/')+'</span>':''}</button>
+    <button class="btn" onclick="edAbrirCliente('${c.id}')" title="Pedir a edição dos criativos ao editor de vídeos com IA">🎬 Editar vídeos</button>
     <button class="btn" onclick="rmapAbrir('${c.id}')" title="Visão do projeto: marcos, linha do tempo, pendências e anotações">📊 Visão do projeto</button>
     ${c.projeto.finalizado?`<button class="btn" onclick="prjCopiar('${c.id}')">📋 Copiar agenda</button>`:''}
   </div>`+platClienteHTML(c);
@@ -7286,6 +7306,92 @@ function chkRender(){
         <div class="empty-hint" style="margin:8px 0 0">Ao copiar ou mandar, a checagem fica salva e a aba Entregas é atualizada com o que você marcou.</div>
       </div>
     </div>`;
+}
+/* 🎬 EDITOR DE VÍDEOS COM IA (28/11/2026): o Gestão coloca o pedido na fila (rastreio-api ed_pedir),
+   a máquina de edição pega (ed_proximo), edita, sobe em "Criativos prontos" no Drive e devolve o status.
+   Aqui: fazer pedido, acompanhar a fila, revisar o que ficou pronto (✅ Aprovar / ↩️ Refazer com comentário). */
+const ED_CRIATIVOS=['T1','T2','T3','T4','M1','M2','M3','M4','B1','B2','B3','B4'];
+let ed={lista:null,carregando:false,erro:'',em:0,novo:{code:'',criativos:[],ganchos:3,captacao:0,obs:''},timer:null};
+function renderEditorIA(app){app.insertAdjacentHTML('beforeend','<div id="edWrap"></div>');renderEditorInner();edCarregar();
+  clearInterval(ed.timer);ed.timer=setInterval(()=>{if(tab!=='editor'){clearInterval(ed.timer);return;}if(!document.hidden)edCarregar(true);},30000);}
+async function edCarregar(quieto){
+  if(!rastSenha()||ed.carregando)return;ed.carregando=true;if(!quieto)renderEditorInner();
+  try{ed.lista=(await rastCall({acao:'ed_lista',limite:80})).pedidos||[];ed.erro='';ed.em=Date.now();}catch(e){ed.erro=e.message;}
+  ed.carregando=false;renderEditorInner();
+}
+function edAbrirCliente(cid){const c=clientById(cid);if(!c)return;ed.novo.code=rastCod(c.code);closeClient&&closeClient();setTab('editor');}
+function edToggle(k){const a=ed.novo.criativos,i=a.indexOf(k);if(i>=0)a.splice(i,1);else a.push(k);renderEditorInner();}
+async function edPedir(){
+  const n=ed.novo,c=state.clients.find(x=>rastCod(x.code)===n.code);
+  if(!c){toast('Escolha o cliente');return;}if(!n.criativos.length){toast('Escolha pelo menos um criativo (T1, M2…)');return;}
+  try{await rastCall({acao:'ed_pedir',code:n.code,cliente:c.name,criativos:n.criativos,ganchos:n.ganchos,captacao:n.captacao||null,obs:n.obs,quem:(currentUser&&currentUser.name)||''});
+    toast('🎬 Pedido na fila: a máquina de edição pega em até 1 minuto');ed.novo={code:'',criativos:[],ganchos:3,captacao:0,obs:''};edCarregar();}
+  catch(e){toast('⚠️ '+e.message);}
+}
+async function edDecidir(id,acao2){
+  let comentario='';
+  if(acao2==='refazer'){comentario=prompt('O que precisa mudar? (ex.: gancho mais curto, trocar o take do provador, legenda maior)')||'';if(!comentario.trim())return;}
+  if(acao2==='cancelar'&&!confirm('Cancelar esse pedido?'))return;
+  try{await rastCall({acao:'ed_decidir',id,acao2,comentario,quem:(currentUser&&currentUser.name)||''});
+    toast(acao2==='aprovar'?'✅ Aprovado':acao2==='refazer'?'↩️ Voltou para a fila com o seu comentário':'Pedido cancelado');edCarregar();}
+  catch(e){toast('⚠️ '+e.message);}
+}
+async function edTentarDeNovo(p){try{await rastCall({acao:'ed_pedir',code:p.code,cliente:p.cliente,criativos:p.criativos,ganchos:p.ganchos,captacao:p.captacao||null,obs:p.obs||'',quem:(currentUser&&currentUser.name)||''});await rastCall({acao:'ed_decidir',id:p.id,acao2:'cancelar',quem:(currentUser&&currentUser.name)||''});toast('🎬 Pedido de novo na fila');edCarregar();}catch(e){toast('⚠️ '+e.message);}}
+const edHa=t=>{if(!t)return '';const m=Math.round((Date.now()-new Date(t))/60000);return m<1?'agora':m<60?`há ${m} min`:m<1440?`há ${Math.round(m/60)} h`:new Date(t).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});};
+function edPasta(p){if(p.pasta&&/^https?:\/\//.test(p.pasta))return p.pasta;const c=state.clients.find(x=>rastCod(x.code)===String(p.code));const s=c&&driveCriativosProntos(c);return s&&s.u?s.u:'';}
+const ED_MUSICAS='https://drive.google.com/drive/folders/1lViHbv19YDh4UPZnEtaNoT6Dqhz1SuN3'; // 🎵 FLOOW · Músicas liberadas (Drive ferramentas@)
+const ED_ICO=[[/^roteiro/i,'📝'],[/insumo/i,'🏷️'],[/refer/i,'🎯'],[/bruto/i,'🎥'],[/pront/i,'✅'],[/identidade/i,'🎨'],[/brief/i,'📋'],[/concorr/i,'👀']];
+function edPastasHTML(code){
+  const c=code&&state.clients.find(x=>rastCod(x.code)===String(code));if(!c)return '';
+  const a=c.driveAtalhos,cr=a&&(a.pastas||[]).find(p=>DRIVE_SUB_DE.test(p.n));
+  if(!cr)return `<div class="ed-pastas"><div class="empty-hint" style="margin:0">📂 Ainda não achei as pastas do Drive deste cliente. Abra a ficha do cliente para o Gestão ler os atalhos.</div></div>`;
+  const ordem=s=>{const k=ED_ICO.findIndex(([r])=>r.test(s.n));return k<0?99:k;};
+  const subs=(cr.subs||[]).slice().sort((x,y)=>ordem(x)-ordem(y));
+  const ic=n=>(ED_ICO.find(([r])=>r.test(n))||[0,'📁'])[1];
+  return `<div class="ed-pastas"><div class="ed-ph"><b>📂 Pastas de ${esc(c.name)}</b><a href="${esc(cr.u)}" target="_blank" rel="noopener">abrir Criativos assertivos ↗</a></div>
+    <div class="ed-pl">${subs.map(s=>`<a class="ed-pa${/bruto|pront/i.test(s.n)?' dest':''}" href="${esc(s.u)}" target="_blank" rel="noopener">${ic(s.n)} ${esc(s.n)}</a>`).join('')}</div>
+    <div class="empty-hint" style="margin:6px 0 0">🎥 Material Bruto: uma pasta <b>CAPTAÇÃO N</b> por gravação e, dentro, uma pasta por criativo (T1, M2…).</div></div>`;
+}
+function renderEditorInner(){
+  const w=$('#edWrap');if(!w)return;
+  if(!rastSenha()){w.innerHTML=`<div class="panel"><b>🔑 Senha da FLOOW</b><div class="empty-hint">A mesma senha do 📲 Rastreio.</div>
+    <div style="display:flex;gap:6px;margin-top:8px"><input class="t" type="password" id="rastSenhaIn" placeholder="senha da FLOOW" style="max-width:220px"><button class="btn primary" onclick="rastSalvarSenha();edCarregar()">Entrar</button></div></div>`;return;}
+  const ls=ed.lista||[],fila=ls.filter(p=>p.status==='fila'||p.status==='editando'),prontos=ls.filter(p=>p.status==='pronto'),erros=ls.filter(p=>p.status==='erro'),hist=ls.filter(p=>['aprovado','refazer','cancelado'].includes(p.status)).slice(0,15);
+  const cls=state.clients.filter(c=>c.status!=='arquivado'&&!clientInterno(c)&&rastCod(c.code)).sort(byCode);
+  const n=ed.novo,nome=p=>`<b>#${esc(p.code)} ${esc(p.cliente||'')}</b> <span class="ed-cri">${p.captacao?'Capt. '+esc(p.captacao)+' · ':''}${(p.criativos||[]).map(esc).join(' · ')}</span>`;
+  const st={fila:['⏳ Na fila','fila'],editando:['✂️ Editando','edit'],pronto:['✅ Pronto para revisar','ok'],erro:['⚠️ Erro','err'],aprovado:['👍 Aprovado','ok'],refazer:['↩️ Mandado refazer',''],cancelado:['Cancelado','']};
+  const chip=p=>{const s=st[p.status]||[p.status,''];return `<span class="ed-st ${s[1]}">${s[0]}</span>`;};
+  w.innerHTML=`<div class="ed-grid">
+    <div class="panel"><h3 style="margin:0 0 10px">🎬 Novo pedido</h3>
+      <label class="ko-f"><span>Cliente</span><select class="t" onchange="ed.novo.code=this.value;renderEditorInner()"><option value="">— escolha —</option>${cls.map(c=>`<option value="${esc(rastCod(c.code))}" ${n.code===rastCod(c.code)?'selected':''}>#${esc(c.code)} ${esc(c.name)}</option>`).join('')}</select></label>
+      ${edPastasHTML(n.code)}
+      <div class="ko-f" style="margin-top:10px"><span>Criativos do roteiro</span><div class="ed-chips">${ED_CRIATIVOS.map(k=>`<button class="ed-c${n.criativos.includes(k)?' on':''}" onclick="edToggle('${k}')">${k}</button>`).join('')}</div>
+        <div class="empty-hint" style="margin:4px 0 0">T = topo (público frio) · M = meio (WhatsApp) · B = remarketing</div></div>
+      <label class="ko-f" style="margin-top:10px"><span>Captação (pasta do Material Bruto)</span><select class="t" style="max-width:220px" onchange="ed.novo.captacao=Number(this.value)"><option value="0" ${!n.captacao?'selected':''}>A mais recente</option>${[1,2,3,4,5,6,7,8,9,10].map(x=>`<option value="${x}" ${n.captacao===x?'selected':''}>CAPTAÇÃO ${x}</option>`).join('')}</select></label>
+      <label class="ko-f" style="margin-top:10px"><span>Ganchos por criativo</span><select class="t" style="max-width:160px" onchange="ed.novo.ganchos=Number(this.value)">${[1,2,3].map(g=>`<option ${n.ganchos===g?'selected':''}>${g}</option>`).join('')}</select></label>
+      <label class="ko-f" style="margin-top:10px"><span>Observação (opcional)</span><textarea class="t" rows="2" placeholder="Ex.: destacar o preço de atacado; usar a música da referência 2" oninput="ed.novo.obs=this.value">${esc(n.obs)}</textarea></label>
+      <button class="btn primary" style="margin-top:12px;width:100%" onclick="edPedir()">🎬 Mandar para o editor</button>
+      <div class="empty-hint" style="margin:8px 0 0">O editor pega o roteiro, as referências e o material bruto nas pastas do cliente no Drive e entrega em <b>Criativos prontos</b>.</div>
+      <div class="ed-pastas" style="margin-top:12px"><div class="ed-ph"><b>🎵 Músicas liberadas</b><a href="${ED_MUSICAS}" target="_blank" rel="noopener">abrir pasta ↗</a></div>
+        <div class="empty-hint" style="margin:4px 0 0">O editor só usa as músicas desta pasta, separadas por clima (Animada, Elegante, Tranquila, Moda praia e verão, Infantil). Baixe da <b>Meta Sound Collection</b> (grátis, liberada para anúncios no Facebook e Instagram).</div></div>
+    </div>
+    <div>
+      ${ed.erro?`<div class="panel" style="color:#f2675c;margin-bottom:12px">⚠️ ${esc(ed.erro)}</div>`:''}
+      <div class="panel" style="margin-bottom:12px"><h3 style="margin:0 0 6px">✅ Prontos para revisar <span class="h3-side">${prontos.length}</span></h3>
+        ${prontos.map(p=>{const u=edPasta(p);return `<div class="ed-it"><div class="ed-l">${nome(p)} ${chip(p)}<div class="empty-hint" style="margin:2px 0 0">ficou pronto ${edHa(p.pronto_em)}${p.pedido_por?' · pedido por '+esc(p.pedido_por):''}</div>
+          ${(p.arquivos||[]).length?`<div class="ed-arq">${p.arquivos.slice(0,8).map(a=>a.link?`<a href="${esc(a.link)}" target="_blank" rel="noopener">🎞️ ${esc(a.nome)}</a>`:`<span>🎞️ ${esc(a.nome)}</span>`).join('')}</div>`:''}
+          ${p.leia_me?`<details class="ed-leia"><summary>📝 Recado do editor</summary><div>${esc(p.leia_me)}</div></details>`:''}</div>
+          <div class="ed-acts">${u?`<a class="btn ghost opt-link" href="${esc(u)}" target="_blank" rel="noopener">📂 Abrir vídeos</a><button class="btn ghost opt-link" onclick="copiarLink('${esc(u)}','link dos vídeos')">📋 Copiar link</button>`:''}
+            <button class="btn primary opt-link" onclick="edDecidir(${p.id},'aprovar')">✅ Aprovar</button><button class="btn ghost opt-link" onclick="edDecidir(${p.id},'refazer')">↩️ Refazer</button></div></div>`;}).join('')||'<div class="empty-hint">Nada esperando revisão.</div>'}</div>
+      <div class="panel" style="margin-bottom:12px"><h3 style="margin:0 0 6px">⏳ Na fila e editando <span class="h3-side">${fila.length}</span></h3>
+        ${fila.map(p=>`<div class="ed-it"><div class="ed-l">${nome(p)} ${chip(p)}<div class="empty-hint" style="margin:2px 0 0">${p.status==='editando'?`${esc(p.progresso||'editando')} · começou ${edHa(p.iniciado_em)}${p.maquina?' · '+esc(p.maquina):''}`:`pedido ${edHa(p.criado_em)}${p.pedido_por?' por '+esc(p.pedido_por):''}`}</div>${p.obs?`<div class="empty-hint" style="margin:2px 0 0;white-space:pre-wrap">💬 ${esc(p.obs)}</div>`:''}</div>
+          <div class="ed-acts">${p.status==='fila'?`<button class="btn ghost opt-link" onclick="edDecidir(${p.id},'cancelar')">Cancelar</button>`:''}</div></div>`).join('')||'<div class="empty-hint">Fila vazia.</div>'}
+        ${fila.some(p=>p.status==='fila'&&Date.now()-new Date(p.criado_em)>10*60000)?'<div style="color:#f5b400;font-size:12.5px;margin-top:6px">⚠️ Tem pedido esperando há mais de 10 minutos: confira se a máquina de edição está ligada.</div>':''}</div>
+      ${erros.length?`<div class="panel" style="margin-bottom:12px"><h3 style="margin:0 0 6px">⚠️ Com erro</h3>${erros.map(p=>`<div class="ed-it"><div class="ed-l">${nome(p)}<div style="color:#f2675c;font-size:12.5px;margin-top:2px">${esc(p.erro||'')}</div></div>
+        <div class="ed-acts"><button class="btn ghost opt-link" onclick='edTentarDeNovo(${JSON.stringify({id:p.id,code:p.code,cliente:p.cliente,criativos:p.criativos,ganchos:p.ganchos,captacao:p.captacao,obs:p.obs}).replace(/'/g,"&#39;")})'>🔁 Tentar de novo</button><button class="btn ghost opt-link" onclick="edDecidir(${p.id},'cancelar')">Cancelar</button></div></div>`).join('')}</div>`:''}
+      ${hist.length?`<details class="panel"><summary style="cursor:pointer;font-weight:700">🗂️ Histórico (${hist.length})</summary>${hist.map(p=>`<div class="ed-it"><div class="ed-l">${nome(p)} ${chip(p)}<div class="empty-hint" style="margin:2px 0 0">${edHa(p.decidido_em||p.criado_em)}${p.decidido_por?' · '+esc(p.decidido_por):''}</div></div></div>`).join('')}</details>`:''}
+      <div class="empty-hint" style="margin-top:8px">${ed.carregando?'Atualizando…':ed.em?'Atualiza sozinho a cada 30 segundos.':''}</div>
+    </div></div>`;
 }
 /* ---------- 📲 Rastreio (FLOOW Rastreio: conversas e vendas vindas de anúncio) ----------
    Os dados vêm da função rastreio-api do projeto Supabase "floow-rastreio" (separado deste).

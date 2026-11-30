@@ -7352,6 +7352,13 @@ async function edCarregar(quieto){
 }
 function edAbrirCliente(cid){const c=clientById(cid);if(!c)return;ed.novo.code=rastCod(c.code);closeClient&&closeClient();setTab('editor');}
 function edToggle(k){const a=ed.novo.criativos,i=a.indexOf(k);if(i>=0)a.splice(i,1);else a.push(k);renderEditorInner();}
+/* ➕ 30/11/2026: dá para adicionar mais criativos de cada tipo (T5, M5…) até 9 (limite da fila: T1..T9) */
+const ED_QTD=()=>ed.qtd||(ed.qtd={T:4,M:4,B:4});
+function edMais(l){const q=ED_QTD();if(q[l]>=9){toast('Máximo de 9 criativos '+l);return;}q[l]++;const k=l+q[l];if(!ed.novo.criativos.includes(k))ed.novo.criativos.push(k);renderEditorInner();}
+function edChipsHTML(n){const q=ED_QTD();
+  return ['T','M','B'].map(l=>{const max=Math.max(q[l],...n.criativos.filter(k=>k[0]===l).map(k=>Number(k.slice(1))||0));
+    return Array.from({length:max},(_,i)=>l+(i+1)).map(k=>`<button class="ed-c${n.criativos.includes(k)?' on':''}" onclick="edToggle('${k}')">${k}</button>`).join('')
+      +(max<9?`<button class="ed-c" style="border-style:dashed;opacity:.8" onclick="edMais('${l}')" title="Adicionar o criativo ${l}${max+1}">＋ ${l}${max+1}</button>`:'');}).join('');}
 async function edPedir(){
   const n=ed.novo,c=state.clients.find(x=>rastCod(x.code)===n.code);
   if(!c){toast('Escolha o cliente');return;}if(!n.criativos.length){toast('Escolha pelo menos um criativo (T1, M2…)');return;}
@@ -7396,7 +7403,7 @@ function renderEditorInner(){
     <div class="panel"><h3 style="margin:0 0 10px">🎬 Novo pedido</h3>
       <label class="ko-f"><span>Cliente</span><select class="t" onchange="ed.novo.code=this.value;renderEditorInner()"><option value="">— escolha —</option>${cls.map(c=>`<option value="${esc(rastCod(c.code))}" ${n.code===rastCod(c.code)?'selected':''}>#${esc(c.code)} ${esc(c.name)}</option>`).join('')}</select></label>
       ${edPastasHTML(n.code)}
-      <div class="ko-f" style="margin-top:10px"><span>Criativos do roteiro</span><div class="ed-chips">${ED_CRIATIVOS.map(k=>`<button class="ed-c${n.criativos.includes(k)?' on':''}" onclick="edToggle('${k}')">${k}</button>`).join('')}</div>
+      <div class="ko-f" style="margin-top:10px"><span>Criativos do roteiro</span><div class="ed-chips">${edChipsHTML(n)}</div>
         <div class="empty-hint" style="margin:4px 0 0">T = topo (público frio) · M = meio (WhatsApp) · B = remarketing</div></div>
       <label class="ko-f" style="margin-top:10px"><span>Captação (pasta do Material Bruto)</span><select class="t" style="max-width:220px" onchange="ed.novo.captacao=Number(this.value)"><option value="0" ${!n.captacao?'selected':''}>A mais recente</option>${[1,2,3,4,5,6,7,8,9,10].map(x=>`<option value="${x}" ${n.captacao===x?'selected':''}>CAPTAÇÃO ${x}</option>`).join('')}</select></label>
       <label class="ko-f" style="margin-top:10px"><span>Ganchos por criativo</span><select class="t" style="max-width:160px" onchange="ed.novo.ganchos=Number(this.value)">${[1,2,3].map(g=>`<option ${n.ganchos===g?'selected':''}>${g}</option>`).join('')}</select></label>

@@ -1833,6 +1833,7 @@ function render(){
   lemIniciar();
   rastVigiaIniciar(); // 📵 vigia os WhatsApp do Rastreio (avisa quando um cai)
   atalhosAutomatico(); // puxa sozinho os atalhos do Drive que faltam (1x por dia, só admin/CS com Google conectado)
+  reativarPausados(); // ▶ 30/11/2026: todos os clientes "pausado" viram "ativo" (uma vez só, quando o admin abre)
   if(soComercial()){
     tab='novocli';if(side)side.innerHTML=item('novocli','➕','Novo cliente');
     app.insertAdjacentHTML('beforeend',paginaCab(tab));renderNovoCliente(app);return;
@@ -3930,6 +3931,8 @@ const PRJ_MODELO=[
     Subir antes é exceção: o cliente pediu e foi avisado (fica registrado em e.excecao). nota = linha extra na mensagem do grupo */
  {id:'cvs', v:[3,4],fase:1,t:'Confirmar produtos da captação',s:'Véspera da captação: confirmar com o cliente que ele vai levar os 3 produtos mais vendidos',re:/confirmar produtos/,tipo:'prev',cli:false,antes:'cap',du:1,quem:/lohany/,dem:{id:'confirmaprodutos',em:'📦',online:false}},
  {id:'pav', v:[3,4],fase:1,nd:true,quem:/luan/,t:'Planejamento estratégico de anúncios',s:'Mesmo dia da entrega dos criativos prontos: a campanha só sobe com os criativos da FLOOW',msg:'Previsão para ativação das campanhas de tráfego',re:/planejamento estrat.*anuncio/,tipo:'prev',cli:true,apos:'edi',du:0},
+ /* MODELO do Eduardo (30/11/2026, v:4): 📸 Instagram estratégico, DEPOIS da ativação das campanhas (bio com o link estratégico, destaques, posts fixados) */
+ {id:'ins', v:4,fase:1,t:'Instagram estratégico',s:'1 dia útil depois da ativação das campanhas (ou 2, se a agenda estiver cheia): bio com o link estratégico, destaques e posts fixados',msg:'Previsão para entrega do Instagram estratégico',re:/instagram estrat/,tipo:'prev',cli:true,apos:'pav',du:1,alt:2,quem:/victoria/,dem:{id:'instaestrat',em:'📸',online:true}},
  {id:'chf', v:[3,4],fase:1,quem:/eduardo/,t:'Checagem final',s:'1 dia útil depois da ativação: anúncios aprovados, entregando e conversas chegando (interna)',re:/otimizac.*campanha/,tipo:'prev',cli:false,apos:'pav',du:1},
  {id:'impv',v:3,fase:1,t:'Implementação comercial',s:'2 dias úteis depois da ativação: implementar o playbook comercial com as primeiras conversas reais',msg:'Implementação comercial',re:/implementac.*comercial/,tipo:'comp',cli:true,apos:'pav',du:2,quem:/lohany/,dem:{id:'implcomercial',em:'🛠️',online:true}},
  {id:'chk', v:1,fase:1,t:'Checagem final',s:'Mesmo dia da entrega dos novos criativos',msg:'Checagem final',re:/otimizac.*campanha/,tipo:'prev',cli:true,apos:'edi',du:0},
@@ -3944,7 +3947,7 @@ const PRJ_MODELO=[
 const PRJ_BY={};PRJ_MODELO.forEach(m=>PRJ_BY[m.id]=m);
 const PRJ_FASES={1:'Mês 1 · Implementação',2:'Acompanhamento · 15 dias',3:'Acompanhamento · mensal e fechamento',4:'Tarefas internas da equipe'};
 /* ordem de CÁLCULO (cada etapa depois daquela de que depende) */
-const PRJ_CALC=['ko','foto','cat','link','impp','pa','imp','cap','cvs','rot','edi','pav','chf','impv','chk','a15','chq','a15c','a30','a45','a6m','a60'];
+const PRJ_CALC=['ko','foto','cat','link','impp','pa','imp','cap','cvs','rot','edi','pav','ins','chf','impv','chk','a15','chq','a15c','a30','a45','a6m','a60'];
 /* ⏰ expediente para encaixar as tarefas: 08:30–12:00 e 13:00–17:00, seg a sex */
 const PRJ_TURNOS=[[510,720],[780,1020]];
 /* ⏱ quanto tempo cada etapa leva: o que você definir no Projeto vale para todos os projetos; senão, o tempo médio da demanda */
@@ -4151,6 +4154,15 @@ function prjOrganizarDemandas(){
 }
 /* cria no Config as demandas das etapas novas que ainda não existem (antes de "Outro").
    A pessoa sugerida já entra marcada na demanda nova; depois quem altera é o Config, como nas outras. */
+/* ▶ pedido do Eduardo (30/11/2026): todo cliente PAUSADO passa a ATIVO. Roda uma vez só (marca state.pausadosReativados). */
+function reativarPausados(){
+  try{
+    if(!isAdmin()||!state||!state.clients||state.pausadosReativados)return;
+    let n=0;state.clients.forEach(c=>{if(c.status==='pausado'){c.status='ativo';c.updatedAt=Date.now();n++;}});
+    state.pausadosReativados=new Date().toISOString();
+    saveData();if(n)setTimeout(()=>toast(`▶ ${n} cliente${n===1?'':'s'} pausado${n===1?'':'s'} agora ${n===1?'está':'estão'} como Ativo`),800);
+  }catch(e){console.warn('reativarPausados',e);}
+}
 function prjGarantirDemandas(){
   if(!podeAlterar())return false;let criou=false;
   PRJ_MODELO.forEach(m=>{

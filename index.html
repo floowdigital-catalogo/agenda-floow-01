@@ -5984,8 +5984,27 @@ async function catCarregar(){
   catCarregando=true;catErro='';renderCatalogosInner();
   try{await catSincronizarAtivos();const [l,v]=await Promise.all([lojaCall({acao:'adm_lojas'}),lojaCall({acao:'adm_versoes'}),catExcCarregar()]);catDados=l;catVersoes=v.versoes||[];}
   catch(e){catErro=e.message;}
+  try{catFalhas=(await lojaCall({acao:'adm_login_falhas'})).falhas||[];}catch(e){catFalhas=[];} // ⚠️ quem tentou entrar e não recebeu código
   catCarregando=false;renderCatalogosInner();
 }
+/* ⚠️ 30/11/2026: tentativas de entrar no FLOOW APP que NÃO mandaram código (e-mail não cadastrado, loja desligada…).
+   O cliente vê "código enviado" de qualquer jeito (segurança); aqui a equipe descobre o motivo. */
+let catFalhas=[];
+const CAT_FALHA_MOT={nao_cadastrado:['📭','E-mail não cadastrado','Nenhuma loja tem esse e-mail. Confira com o cliente o e-mail certo (ou cadastre este) em ✏️ Abrir → usuários.'],
+  usuario_inativo:['🚫','Usuário desativado','O e-mail existe, mas o usuário está desligado na loja. Ative em ✏️ Abrir → usuários.'],
+  loja_desligada:['⏸','Loja desligada','O e-mail está certo, mas a loja está desligada no FLOOW APP.'],
+  erro_envio:['📨','Falha no envio do e-mail','O sistema tentou mandar e o e-mail falhou. Peça para o cliente tentar de novo em 1 minuto.']};
+function catFalhasHTML(){
+  if(!catFalhas.length)return '';
+  const lojaNome=cods=>String(cods||'').split(',').filter(Boolean).map(cd=>{const l=((catDados&&catDados.lojas)||[]).find(x=>String(x.code)===cd);return '#'+esc(cd)+(l?' '+esc(l.nome):'');}).join(', ');
+  return `<div class="panel" style="border:1px solid #f5b83d66;margin-bottom:12px"><b>⚠️ Tentaram entrar no app e o código NÃO foi enviado (${catFalhas.length})</b>
+    <div class="empty-hint" style="margin:2px 0 8px">O cliente vê "código enviado" mesmo assim (segurança). Últimos 30 dias. Depois de resolver, clique em ✓.</div>
+    <div style="overflow-x:auto"><table class="res-table"><thead><tr><th>E-mail digitado</th><th>Motivo</th><th>Vezes</th><th>Última tentativa</th><th></th></tr></thead><tbody>
+    ${catFalhas.map(f=>{const m=CAT_FALHA_MOT[f.motivo]||['❔',f.motivo,''];const lj=f.motivo==='erro_envio'?'':lojaNome(f.detalhe);
+      return `<tr><td><b>${esc(f.email)}</b></td><td>${m[0]} ${esc(m[1])}${lj?` · ${lj}`:''}<div class="empty-hint" style="margin:0">${esc(m[2])}</div></td><td style="text-align:center">${f.vezes||1}</td><td>${new Date(f.ultimo_em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</td><td><button class="btn ghost opt-link" onclick="catFalhaOk(${Number(f.id)})" title="Já resolvi: some da lista (volta se a pessoa tentar de novo e falhar)">✓ Resolvido</button></td></tr>`;}).join('')}
+    </tbody></table></div></div>`;
+}
+async function catFalhaOk(id){try{await lojaCall({acao:'adm_login_falha_ok',id});catFalhas=catFalhas.filter(f=>f.id!==id);renderCatalogosInner();toast('✓ Marcado como resolvido');}catch(e){toast('⚠️ '+e.message);}}
 function renderCatalogos(app){app.insertAdjacentHTML('beforeend','<div id="catWrap"></div>');renderCatalogosInner();if(!catDados&&!catCarregando)catCarregar();}
 const catCliente=code=>state.clients.find(c=>rastCod(c.code)===String(code));
 const catLinkLoja=l=>'https://floowdigital.shop/'+l.slug+'/';
@@ -6015,7 +6034,7 @@ function renderCatalogosInner(){
   const vers=catVersoes||[];
   const naPlat=no.filter(l=>l.na_plataforma===true).length;
   w.innerHTML=`<div class="metrics">${card(no.length,'lojas no ar')}${card(naPlat+'/'+no.length,'já na plataforma',naPlat?'#36d399':'')}${card(off.length,'desligadas',off.length?'#f2675c':'')}${card(sem.ped,'pedidos na semana')}${card(sem.vend,'vendas registradas')}${card('R$ '+Math.round(sem.val).toLocaleString('pt-BR'),'vendido na semana')}${card(parado,'sem pedido há 7 dias',parado?'#f2675c':'')}</div>
-    <div class="panel">
+    ${catFalhasHTML()}<div class="panel">
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between">
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" onclick="catProcurarForm()">🔎 Procurar e importar todos</button><button class="btn" onclick="catImportarForm()">📥 Importar um catálogo</button>
           <button class="btn" onclick="catNovaForm()" title="Cria a loja no FLOOW APP para um cliente que ainda não tem catálogo (vendas, Seu projeto, playbook e relatórios já funcionam)">➕ Nova loja (sem catálogo)</button>

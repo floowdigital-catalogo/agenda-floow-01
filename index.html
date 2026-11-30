@@ -1162,7 +1162,7 @@
     <h2>Novo cliente <span class="x" onclick="closeAdd()">&times;</span></h2>
     <label class="f">Nome</label>
     <input class="t" id="aName" placeholder="Ex: Brizzon Jeans" onkeydown="if(event.key==='Enter')saveAdd()">
-    <div><label class="f">Código <span style="text-transform:none;color:var(--txt-faint)">(opc.)</span></label><input class="t" id="aCode" placeholder="Ex: 67"></div>
+    <div><label class="f">Código <span style="text-transform:none;color:var(--txt-faint)">(opc.)</span></label><input class="t" id="aCode" placeholder="Ex: 67"><div class="empty-hint" id="aCodeProx" style="margin-top:4px"></div></div>
     <div class="two">
       <div><label class="f">📷 Instagram <span style="text-transform:none;color:var(--txt-faint)">(opc.)</span></label><input class="t" id="aIg" placeholder="@brizzonjeans"></div>
       <div><label class="f">🏷️ Segmento <span style="text-transform:none;color:var(--txt-faint)">(opc.)</span></label><input class="t" id="aSeg" list="segList" placeholder="Ex: Moda feminina"></div>
@@ -1584,6 +1584,7 @@ const comNorm=n=>String(n||'').toLowerCase().normalize('NFD').replace(/[\u0300-\
 let comD={nome:'',cod:'',ig:'',seg:''},comSalvando=false;
 const comProx=()=>String(Math.max(0,...state.clients.map(c=>Number(rastCod(c.code))||0))+1);
 function renderNovoCliente(app){
+  if(!String(comD.cod||'').trim())comD.cod=comProx(); // 30/11: já vem com o próximo código livre
   const meus=state.clients.filter(c=>c.criadoPor===myMember()).sort((a,b)=>String(b.criadoEm||'').localeCompare(String(a.criadoEm||''))).slice(0,20);
   const f=(k,rot,ph,ext)=>`<div><label class="f" for="com_${k}">${rot}</label><input class="t" id="com_${k}" autocomplete="off" maxlength="80" placeholder="${ph}" value="${esc(comD[k])}" oninput="comD.${k}=this.value" ${ext||''}></div>`;
   app.insertAdjacentHTML('beforeend',`<div class="panel" style="max-width:640px">
@@ -3828,6 +3829,7 @@ function parseClientLine(line){
 /* detailed add modal */
 function openAdd(){
   $('#aName').value='';$('#aCode').value='';$('#aStatus').value='ativo';
+  {const px=comProx();$('#aCode').value=px;$('#aCodeProx').innerHTML=`💡 Já preenchi o próximo código livre (<b>#${px}</b>). Só troque se o cliente já tiver outro código.`;}
   $('#aIg').value='';$('#aSeg').value='';
   $('#aOwner').innerHTML=adminUsers().map(m=>`<option value="${m.id}" ${m.id===pmId()?'selected':''}>${esc(m.name)}</option>`).join('');
   $('#addScrim').classList.add('on');setTimeout(()=>$('#aName').focus(),30);

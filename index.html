@@ -4002,6 +4002,48 @@ function prjOcupadoOutrosRascunhos(c,resp,dia){
   });
   return out;
 }
+/* ⛔ 01/12/2026: a mesma pessoa NÃO pode ter duas atividades no mesmo horário (pedido do Eduardo).
+   Confere a agenda + os projetos ainda em montagem (de todos os clientes). Devolve o texto do choque ou null. */
+function agendaConflito(resp,dia,ini,fim,ignorarEvId,ignorarEtapa){
+  if(!resp||!dia||!(fim>ini))return null;
+  const fx=n=>prjHHMM(Math.min(n,23*60+59));
+  for(const e of (state.events||[])){
+    if(e.date!==dia||!e.time||e.id===ignorarEvId||!evTemResp(e,resp))continue;
+    if(ignorarEtapa&&e.projeto&&e.projeto.cid===ignorarEtapa.cid&&e.projeto.etapa===ignorarEtapa.mid)continue;
+    const i=toMin(e.time),f=e.end?toMin(e.end):i+(typeDur(e.type)||60);
+    if(ini<f&&fim>i)return `"${e.title||'tarefa'}"${e.clientId?' · '+clientName(e.clientId):''} das ${e.time} às ${fx(f)}`;
+  }
+  for(const c2 of (state.clients||[])){
+    const p2=c2.projeto;if(!p2||p2.finalizado||!p2.etapas)continue;
+    for(const m of PRJ_MODELO){
+      if(ignorarEtapa&&c2.id===ignorarEtapa.cid&&m.id===ignorarEtapa.mid)continue;
+      const e=p2.etapas[m.id];if(!e||e.removida||e.evId||e.data!==dia||!e.hora)continue;
+      const r=(e.resp&&userById(e.resp))?e.resp:prjResp(m,c2);if(r!==resp)continue;
+      const i=toMin(e.hora),f=i+prjDur(m);
+      if(ini<f&&fim>i)return `"${prjTitulo(m)}" · ${c2.name} (projeto em montagem) das ${e.hora} às ${fx(f)}`;
+    }
+  }
+  return null;
+}
+/* 🕒 horários em que a pessoa pode COMEÇAR a etapa naquele dia (expediente, sem chocar com nada) — em minutos */
+function prjLivres(c,m,dia,resp){
+  if(!dia||!resp||!prjUtil(dia))return [];
+  const dur=prjDur(m),ev=prjEvLig(c,m),ign={cid:c.id,mid:m.id},out=[];
+  for(const [a,b] of PRJ_TURNOS)for(let t=a;t+dur<=b;t+=15)if(!agendaConflito(resp,dia,t,t+dur,ev&&ev.id,ign))out.push(t);
+  return out;
+}
+/* "08:30–09:15 · 13:00" (faixas de início possíveis) */
+function prjLivresTxt(ls){const fx=[];ls.forEach(t=>{const u=fx[fx.length-1];if(u&&t-u[1]===15)u[1]=t;else fx.push([t,t]);});
+  return fx.map(([a,b])=>a===b?prjHHMM(a):prjHHMM(a)+'–'+prjHHMM(b)).join(' · ');}
+function prjDiaLotado(c,m,dia,resp){ // ⛔ não deixa escolher um dia em que a pessoa não tem horário (TODAS as etapas, 01/12/2026)
+  if(prjLivres(c,m,dia,resp).length)return false;
+  let alt='';for(const u of respForDemand(prjTipo(m))){if(u.id===resp)continue;const l=prjLivres(c,m,dia,u.id);if(l.length){alt='\n\n✅ '+u.name+' também faz essa atividade e está livre nesse dia ('+prjLivresTxt(l)+').';break;}}
+  alert('⛔ Dia sem horário\n\n'+respName(resp)+' não tem '+prjDurTxt(prjDur(m))+' livres para "'+prjTitulo(m)+'" em '+(prjUtil(dia)?prjDiaTxt(dia):prjDiaTxt(dia)+' (não é dia útil)')+' (expediente 08:30–12:00 · 13:00–17:00).'+alt+'\n\nEscolha outro dia'+(alt?' ou passe para outra pessoa':'')+'.');
+  return true;
+}
+function avisoConflito(resp,dia,conf){
+  alert('⛔ Horário ocupado\n\n'+respName(resp)+' já tem '+conf+' em '+prjDiaTxt(dia)+'.\n\nA mesma pessoa não pode atender duas atividades no mesmo horário. Escolha outro horário ou outra pessoa.');
+}
 function prjReservar(reservas,resp,dia,hora,dur){if(!hora||!dia)return;const k=resp+'|'+dia,i=toMin(hora);(reservas[k]=reservas[k]||[]).push([i,i+dur]);}
 /* volta N dias úteis */
 function prjMenosUteis(s,n){const d=parseISO(s);let k=0;while(k<n){d.setDate(d.getDate()-1);if(prjUtil(iso(d)))k++;}while(!prjUtil(iso(d)))d.setDate(d.getDate()-1);return iso(d);}
@@ -4367,6 +4409,14 @@ function prjCampo(etapa,campo,v){
     const lm=PRJ_BY[m.antesDe],lim=lm&&!prjRemovida(c,lm)?prjGet(c,lm).data:null;
     if(lim&&v>=lim&&!confirm('Regra da FLOOW: "'+prjTitulo(m)+'" tem que ficar ANTES da ativação das campanhas ('+prjCurta(lim)+').\n\nOK = marcar mesmo assim (fica o aviso ⚠) · Cancelar = escolher outra data')){prjRender();return;}
   }
+  if((campo==='data'||campo==='hora'||campo==='resp')&&v&&!m.kick&&!prjGet(c,m).feito){ // ⛔ mesma pessoa, mesmo horário: não deixa
+    const s=prjGet(c,m),dia=campo==='data'?v:s.data,hora=campo==='hora'?v:s.hora,resp=campo==='resp'?v:s.resp;
+    if(campo!=='hora'&&dia&&resp&&!(hora&&(ev||e.horaManual))&&prjDiaLotado(c,m,dia,resp)){prjRender();return;}
+    if(dia&&hora&&resp&&(campo==='hora'||ev||e.horaManual)){
+      const i=toMin(hora),conf=agendaConflito(resp,dia,i,i+prjDur(m),ev&&ev.id,{cid:c.id,mid:m.id});
+      if(conf){avisoConflito(resp,dia,conf);prjRender();return;}
+    }
+  }
   if(campo==='data'){if(!v)return;prjMudaData(c,m,v);e.manual=true;if(m.kick&&!p.finalizado)p.kickoff=v;if(m.kick&&ev)p.kickoff=v;}
   else if(campo==='hora'){if(ev){ev.time=v;ev.end=v?prjHHMM(Math.min(toMin(v)+prjDur(m),23*60+59)):'';touch(ev);}else if(m.kick)p.kickHora=v;else{e.hora=v;e.horaManual=!!v;}}
   else if(campo==='loc'){if(ev){ev.loc=v;touch(ev);}else e.loc=v;}
@@ -4381,6 +4431,13 @@ function prjFinalizar(){
   const c=clientById(prjCid);if(!c)return;const p=c.projeto;
   if(!p.finalizado)p.modelo=4;
   prjRecalc(c);
+  { // ⛔ 01/12/2026: conferência final — nenhuma etapa pode cair em cima de outra atividade da mesma pessoa
+    const choques=[];
+    prjAtivas(c).forEach(m=>{if(m.kick||prjEvLig(c,m))return;const s=prjGet(c,m);if(s.feito||!s.data||!s.hora||!s.resp)return;
+      const i=toMin(s.hora),conf=agendaConflito(s.resp,s.data,i,i+prjDur(m),null,{cid:c.id,mid:m.id});
+      if(conf)choques.push('• '+prjTitulo(m)+' ('+prjDiaTxt(s.data)+' '+s.hora+', '+respName(s.resp)+') bate com '+conf);});
+    if(choques.length){alert('⛔ Não finalizei: tem atividade no mesmo horário de outra da mesma pessoa\n\n'+choques.join('\n')+'\n\nMude o horário, o dia ou o responsável dessas etapas e finalize de novo.');prjRender();return;}
+  }
   let n=0;const por={};
   prjAtivas(c).forEach(m=>{
     if(m.kick){const kev=prjKickEv(c);if(kev){ // o kick-off marcado pelo comercial vira a 1ª etapa (não cria outro)
@@ -5073,6 +5130,9 @@ function prjRender(){
           <input class="t" type="time" value="${s.hora||''}" ${edita?`onchange="prjCampo('${m.id}','hora',this.value)"`:'disabled'} aria-label="Horário">
         </div>
         <div class="prj-dia">${d?PRJ_DIAS[d.getDay()]+' · '+prjCurta(s.data):''}${s.hora?' · '+s.hora+'–'+prjHHMM(Math.min(toMin(s.hora)+prjDur(m),23*60+59)):' · sem horário'}</div>
+        ${!m.kick&&!s.feito&&s.data&&!s.hora&&s.resp?(()=>{const l=prjLivres(c,m,s.data,s.resp);return l.length
+          ?`<div class="empty-hint" style="margin:2px 0 0;font-size:11.5px;color:#36d399">🕒 ${esc(respName(s.resp))} livre para começar: ${prjLivresTxt(l)}</div>`
+          :`<div class="empty-hint" style="margin:2px 0 0;font-size:11.5px;color:#f2675c;font-weight:600">⛔ ${esc(respName(s.resp))} não tem horário livre nesse dia</div>`;})():''}
         ${edita&&!m.kick?`<div class="row" style="align-items:center"><span class="prj-dia" style="margin:0">⏱ leva</span>
           <select class="t" style="width:auto;padding:4px 6px;font-size:12px" onchange="prjDuracao('${m.id}',this.value)" title="Quanto tempo esta atividade leva (vale para os próximos projetos)">${(()=>{const cur=prjDur(m);return PRJ_DUR_OPC.concat(PRJ_DUR_OPC.includes(cur)?[]:[cur]).sort((a,b)=>a-b).map(n=>`<option value="${n}" ${n===cur?'selected':''}>${prjDurTxt(n)}</option>`).join('');})()}</select></div>`:''}
         ${m.tipo==='comp'&&!m.kick?`<input class="t" placeholder="Local (opcional)" value="${esc(s.loc)}" ${edita?`onchange="prjCampo('${m.id}','loc',this.value)"`:'disabled'} aria-label="Local">${s.locDoKickoff?'<div class="empty-hint" style="margin:2px 0 0;font-size:11px">📍 puxado da Localização do kick-off</div>':''}`:''}
@@ -5318,6 +5378,13 @@ function saveEv(){
   // 👁️ a cliente vê no FLOOW APP? só grava quando foge do padrão (padrão: tudo, menos tarefas internas)
   {const ve=cliVeAtual(),padrao=!evInternoPadrao(evAnt,draftType);data.ocultoCliente=ve===padrao?undefined:!ve;}
   const evAtual=editingId?state.events.find(e=>e.id===editingId):null;
+  // ⛔ 01/12/2026: mesma pessoa, mesmo horário — não deixa salvar (só confere se é nova ou se mudou dia/hora/responsável)
+  if(!draftFixar&&data.time&&!typeIsEquipe(draftType)){
+    const mudou=!evAnt||evAnt.date!==data.date||evAnt.time!==data.time||(evAnt.end||'')!==(data.end||'')||String(evResps(evAnt))!==String(resps||[data.resp]);
+    if(mudou){const i=toMin(data.time),f=data.end&&toMin(data.end)>i?toMin(data.end):i+(typeDur(data.type)||60);
+      const ign=evAnt&&evAnt.projeto?{cid:evAnt.projeto.cid,mid:evAnt.projeto.etapa}:null;
+      for(const r of (resps||[data.resp])){const conf=agendaConflito(r,data.date,i,f,editingId,ign);if(conf){avisoConflito(r,data.date,conf);return;}}}
+  }
   // 🔁 Fixar: vira (ou atualiza) uma tarefa fixa — o gerador cria as dos próximos dias
   if(draftFixar){
     const ini=$('#fFixIni').value,fim=$('#fFixFim').value,desde=$('#fFixDesde').value||data.date;

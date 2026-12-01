@@ -997,7 +997,7 @@
   <div class="modal">
     <h2 id="evTitle">Nova entrega <span class="x" onclick="closeEv()">&times;</span></h2>
     <div id="fClientWrap"><label class="f">Cliente <span style="color:var(--danger);text-transform:none">* obrigatório</span></label>
-    <input class="t" id="fClient" list="clientList" placeholder="Digite ou escolha o cliente"></div>
+    <input class="t" id="fClient" list="clientList" placeholder="Digite ou escolha o cliente" onchange="renderImplEv()"></div>
     <datalist id="clientList"></datalist>
     <label class="f">Demandas</label>
     <div class="typegrid" id="fTypes"></div>
@@ -1034,6 +1034,7 @@
     </div>
     <label class="f">📝 Observação</label>
     <textarea class="t" id="fObs" placeholder="Alguma informação sobre a tarefa…" style="min-height:52px;font-size:13px"></textarea>
+    <div id="fImplWrap"></div>
     <div id="fCliVeWrap" style="margin-top:8px">
       <div class="donetoggle" id="fCliVe" onclick="draftCliVe=!cliVeAtual();renderCliVe()"><span class="box" id="fCliVeBox"></span> 👁️ A cliente vê no FLOOW APP (Seu projeto)</div>
       <div class="empty-hint" style="margin-top:4px">Aparece para clientes com loja no app: título, dia, hora, quem faz e se já foi feito. A observação nunca aparece.</div>
@@ -1560,8 +1561,14 @@ function soDaEquipe(remote,local){
   if(soComercial()){ // 💼 só ACRESCENTA clientes novos desta pessoa; o resto do banco fica igual
     const ids=new Set((remote.clients||[]).map(c=>c.id)),mortos=(remote.tombstones||{}).clients||{},cods=new Set((remote.clients||[]).map(c=>rastCod(c.code)).filter(Boolean)),nomes=new Set((remote.clients||[]).map(c=>comNorm(c.name)));
     const novos=(local.clients||[]).filter(c=>c&&c.id&&c.criadoPor===myMember()&&!ids.has(c.id)&&!mortos[c.id]&&c.name&&!nomes.has(comNorm(c.name))&&rastCod(c.code)&&!cods.has(rastCod(c.code)))
-      .map(c=>({id:c.id,code:String(c.code),name:c.name,instagram:c.instagram||'',segment:c.segment||'',status:'ativo',health:'iniciante',owner:c.owner||'',checklist:newChecklist(),criadoPor:c.criadoPor,criadoEm:c.criadoEm,novoComercial:true,updatedAt:c.updatedAt}));
-    return {...local,...remote,clients:[...(remote.clients||[]),...novos]};
+      .map(c=>({id:c.id,code:String(c.code),name:c.name,instagram:c.instagram||'',segment:c.segment||'',status:'ativo',health:'iniciante',owner:c.owner||'',checklist:newChecklist(),criadoPor:c.criadoPor,criadoEm:c.criadoEm,novoComercial:true,updatedAt:c.updatedAt,...(c.driveUrl?{driveUrl:c.driveUrl}:{}),...(c.driveAtalhos?{driveAtalhos:c.driveAtalhos}:{})}));
+    // 📁 01/12/2026: nos clientes que ELE cadastrou, só pode gravar o link da pasta do Drive (e os atalhos dela)
+    const loc={};(local.clients||[]).forEach(c=>{if(c&&c.id)loc[c.id]=c;});
+    const meusRem=(remote.clients||[]).map(r=>{const l=loc[r.id];
+      if(!l||r.criadoPor!==myMember()||!l.driveUrl||(r.driveUrl&&r.driveUrl!==l.driveUrl))return r;
+      if(r.driveUrl===l.driveUrl&&JSON.stringify(r.driveAtalhos||null)===JSON.stringify(l.driveAtalhos||null))return r;
+      return {...r,driveUrl:l.driveUrl,...(l.driveAtalhos?{driveAtalhos:l.driveAtalhos}:{}),updatedAt:Date.now()};});
+    return {...local,...remote,clients:[...meusRem,...novos]};
   }
   const me=myMember(),m=mergeStates(remote,local),loc={},locC={},feitas=[];
   (local.events||[]).forEach(e=>{loc[e.id]=e;});(local.clients||[]).forEach(c=>{locC[c.id]=c;});
@@ -1591,7 +1598,7 @@ function renderNovoCliente(app){
     ${f('seg','🏷️ Segmento (opc.)','Ex: Moda feminina','list="segList"')}
     <div id="comMsg" role="alert" style="color:var(--danger);min-height:18px;margin-top:8px"></div>
     <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:4px"><button class="btn" onclick="comD.cod=comProx();$('#com_cod').value=comD.cod">Usar o próximo código</button><button class="btn primary" id="comBtn" onclick="comSalvar()" ${comSalvando?'disabled':''}>Cadastrar cliente</button></div></div>
-    ${meus.length?`<div class="panel" style="max-width:640px;margin-top:14px"><b>Cadastrados por você</b>${meus.map(c=>`<div style="display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line);margin-top:8px"><span><span class="ccode">#${esc(c.code)}</span> ${esc(c.name)}</span><span class="empty-hint" style="margin:0">${c.criadoEm?new Date(c.criadoEm).toLocaleDateString('pt-BR'):''}</span></div>`).join('')}</div>`:''}`);
+    ${meus.length?`<div class="panel" style="max-width:640px;margin-top:14px"><b>Cadastrados por você</b>${meus.map(c=>`<div style="display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line);margin-top:8px"><span><span class="ccode">#${esc(c.code)}</span> ${esc(c.name)}</span><span style="display:flex;gap:8px;align-items:center"><span class="empty-hint" style="margin:0">${c.criadoEm?new Date(c.criadoEm).toLocaleDateString('pt-BR'):''}</span>${c.driveUrl?`<a class="btn ghost opt-link" href="${esc(c.driveUrl)}" target="_blank" rel="noopener">📂 Pasta</a>`:(state.driveRoot?`<button class="btn ghost opt-link" onclick="comPastas('${c.id}')">📁 Criar pastas</button>`:'')}</span></div>`).join('')}</div>`:''}`);
 }
 async function comSalvar(){
   if(!soComercial()||comSalvando)return;
@@ -1612,6 +1619,8 @@ async function comSalvar(){
     const v=await window.storage.get(STORE_KEY,true); // só diz "cadastrado" se está mesmo no banco
     if(!JSON.parse(v.value).clients.some(c=>c.id===id)){state.clients=state.clients.filter(c=>c.id!==id);throw new Error('Não consegui salvar. Tente de novo.');}
     comD={nome:'',cod:'',ig:'',seg:''};comSalvando=false;render();toast('✅ '+nome+' cadastrado');
+    const nc=clientById(id); // 📁 01/12/2026: o Comercial também cria as pastas do Drive
+    if(nc&&state.driveRoot){if(gConnectedFlag())createClientDriveFolders(nc);else setTimeout(()=>toast('📁 Para criar as pastas: clique em 🔗 (no topo) e depois em "📁 Criar pastas"'),1800);}
   }catch(e){comSalvando=false;render();erro(/sem banco|fetch|JSON/i.test(e.message)?'Sem conexão. Tente de novo.':e.message);}
 }
 /* aviso na aba Clientes (admin): o que o Comercial cadastrou e ainda não foi conferido */
@@ -1619,7 +1628,7 @@ function comAvisoHTML(){
   const ls=isAdmin()?state.clients.filter(c=>c.novoComercial&&c.status!=='arquivado'):[];if(!ls.length)return '';
   return `<div class="panel" style="margin-bottom:14px;border-color:var(--brand)"><b>💼 Cadastrados pelo Comercial (${ls.length})</b>${ls.map(c=>`<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line);margin-top:8px"><span><span class="ccode">#${esc(c.code)}</span> <b>${esc(c.name)}</b> <span class="empty-hint" style="margin:0">por ${esc(respName(c.criadoPor))}${c.criadoEm?' · '+new Date(c.criadoEm).toLocaleDateString('pt-BR'):''}</span></span><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn ghost opt-link" onclick="openClient('${c.id}')">✏️ Abrir</button>${c.driveUrl?'':`<button class="btn ghost opt-link" onclick="comPastas('${c.id}')">📁 Criar pastas no Drive</button>`}<button class="btn ghost opt-link" onclick="comVisto('${c.id}')">✓ Conferido</button></span></div>`).join('')}</div>`;
 }
-function comPastas(id){const c=clientById(id);if(!isAdmin()||!c)return;if(!gConnectedFlag()){toast('Conecte o Google primeiro (🔗 no topo)');return;}createClientDriveFolders(c);}
+function comPastas(id){const c=clientById(id);if(!c||!(isAdmin()||(soComercial()&&c.criadoPor===myMember())))return;if(!gConnectedFlag()){toast('Conecte o Google primeiro (🔗 no topo)');return;}createClientDriveFolders(c);}
 function comVisto(id){const c=clientById(id);if(!isAdmin()||!c)return;delete c.novoComercial;touch(c);saveData();render();}
 let saveChain=Promise.resolve();
 async function saveData(){
@@ -1979,7 +1988,7 @@ function renderUserChip(){
   const hasNotif=('Notification' in window);
   const notifOn=hasNotif&&Notification.permission==='granted';
   const notifBtn=hasNotif?`<button class="uc-btn" onclick="requestNotifyPermission()" title="${notifOn?'Avisos de tarefas ativados':'Ativar avisos de tarefas (20 min antes)'}">${notifOn?'🔔':'🔕'}</button>`:'';
-  const gBtn=(canManage()&&googleClientId())?`<button class="uc-btn" onclick="connectGoogle()" title="${gConnectedFlag()?'Google conectado (reconectar)':'Conectar Google Drive'}">${gConnectedFlag()?'🔗✓':'🔗'}</button>`:'';
+  const gBtn=((canManage()||soComercial())&&googleClientId())?`<button class="uc-btn" onclick="connectGoogle()" title="${gConnectedFlag()?'Google conectado (reconectar)':'Conectar Google Drive'}">${gConnectedFlag()?'🔗✓':'🔗'}</button>`:'';
   const ta=$('#topArea');
   if(ta)ta.innerHTML=''; // 👤 Minha área tirada em 01/12/2026
   const claro=temaAtual()==='light';
@@ -3932,11 +3941,12 @@ const PRJ_MODELO=[
  {id:'pav', v:[3,4],fase:1,nd:true,quem:/luan/,t:'Planejamento estratégico de anúncios',s:'Mesmo dia da entrega dos criativos prontos: a campanha só sobe com os criativos da FLOOW',msg:'Previsão para ativação das campanhas de tráfego',re:/planejamento estrat.*anuncio/,tipo:'prev',cli:true,apos:'edi',du:0},
  /* MODELO do Eduardo (30/11/2026, v:4): 📸 Instagram estratégico, DEPOIS da ativação das campanhas (bio com o link estratégico, destaques, posts fixados) */
  {id:'ins', v:4,fase:1,t:'Instagram estratégico',s:'1 dia útil depois da ativação das campanhas (ou 2, se a agenda estiver cheia): bio com o link estratégico, destaques e posts fixados',msg:'Previsão para entrega do Instagram estratégico',re:/instagram estrat/,tipo:'prev',cli:true,apos:'pav',du:1,alt:2,quem:/victoria/,dem:{id:'instaestrat',em:'📸',online:true}},
- {id:'chf', v:[3,4],fase:1,quem:/eduardo/,t:'Checagem final',s:'1 dia útil depois da ativação: anúncios aprovados, entregando e conversas chegando (interna)',re:/otimizac.*campanha/,tipo:'prev',cli:false,apos:'pav',du:1},
+ {id:'chp', v:4,fase:1,t:'Checagem do projeto',s:'1 dia útil depois da ativação: anúncios aprovados, entregando, conversas chegando e todo o projeto conferido (interna)',re:/checagem|checar/,tipo:'prev',cli:false,apos:'pav',du:1,quem:/luan/,quemFixo:true,dem:{id:'checagemprojeto',em:'🔎',online:false}}, // 01/12/2026: substitui a Checagem final e a checagem do dia 14 · responsável: Luan
+ {id:'chf', v:[3],fase:1,quem:/eduardo/,t:'Checagem final',s:'1 dia útil depois da ativação: anúncios aprovados, entregando e conversas chegando (interna)',re:/otimizac.*campanha/,tipo:'prev',cli:false,apos:'pav',du:1},
  {id:'impv',v:3,fase:1,t:'Implementação comercial',s:'2 dias úteis depois da ativação: implementar o playbook comercial com as primeiras conversas reais',msg:'Implementação comercial',re:/implementac.*comercial/,tipo:'comp',cli:true,apos:'pav',du:2,quem:/lohany/,dem:{id:'implcomercial',em:'🛠️',online:true}},
  {id:'chk', v:1,fase:1,t:'Checagem final',s:'Mesmo dia da entrega dos novos criativos',msg:'Checagem final',re:/otimizac.*campanha/,tipo:'prev',cli:true,apos:'edi',du:0},
  {id:'a15', v:1,fase:2,t:'Alinhamento comercial de 15 dias',s:'Mostrar o que foi feito, como estão os resultados e as projeções',re:/alinhamento estrat|alinhamento mensal/,tipo:'comp',cli:true,ancora:10},
- {id:'chq', v:[2,3,4],fase:2,t:'Checagem do projeto',s:'14 dias depois do kick-off, véspera do alinhamento: checar todo o projeto (interna)',re:/checagem|checar/,tipo:'prev',cli:false,corridos:14,recua:true,quem:/eduardo/,dem:{id:'checagemprojeto',em:'🔎',online:false}},
+ {id:'chq', v:[2,3],fase:2,t:'Checagem do projeto',s:'14 dias depois do kick-off, véspera do alinhamento: checar todo o projeto (interna)',re:/checagem|checar/,tipo:'prev',cli:false,corridos:14,recua:true,quem:/eduardo/,dem:{id:'checagemprojeto',em:'🔎',online:false}},
  {id:'a15c',v:[2,3,4],fase:2,t:'Alinhamento comercial de 15 dias',s:'15 dias depois do kick-off: o que foi feito, resultados e projeções',msg:'Alinhamento comercial de 15 dias',re:/alinhamento comercial/,tipo:'comp',cli:true,corridos:15,quem:/lohany/,dem:{id:'alinhcomercial',em:'🤝',online:true}},
  {id:'a30', v:[2,3,4],fase:3,t:'Alinhamento estratégico mensal',s:'30 dias depois do kick-off',msg:'Alinhamento estratégico mensal',re:/alinhamento estrat|alinhamento mensal/,tipo:'comp',cli:true,corridos:30,quem:/eduardo/,dem:{id:'alinhmensal',em:'🧭',online:true}},
  {id:'a45', v:4,fase:3,t:'Alinhamento estratégico de 45 dias',s:'45 dias depois do kick-off',msg:'Alinhamento estratégico de 45 dias',re:/alinhamento estrat|alinhamento mensal/,tipo:'comp',cli:true,corridos:45,quem:/eduardo/,dem:{id:'alinhmensal',em:'🧭',online:true}},
@@ -3946,7 +3956,7 @@ const PRJ_MODELO=[
 const PRJ_BY={};PRJ_MODELO.forEach(m=>PRJ_BY[m.id]=m);
 const PRJ_FASES={1:'Mês 1 · Implementação',2:'Acompanhamento · 15 dias',3:'Acompanhamento · mensal e fechamento',4:'Tarefas internas da equipe'};
 /* ordem de CÁLCULO (cada etapa depois daquela de que depende) */
-const PRJ_CALC=['ko','foto','cat','link','impp','pa','imp','cap','cvs','rot','edi','pav','ins','chf','impv','chk','a15','chq','a15c','a30','a45','a6m','a60'];
+const PRJ_CALC=['ko','foto','cat','link','impp','pa','imp','cap','cvs','rot','edi','pav','ins','chp','chf','impv','chk','a15','chq','a15c','a30','a45','a6m','a60'];
 /* ⏰ expediente para encaixar as tarefas: 08:30–12:00 e 13:00–17:00, seg a sex */
 const PRJ_TURNOS=[[510,720],[780,1020]];
 /* ⏱ quanto tempo cada etapa leva: o que você definir no Projeto vale para todos os projetos; senão, o tempo médio da demanda */
@@ -4074,6 +4084,7 @@ function prjTipo(m){const t=TYPES_().filter(x=>x.id!=='outro').find(x=>m.re.test
 /* responsável: o escolhido na etapa; senão, quem cuida da demanda no Config; senão, o gestor do cliente */
 function prjResp(m,c){
   const e=c&&c.projeto&&c.projeto.etapas[m.id];if(e&&e.resp&&userById(e.resp))return e.resp;
+  if(m.quemFixo){const u=prjQuem(m);if(u)return u.id;} // etapa com responsável definido no modelo (ex.: Checagem do projeto = Luan)
   if(prjVersao(c)>=3){const pad=prjPadraoId(m);if(pad)return pad;} // responsavel padrao da etapa (projetos novos)
   const t=prjTipo(m);const r=t!=='outro'?respForDemand(t)[0]:null;if(r)return r.id; // quem manda é o Config → Demandas
   const u=prjQuem(m);return u?u.id:(c.owner||myMember());
@@ -5122,6 +5133,7 @@ function prjRender(){
           ${e.antes?`<span class="prj-tag moveu" title="Você escolheu esta data à mão; ela fica como está">⚠ antes de ${esc(prjTitulo(prjAnterior(c,m)))}</span>`:''}
           ${s.apagada?(edita?`<button class="prj-tag moveu" onclick="prjRecriar('${m.id}')" title="A tarefa foi apagada da agenda. Clique para criar de novo">↩ Recriar na agenda</button>`:'<span class="prj-tag moveu">tarefa apagada da agenda</span>'):''}
         </div>
+        ${['impp','imp','impv'].includes(m.id)?implCheckHTML(c,'prj'):''}
         ${!p.finalizado&&e.aviso?prjAvisoHTML(m,e.aviso,edita):''}
       </div>
       <div class="prj-f">
@@ -5989,7 +6001,7 @@ function agendaAvisarPlataforma(){
   clearTimeout(agendaTimer);agendaTimer=setTimeout(async()=>{agendaUltimaFoto=foto;try{await lojaCall({acao:'adm_agenda_sync'});}catch(e){agendaUltimaFoto='';}},40000);
 }
 /* tarefa que, por padrão, NÃO aparece para a cliente: tarefa fixa, reunião interna da equipe e etapas internas do projeto */
-const ETAPAS_INTERNAS=['cvs','chf','chq'];
+const ETAPAS_INTERNAS=['cvs','chf','chq','chp'];
 function evInternoPadrao(ev,typeId){
   if(ev&&ev.rotina)return true;
   if(typeIsEquipe(typeId))return true;
@@ -6008,6 +6020,34 @@ function renderCliVe(){
   const w=$('#fCliVeWrap');if(!w)return;const v=cliVeAtual();
   $('#fCliVeBox').textContent=v?'✓':'';$('#fCliVe').classList.toggle('on',v);
   w.style.display=draftFixar?'none':'';
+  renderImplEv();
+}
+/* ✅ 01/12/2026: checklist da Implementação comercial — fica na ficha do cliente (c.implCheck),
+   aparece igual na etapa do Projeto 60 dias e na tarefa da agenda */
+const IMPL_ITENS=[['playbook','📘 Implementação do playbook comercial'],['rastreio','📲 Adicionado no FLOOW Rastreio'],['app','📱 Adicionado no FLOOW APP']];
+function implCheckHTML(c,ctx){
+  if(!c)return '';const k=c.implCheck||{},n=IMPL_ITENS.filter(([id])=>k[id]).length,pode=podeAlterar();
+  return `<div style="margin-top:10px;border:1px solid ${n===IMPL_ITENS.length?'#36d399':'var(--line)'};border-radius:10px;padding:8px 12px">
+    <div style="font-size:12.5px;font-weight:700;margin-bottom:4px">✅ Checklist da implementação · ${n}/${IMPL_ITENS.length}</div>
+    ${IMPL_ITENS.map(([id,l])=>{const v=k[id];return `<label style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;padding:3px 0;cursor:${pode?'pointer':'default'}">
+      <input type="checkbox" ${v?'checked':''} ${pode?`onchange="implToggle('${c.id}','${id}','${ctx}')"`:'disabled'}>
+      <span${v?' style="text-decoration:line-through;opacity:.75"':''}>${l}</span>
+      ${v&&v.por?`<span class="empty-hint" style="margin:0;font-size:11px">${esc(v.por)} · ${String(v.em||'').split('-').reverse().slice(0,2).join('/')}</span>`:''}</label>`;}).join('')}
+  </div>`;
+}
+function implToggle(cid,id,ctx){
+  const c=clientById(cid);if(!c||!podeAlterar())return;
+  c.implCheck=c.implCheck||{};
+  if(c.implCheck[id])delete c.implCheck[id];else c.implCheck[id]={em:iso(new Date()),por:currentUser?currentUser.name:''};
+  touch(c);saveData();
+  if(ctx==='prj')prjRender();else renderImplEv();
+  const n=IMPL_ITENS.filter(([k])=>c.implCheck[k]).length;if(n===IMPL_ITENS.length)toast('✅ Implementação completa: '+c.name);
+}
+function renderImplEv(){
+  const w=$('#fImplWrap');if(!w)return;
+  const t=(state.types||[]).find(x=>x.id===draftType),ok=!draftFixar&&t&&/implementac.*comercial/.test(rotNorm(t.label));
+  const nm=(($('#fClient')||{}).value||'').trim().toLowerCase(),c=ok&&nm?state.clients.find(x=>x.name.toLowerCase()===nm):null;
+  w.innerHTML=c?implCheckHTML(c,'ev'):'';
 }
 async function catSincronizarAtivos(){ // cliente arquivado no Gestão = loja desligada (1x por hora)
   if(!rastSenha()||Date.now()-catAtivosEm<3600e3)return;

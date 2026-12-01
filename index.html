@@ -1102,8 +1102,6 @@
     </div>
     <label class="f">📂 Atalhos das pastas <span style="text-transform:none;color:var(--txt-faint)">— abrir direto ou copiar o link para o grupo</span></label>
     <div id="clDriveAtalhos"></div>
-    <label class="f" style="margin-top:16px">🤝 Relacionamento</label>
-    <div id="clContact"></div>
     <label class="f" style="margin-top:16px">📦 Plano do cliente <span style="text-transform:none;color:var(--txt-faint)">— marque o que NÃO está incluso (vira "Não precisa" em Entregas)</span></label>
     <div id="clPlano" class="entg-list"></div>
     <label class="f" style="margin-top:16px">🗓️ Projeto 60 dias</label>
@@ -1794,6 +1792,7 @@ const NAV_ICONS={
   resultados:_svg('<line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/>'),
   rastreio:_svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/><line x1="12" y1="1" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="23"/><line x1="1" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="23" y2="12"/>'),
   relacao:_svg('<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8z"/>'),
+  previsao:_svg('<polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/>'),
   suporte:_svg('<path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>'),
   pastas:_svg('<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>'),
   catalogos:_svg('<rect x="6" y="2" width="12" height="20" rx="2.5"/><line x1="10.5" y1="18.5" x2="13.5" y2="18.5"/>'),
@@ -1828,9 +1827,8 @@ function render(){
   const app=$('#app');app.innerHTML='';
   const side=$('#sideNav');
   const item=(t,ic,tx,badge)=>`<button class="snav${tab===t?' on':''}" onclick="setTab('${t}')"><span class="snav-ic">${NAV_ICONS[t]||ic}</span><span class="snav-tx">${tx}</span>${badge?`<span class="snav-badge">${badge}</span>`:''}</button>`;
-  // 👤 Minha área: abre um modal (não é aba); badge = lembretes de hoje ainda abertos
-  const lemHoje=meusLembretes().filter(l=>!l.feito&&String(l.quando).slice(0,10)<=iso(new Date())).length;
-  const minha=`<button class="snav" onclick="abrirMinhaArea()"><span class="snav-ic">${NAV_ICONS.minha}</span><span class="snav-tx">Minha área</span>${lemHoje?`<span class="snav-badge">${lemHoje}</span>`:''}</button>`;
+  // 👤 Minha área (lembretes) foi tirada em 01/12/2026, a pedido do Eduardo (quase ninguém usava)
+  const minha='';
   lemIniciar();
   rastVigiaIniciar(); // 📵 vigia os WhatsApp do Rastreio (avisa quando um cai)
   atalhosAutomatico(); // puxa sozinho os atalhos do Drive que faltam (1x por dia, só admin/CS com Google conectado)
@@ -1842,12 +1840,12 @@ function render(){
   if(canManage()){
     const full=isAdmin(); // só admin vê Horas, Financeiro e Config
     // guias Suporte, Financeiro e Melhorias escondidas do menu (out/2026, a pedido do Eduardo); o código continua, a extensão ainda abre o Suporte
-    const allowed=full?['dash','cal','tasks','deliver','otim','resultados','rastreio','robo','vitorias','editor','relacao','horas','clients','catalogos','pastas','config']:['dash','cal','tasks','deliver','otim','resultados','rastreio','robo','vitorias','editor','relacao','clients','catalogos','pastas'];
+    const allowed=full?['dash','cal','tasks','deliver','otim','resultados','rastreio','robo','vitorias','editor','relacao','previsao','horas','clients','catalogos','pastas','config']:['dash','cal','tasks','deliver','otim','resultados','rastreio','robo','vitorias','editor','relacao','previsao','clients','catalogos','pastas'];
     if(SUP_EMBED){tab='suporte';allowed.push('suporte');} // aberto pela extensão: fica só na guia Suporte
     if(!allowed.includes(tab))tab='dash'; // CS não cai numa aba restrita
     const sec=t=>`<div class="snav-sec">${t}</div>`;
     if(side)side.innerHTML=minha+item('dash','📊','Painel')+item('cal','📅','Calendário')
-      +sec('Operação')+item('tasks','✅','Tarefas')+item('deliver','📦','Entregas')+item('otim','📈','Otimizações')+item('relacao','🤝','Relacionamento')
+      +sec('Operação')+item('tasks','✅','Tarefas')+item('deliver','📦','Entregas')+item('otim','📈','Otimizações')+item('relacao','🤝','Relacionamento')+item('previsao','🔮','Previsão de saída',prevAltaN())
       +sec('Análise')+item('resultados','📊','Resultados')
       +sec('Automação')+item('catalogos','📱','APP FLOOW')+item('robo','🤖','Robô')+item('rastreio','📲','Rastreio',rastCaidosN)+item('vitorias','🏆','Vitórias do dia')+item('editor','🎬','Editor de vídeos')
       +sec('Gestão')+item('clients','👥','Clientes',full?state.clients.filter(c=>c.status!=='arquivado'&&!clientInterno(c)).length:0)+item('pastas','📂','Pastas')
@@ -1866,10 +1864,10 @@ function render(){
     else if(tab==='catalogos')renderCatalogos(app);
     else if(tab==='pastas')renderPastas(app);
     else if(tab==='relacao')renderRelacao(app);
+    else if(tab==='previsao')renderPrevisao(app);
     else if(tab==='suporte')renderSuporte(app);
     else if(tab==='horas')renderHours(app);
     else if(tab==='financeiro')renderFinance(app);
-    else if(tab==='melhorias')renderMelhorias(app);
     else if(tab==='config')renderConfig(app);
     else renderCal(app);
   }else if(isTrafego()){
@@ -1905,7 +1903,7 @@ function renderKickoffsInner(){
 }
 /* cabeçalho grande de cada página (design v2) */
 const PAGINAS={dash:['Painel','O que importa no mês e o que fazer hoje'],cal:['Calendário','Entregas e compromissos da equipe'],tasks:['Tarefas','Demandas de cada pessoa'],
-  deliver:['Entregas','Checklist de onboarding de cada cliente'],otim:['Otimizações','Situação das campanhas semana a semana'],relacao:['Relacionamento','Semáforo de retenção: quem está saindo e o que fazer'],
+  deliver:['Entregas','Checklist de onboarding de cada cliente'],otim:['Otimizações','Situação das campanhas semana a semana'],relacao:['Relacionamento','Semáforo de retenção: quem está saindo e o que fazer'],previsao:['Previsão de saída','Clientes que estão seguindo o mesmo caminho de quem já saiu da FLOOW'],
   resultados:['Resultados','Investimento, conversas e vendas de todos os clientes'],rastreio:['Rastreio','De qual anúncio veio cada conversa e venda'],robo:['Robô','Rode as tarefas do robô sem abrir o Apps Script'],
   clients:['Clientes','Cadastro e ficha de cada cliente'],novocli:['Novo cliente','Cadastre o cliente que fechou com a FLOOW'],catalogos:['APP FLOOW','Lojas, catálogos e o app de cada cliente'],editor:['Editor de vídeos','Peça a edição dos criativos e revise o que ficou pronto'],vitorias:['Vitórias do dia','O que fizemos hoje por cada cliente, direto no grupo do WhatsApp'],kickoffs:['Kick-off','O que foi combinado com cada cliente — só para consulta'],pastas:['Pastas dos clientes','Atalhos do Drive de cada cliente: abrir ou copiar o link'],melhorias:['Melhorias','O que dá para melhorar no processo e no app'],horas:['Horas','Horas trabalhadas por colaborador'],config:['Configurações','Equipe, demandas, checklist e integrações']};
 function paginaCab(t){const p=PAGINAS[t];return p?`<div class="page-h"><div><h1>${p[0]}</h1><p>${p[1]}</p></div></div>`:'';}
@@ -1983,8 +1981,7 @@ function renderUserChip(){
   const notifBtn=hasNotif?`<button class="uc-btn" onclick="requestNotifyPermission()" title="${notifOn?'Avisos de tarefas ativados':'Ativar avisos de tarefas (20 min antes)'}">${notifOn?'🔔':'🔕'}</button>`:'';
   const gBtn=(canManage()&&googleClientId())?`<button class="uc-btn" onclick="connectGoogle()" title="${gConnectedFlag()?'Google conectado (reconectar)':'Conectar Google Drive'}">${gConnectedFlag()?'🔗✓':'🔗'}</button>`:'';
   const ta=$('#topArea');
-  if(ta){const n=meusLembretes().filter(l=>!l.feito&&String(l.quando).slice(0,10)<=iso(new Date())).length;
-    ta.innerHTML=soComercial()?'':`<button class="btn ghost top-area" onclick="abrirMinhaArea()" title="Meus lembretes">👤 Minha área${n?` <span class="snav-badge" style="position:static;margin-left:4px">${n}</span>`:''}</button>`;}
+  if(ta)ta.innerHTML=''; // 👤 Minha área tirada em 01/12/2026
   const claro=temaAtual()==='light';
   const temaBtn=`<button class="uc-btn" onclick="alternarTema()" title="${claro?'Mudar para o tema escuro':'Mudar para o tema claro'}">${claro?'🌙':'☀️'}</button>`;
   $('#userChip').innerHTML=`${gBtn}${notifBtn}${temaBtn}`;
@@ -1992,7 +1989,7 @@ function renderUserChip(){
   const su=$('#sideUser');
   if(su)su.innerHTML=`<b>${esc(currentUser.name)}</b>
     <div class="role">${isAdmin()?'Administrador':(isCS()?(soLeitura()?'CS (sem agenda)':'CS'):(isViewer()?'Visualizador':(minhaFuncao()?FUNCOES.find(f=>f[0]===minhaFuncao())[1]:'Equipe')))}</div>
-    ${soComercial()?'':'<a onclick="abrirMinhaArea()">Minha conta</a><span class="sep">·</span>'}<a onclick="logout()">Sair</a>
+    <a onclick="logout()">Sair</a>
     <button class="tema-btn" onclick="alternarTema()">${claro?'🌙 Tema escuro':'☀️ Tema claro'}</button>`;
 }
 function setTab(t){if(t==='cal'&&tab!=='cal')view='day';tab=t;render();toggleSide(false);}
@@ -3139,6 +3136,68 @@ function supInserir(texto){
   supAvisarExtensao({tipo:'floow-inserir',texto:String(texto)});
   toast('✍️ Mensagem colocada na caixa do WhatsApp — confira e envie');
 }
+/* 🔮 PREVISÃO DE SAÍDA (01/12/2026) — compara cada cliente ativo com o caminho de quem já saiu
+   (relatório de churn: sem venda em 30 dias → 63% saem até o dia 60; 1/3 sai nos primeiros 60 dias).
+   Usa o semáforo (saude3), as vendas de todas as fontes (vendaInfo), os sinais do grupo e a ligação "🚪 sai". */
+let prevCache=null,prevCacheEm=0;
+function prevEntradas(){const m={};(state.events||[]).forEach(e=>{if(e.clientId&&e.date&&(!m[e.clientId]||e.date<m[e.clientId]))m[e.clientId]=e.date;});return m;}
+function previsaoCalc(){
+  if(prevCache&&Date.now()-prevCacheEm<15e3)return prevCache;
+  const ent=prevEntradas(),hoje=new Date(),k0=weekKeyNow(),pm=painelMap();
+  const lista=state.clients.filter(c=>c.status!=='arquivado'&&!clientInterno(c)).map(c=>{
+    let e=ent[c.id];const ko=c.projeto&&c.projeto.kickoff;if(ko&&(!e||ko<e))e=ko;
+    const dias=e?Math.max(0,Math.round((hoje-parseISO(e))/864e5)):null;
+    let temInfo=false,vendeu=false;
+    for(let i=0;i<13;i++){const v=vendaInfo(c,addDiasISO(k0,-7*i));if(v){temInfo=true;if(v.q!=='zero'){vendeu=true;break;}}}
+    const raw=c.code?pm[String(c.code)]:null;if(raw&&Array.isArray(raw.vendas)&&raw.vendas.length){temInfo=true;vendeu=true;}
+    if(c.pedidosManual&&Object.values(c.pedidosManual).some(n=>Number(n)>0)){temInfo=true;vendeu=true;}
+    const s=saude3(c,k0,true),sin=sinaisAtivos(c).map(x=>x.id),ul=ultimaLigacao(c);
+    let pts=0;const mot=[];
+    if(ul&&ul.resultado==='sai')return {c,dias,nivel:'certa',mot:['📞 avisou na ligação de '+String(ul.em).split('-').reverse().slice(0,2).join('/')+' que vai sair'+(ul.mudanca?': '+ul.mudanca:'')]};
+    if(sin.includes('cancelar')){pts+=4;mot.push('🚪 falou em cancelar no grupo');}
+    if(sin.includes('dinheiro')){pts+=2;mot.push('💸 perguntou de dinheiro');}
+    if(dias!=null&&dias>30&&temInfo&&!vendeu){pts+=3;mot.push(dias+' dias e nenhuma venda até agora');}
+    if(ehInicial(c)&&dias!=null&&dias>21){pts+=2;mot.push(dias+' dias e a campanha ainda não foi ativada');}
+    if(s.cor==='vermelho'){pts+=3;}else if(s.cor==='amarelo'){pts+=1;}
+    if(s.cor==='vermelho'||s.cor==='amarelo')s.motivos.filter(x=>!/^🚪|^💸|inicial/.test(x)).slice(0,2).forEach(x=>mot.push(x));
+    if(dias!=null&&dias<=60&&pts>0){pts+=1;mot.push('só '+dias+' dias de casa');}
+    const nivel=pts>=5?'alta':pts>=3?'pode':(!temInfo&&!ehInicial(c)&&dias!=null&&dias>30)?'seminfo':'ok';
+    return {c,dias,nivel,pts,mot};
+  });
+  prevCache=lista;prevCacheEm=Date.now();return lista;
+}
+function prevAltaN(){try{return previsaoCalc().filter(r=>r.nivel==='alta'||r.nivel==='certa').length;}catch(e){return 0;}}
+function renderPrevisao(app){
+  if(!painelLoaded&&!painelLoading)loadPainel();
+  try{platCarregar();}catch(e){}
+  app.insertAdjacentHTML('beforeend','<div id="prevWrap"></div>');renderPrevisaoInner();
+}
+function renderPrevisaoInner(){
+  const wrap=$('#prevWrap');if(!wrap)return;prevCache=null;
+  const L=previsaoCalc(),g=n=>L.filter(r=>r.nivel===n).sort((a,b)=>(b.pts||0)-(a.pts||0)||byCode(a.c,b.c));
+  const certa=g('certa'),alta=g('alta'),pode=g('pode'),sem=g('seminfo');
+  const mes=new Date(new Date().getFullYear(),new Date().getMonth()+1,1).toLocaleDateString('pt-BR',{month:'long'});
+  const linha=(r,tag)=>`<div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line-soft);flex-wrap:wrap">
+      <div style="min-width:220px;font-weight:600;cursor:pointer" onclick="openClient('${r.c.id}')" title="Abrir cliente">${r.c.code?`<span class="ccode">#${esc(r.c.code)}</span> `:''}${esc(r.c.name)}${r.dias!=null?` <span style="color:var(--txt-faint);font-weight:400;font-size:12px">· ${r.dias} dias</span>`:''}</div>
+      <div style="flex:1;min-width:220px;font-size:13px;color:var(--txt-dim)">${r.mot.map(esc).join(' · ')}</div>${tag}
+      ${podeAgenda()?`<button class="btn ghost opt-link" onclick="openEv(null,null,clientName('${r.c.id}'))">📅 Marcar reunião</button>`:''}</div>`;
+  const tg=(t,cor)=>`<span class="hbadge" style="--h:${cor}">${t}</span>`;
+  const bloco=(tit,arr,tag)=>arr.length?`<div class="panel"><h3>${tit} <span class="h3-side">${arr.length}</span></h3>${arr.map(r=>linha(r,tag)).join('')}</div>`:'';
+  wrap.innerHTML=`
+    <div class="metrics" style="margin-bottom:14px">
+      <div class="metric ${alta.length+certa.length?'alert':''}"><div class="mv">${alta.length+certa.length}</div><div class="ml">🔴 Alta chance de sair em ${mes}</div></div>
+      <div class="metric"><div class="mv">${pode.length}</div><div class="ml">🟡 Podem sair</div></div>
+      <div class="metric"><div class="mv">${sem.length}</div><div class="ml">⚪ Sem informação de vendas</div></div>
+    </div>
+    ${bloco('🚪 Avisaram que vão sair',certa,tg('Saída certa','#f2675c'))}
+    ${bloco('🔴 Alta chance de sair',alta,tg('Alta','#f2675c'))}
+    ${bloco('🟡 Podem sair',pode,tg('Pode sair','#f5b400'))}
+    ${!certa.length&&!alta.length&&!pode.length?'<div class="panel"><div class="empty-hint">Nenhum cliente em risco agora. 🎉</div></div>':''}
+    ${sem.length?`<div class="panel"><h3>⚪ Sem informação de vendas <span class="h3-side">${sem.length}</span></h3>
+      <div class="empty-hint" style="margin-bottom:8px">Mais de 30 dias de casa e nenhuma venda anotada (enquete, app FLOOW, pedidos ou planilha). Preencha a enquete para o Gestão conseguir prever.</div>
+      <div style="font-size:13px;line-height:1.9">${sem.map(r=>`<a href="#" onclick="event.preventDefault();openClient('${r.c.id}')" style="color:var(--txt)">${r.c.code?'#'+esc(r.c.code)+' ':''}${esc(r.c.name)}</a>`).join(' · ')}</div></div>`:''}
+    <div class="empty-hint">É uma estimativa pelos sinais, não uma certeza. Quanto mais a enquete e os sinais do grupo estiverem em dia, mais certeira ela fica.</div>`;
+}
 function renderRelacao(app){
   app.insertAdjacentHTML('beforeend','<div id="relacaoWrap"></div>');
   if(!painelLoaded&&!painelLoading)loadPainel();
@@ -3238,69 +3297,6 @@ function celebrar(cid){
   navigator.clipboard.writeText(msg).then(()=>toast('🎉 Comemoração copiada! Cole no grupo do cliente.'),()=>prompt('Copie a mensagem:',msg));
 }
 
-/* ---------- 💡 Melhorias (backlog interno da equipe) ---------- */
-const MEL_STATUS={ideia:{label:'💡 Ideia',ord:0},fazendo:{label:'🔨 Fazendo',ord:1},feito:{label:'✅ Feito',ord:2}};
-const MEL_PRIO={alta:{label:'🔴 Alta',ord:0},media:{label:'🟡 Média',ord:1},baixa:{label:'🔵 Baixa',ord:2}};
-function renderMelhorias(app){
-  const canEdit=podeAlterar();
-  const emAberto=(state.melhorias||[]).filter(m=>m.status!=='feito').length;
-  const resps=state.users.map(u=>`<option value="${u.id}">${esc(u.name)}</option>`).join('');
-  app.insertAdjacentHTML('beforeend',`
-    <div class="panel">
-      <h3>💡 Melhorias <span class="h3-side">${emAberto} em aberto · ${(state.melhorias||[]).length} no total</span></h3>
-      <div class="empty-hint">Backlog da equipe: o que dá pra melhorar no processo, no app ou no atendimento — com responsável e status.</div>
-      ${canEdit?`<div class="mel-form">
-        <input class="t" id="melTit" placeholder="Descreva a melhoria… (ex.: alerta de conversão baixa)" onkeydown="if(event.key==='Enter')addMelhoria()">
-        <select class="t" id="melResp"><option value="">Responsável…</option>${resps}</select>
-        <select class="t" id="melPrio"><option value="alta">🔴 Alta</option><option value="media" selected>🟡 Média</option><option value="baixa">🔵 Baixa</option></select>
-        <button class="btn primary" onclick="addMelhoria()">+ Adicionar</button>
-      </div>`:''}
-    </div>
-    <div id="melWrap"></div>`);
-  renderMelhoriasList();
-}
-function renderMelhoriasList(){
-  const wrap=$('#melWrap');if(!wrap)return;
-  const canEdit=podeAlterar();
-  const list=(state.melhorias||[]).slice().sort((a,b)=>{
-    const sa=(MEL_STATUS[a.status]||{}).ord??0,sb=(MEL_STATUS[b.status]||{}).ord??0;if(sa!==sb)return sa-sb;
-    const pa=(MEL_PRIO[a.prio]||{}).ord??1,pb=(MEL_PRIO[b.prio]||{}).ord??1;if(pa!==pb)return pa-pb;
-    return (b.createdAt||0)-(a.createdAt||0);
-  });
-  const respSel=m=>`<select class="filter" onchange="setMelhoria('${m.id}','resp',this.value)"><option value="">— responsável</option>${state.users.map(u=>`<option value="${u.id}" ${u.id===m.resp?'selected':''}>${esc(u.name)}</option>`).join('')}</select>`;
-  const prioSel=m=>`<select class="filter" onchange="setMelhoria('${m.id}','prio',this.value)">${Object.keys(MEL_PRIO).map(k=>`<option value="${k}" ${m.prio===k?'selected':''}>${MEL_PRIO[k].label}</option>`).join('')}</select>`;
-  const statSel=m=>`<select class="filter" onchange="setMelhoria('${m.id}','status',this.value)">${Object.keys(MEL_STATUS).map(k=>`<option value="${k}" ${m.status===k?'selected':''}>${MEL_STATUS[k].label}</option>`).join('')}</select>`;
-  const rows=list.map(m=>`<tr class="${m.status==='feito'?'mel-done':''}">
-    <td style="min-width:220px">${esc(m.titulo)}</td>
-    <td>${canEdit?respSel(m):esc(respName(m.resp))}</td>
-    <td>${canEdit?prioSel(m):(MEL_PRIO[m.prio]||{}).label||''}</td>
-    <td>${canEdit?statSel(m):(MEL_STATUS[m.status]||{}).label||''}</td>
-    ${canEdit?`<td><button class="btn ghost opt-link" onclick="delMelhoria('${m.id}')" title="Excluir">🗑️</button></td>`:''}
-  </tr>`).join('');
-  wrap.innerHTML=`<div class="panel" style="overflow-x:auto"><table class="res-table">
-    <thead><tr><th>Melhoria</th><th>Responsável</th><th>Prioridade</th><th>Status</th>${canEdit?'<th></th>':''}</tr></thead>
-    <tbody>${rows||`<tr><td colspan="5" class="empty-hint">Nenhuma melhoria ainda. Adicione a primeira! 💡</td></tr>`}</tbody>
-  </table></div>`;
-}
-function addMelhoria(){
-  if(!podeAlterar())return;
-  const inp=$('#melTit');const tit=(inp.value||'').trim();if(!tit){inp.focus();return;}
-  if(!state.melhorias)state.melhorias=[];
-  state.melhorias.push({id:uid(),titulo:tit,resp:($('#melResp').value||''),prio:($('#melPrio').value||'media'),status:'ideia',createdAt:Date.now(),updatedAt:Date.now()});
-  saveData();render();toast('Melhoria adicionada 💡');
-}
-function setMelhoria(id,field,val){
-  const m=(state.melhorias||[]).find(x=>x.id===id);if(!m||!podeAlterar())return;
-  m[field]=val;m.updatedAt=Date.now();saveData();render();
-}
-function delMelhoria(id){
-  if(!podeAlterar())return;
-  if(!state.tombstones.melhorias)state.tombstones.melhorias={};
-  state.tombstones.melhorias[id]=Date.now();
-  state.melhorias=(state.melhorias||[]).filter(x=>x.id!==id);
-  saveData();render();toast('Melhoria removida');
-}
-
 /* ---------- 👤 Minha área: lembretes de cada pessoa (cada um vê só os seus) ----------
    state.lembretes=[{id,userId,texto,quando:'YYYY-MM-DDTHH:MM',avisos:[min antes...],feito,createdAt,updatedAt}]
    O que já tocou fica guardado NESTE navegador (localStorage), para não repetir o aviso. */
@@ -3397,6 +3393,7 @@ function lemLerLS(k){try{return JSON.parse(localStorage.getItem(k)||'{}');}catch
 function lemGravarLS(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
 function lemEsquecerDisparos(id){const f=lemLerLS('floow-lem-fired');Object.keys(f).forEach(k=>{if(k.indexOf(id+'|')===0)delete f[k];});lemGravarLS('floow-lem-fired',f);const s=lemLerLS('floow-lem-snooze');delete s[id];lemGravarLS('floow-lem-snooze',s);}
 function lemChecar(){
+  return; // ⏰ lembretes desligados em 01/12/2026 (a Minha área saiu do Gestão)
   if(!currentUser)return;
   const agora=Date.now(), fired=lemLerLS('floow-lem-fired'), snooze=lemLerLS('floow-lem-snooze');
   let mudou=false;

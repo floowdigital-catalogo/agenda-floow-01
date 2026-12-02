@@ -197,6 +197,24 @@
   .quickadd button{background:var(--brand);color:var(--on-brand);font-weight:700;font-size:13px;padding:8px 13px;white-space:nowrap}
   .quickadd button:hover{filter:brightness(1.06)}
   .ccode{font-size:11px;font-weight:700;color:var(--txt-faint);background:var(--surface-2);padding:1px 6px;border-radius:6px;flex:none}
+  /* 💰 CRM de saldo */
+  .scrm-met{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  .scrm-met>div{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:10px 14px}.scrm-met b{font-size:24px;display:block}.scrm-met span{font-size:12px;color:var(--txt-faint)}
+  .scrm-board{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;align-items:start}
+  .scrm-col{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:10px}
+  .scrm-col h3{font-size:14px;margin:2px 4px 10px;display:flex;justify-content:space-between;gap:6px}.scrm-col h3 i{font-style:normal;color:var(--txt-faint);font-weight:400;font-size:12px}
+  .scrm-card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 11px;margin-bottom:9px}
+  .scrm-n{font-weight:600;font-size:13.5px}.scrm-n small{color:var(--txt-faint);font-weight:400}
+  .scrm-r{display:flex;justify-content:space-between;font-size:12.5px;color:var(--txt-dim);margin-top:5px;gap:8px}
+  .scrm-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+  .scrm-p{display:inline-block;font-size:11.5px;padding:2px 8px;border-radius:20px}
+  .scrm-p.red{background:#f2675c22;color:#f2675c;border:1px solid #f2675c55}.scrm-p.org{background:#f59e0b22;color:#f5a623;border:1px solid #f59e0b55}.scrm-p.yel{background:#f5b40022;color:#e0b000;border:1px solid #f5b40055}.scrm-p.grn{background:#36d39922;color:#20a874;border:1px solid #36d39955}.scrm-p.blu{background:#5b8def22;color:#6f95e8;border:1px solid #5b8def55}
+  .scrm-btns{display:flex;gap:5px;margin-top:8px;flex-wrap:wrap}.scrm-btns .btn{padding:4px 9px;font-size:12px}
+  .scrm-det{margin-top:8px;font-size:12.5px}.scrm-det summary{cursor:pointer;color:var(--txt-faint)}
+  .scrm-form{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}.scrm-form label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:var(--txt-faint)}
+  .scrm-form input,.scrm-form select{background:var(--surface-2);border:1px solid var(--line);border-radius:7px;padding:5px 7px;color:inherit;font:inherit;min-width:0}
+  .scrm-hist{font-size:11.5px;color:var(--txt-faint);border-top:1px dashed var(--line);padding-top:6px;line-height:1.5}
+  .scrm-alerta{border:1px solid #f2675c66;background:#f2675c10;border-radius:12px;padding:10px 12px;margin-bottom:12px}
   .cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:11px}
   .ccard{background:var(--ink-2);border:1px solid var(--line-soft);border-radius:13px;padding:14px 15px;cursor:pointer;transition:.13s;display:flex;flex-direction:column;gap:9px}
   .ccard:hover{border-color:var(--brand);transform:translateY(-1px)}
@@ -1567,7 +1585,7 @@ function mergeStates(remote,local){
 }
 /* 🔒 o que a equipe pode gravar: "concluída" das próprias tarefas (e o item da entrega ligado a ela) e os próprios lembretes.
    Gestor de tráfego: também os campos da Otimizações/Resultados. Todo o resto fica igual ao do banco. */
-const CAMPOS_TRAFEGO=['optDate','optNotes','dailyValue','enquete','semanaStatus','resultStatus','resultNote','pedidosManual','avisoSemana','avisoPor','avisoEm'];
+const CAMPOS_TRAFEGO=['saldoCrm','optDate','optNotes','dailyValue','enquete','semanaStatus','resultStatus','resultNote','pedidosManual','avisoSemana','avisoPor','avisoEm'];
 function soDaEquipe(remote,local){
   if(soComercial()){ // 💼 só ACRESCENTA clientes novos desta pessoa; o resto do banco fica igual
     const ids=new Set((remote.clients||[]).map(c=>c.id)),mortos=(remote.tombstones||{}).clients||{},cods=new Set((remote.clients||[]).map(c=>rastCod(c.code)).filter(Boolean)),nomes=new Set((remote.clients||[]).map(c=>comNorm(c.name)));
@@ -1812,6 +1830,7 @@ const NAV_ICONS={
   resultados:_svg('<line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/>'),
   rastreio:_svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/><line x1="12" y1="1" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="23"/><line x1="1" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="23" y2="12"/>'),
   relacao:_svg('<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8z"/>'),
+  saldos:_svg('<line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>'),
   previsao:_svg('<polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/>'),
   suporte:_svg('<path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>'),
   pastas:_svg('<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>'),
@@ -1854,6 +1873,7 @@ function render(){
   atalhosAutomatico(); // puxa sozinho os atalhos do Drive que faltam (1x por dia, só admin/CS com Google conectado)
   reativarPausados(); // ▶ 30/11/2026: todos os clientes "pausado" viram "ativo" (uma vez só, quando o admin abre)
   checagemParaLuan(); // 🔎 01/12/2026: todas as Checagens do projeto → Luan (uma vez só, quando o admin abre)
+  edChaveGerar(); // 🎬 02/12/2026: libera o Editor de vídeos para o editor de criativos (sem a senha da FLOOW)
   if(soComercial()){
     tab='novocli';if(side)side.innerHTML=item('novocli','➕','Novo cliente');
     app.insertAdjacentHTML('beforeend',paginaCab(tab));renderNovoCliente(app);return;
@@ -1861,12 +1881,12 @@ function render(){
   if(canManage()){
     const full=isAdmin(); // só admin vê Horas, Financeiro e Config
     // guias Suporte, Financeiro e Melhorias escondidas do menu (out/2026, a pedido do Eduardo); o código continua, a extensão ainda abre o Suporte
-    const allowed=full?['dash','cal','tasks','deliver','otim','resultados','rastreio','robo','vitorias','editor','relacao','previsao','horas','clients','catalogos','pastas','config']:['dash','cal','tasks','deliver','otim','resultados','rastreio','robo','vitorias','editor','relacao','previsao','clients','catalogos','pastas'];
+    const allowed=full?['dash','cal','tasks','deliver','otim','saldos','resultados','rastreio','robo','vitorias','editor','relacao','previsao','horas','clients','catalogos','pastas','config']:['dash','cal','tasks','deliver','otim','saldos','resultados','rastreio','robo','vitorias','editor','relacao','previsao','clients','catalogos','pastas'];
     if(SUP_EMBED){tab='suporte';allowed.push('suporte');} // aberto pela extensão: fica só na guia Suporte
     if(!allowed.includes(tab))tab='dash'; // CS não cai numa aba restrita
     const sec=t=>`<div class="snav-sec">${t}</div>`;
     if(side)side.innerHTML=minha+item('dash','📊','Painel')+item('cal','📅','Calendário')
-      +sec('Operação')+item('tasks','✅','Tarefas')+item('deliver','📦','Entregas')+item('otim','📈','Otimizações')+item('relacao','🤝','Relacionamento')+item('previsao','🔮','Previsão de saída',prevAltaN())
+      +sec('Operação')+item('tasks','✅','Tarefas')+item('deliver','📦','Entregas')+item('otim','📈','Otimizações')+item('saldos','💰','Saldos',scrmBadge())+item('relacao','🤝','Relacionamento')+item('previsao','🔮','Previsão de saída',prevAltaN())
       +sec('Análise')+item('resultados','📊','Resultados')
       +sec('Automação')+item('catalogos','📱','APP FLOOW')+item('robo','🤖','Robô')+item('rastreio','📲','Rastreio',rastCaidosN)+item('vitorias','🏆','Vitórias do dia')+item('editor','🎬','Editor de vídeos')
       +sec('Gestão')+item('clients','👥','Clientes',full?state.clients.filter(c=>c.status!=='arquivado'&&!clientInterno(c)).length:0)+item('pastas','📂','Pastas')
@@ -1877,6 +1897,7 @@ function render(){
     else if(tab==='tasks')renderTasks(app);
     else if(tab==='deliver')renderDeliver(app);
     else if(tab==='otim')renderOpt(app);
+    else if(tab==='saldos')renderSaldos(app);
     else if(tab==='resultados')renderResultados(app);
     else if(tab==='rastreio')renderRastreio(app);
     else if(tab==='robo')renderRobo(app);
@@ -1892,20 +1913,21 @@ function render(){
     else if(tab==='config')renderConfig(app);
     else renderCal(app);
   }else if(isTrafego()){
-    if(!['cal','tasks','otim','resultados','kickoffs','pastas'].includes(tab))tab='otim';
+    if(!['cal','tasks','otim','saldos','resultados','kickoffs','pastas'].includes(tab))tab='otim';
     const sec=t=>`<div class="snav-sec">${t}</div>`;
     if(side)side.innerHTML=minha+item('cal','📅','Calendário')+item('tasks','✅','Minhas tarefas')
-      +sec('Tráfego')+item('otim','📈','Otimizações')+item('resultados','📊','Resultados')
+      +sec('Tráfego')+item('otim','📈','Otimizações')+item('saldos','💰','Saldos',scrmBadge())+item('resultados','📊','Resultados')
       +sec('Clientes')+item('kickoffs','📝','Kick-off')+item('pastas','📂','Pastas dos clientes');
     app.insertAdjacentHTML('beforeend',paginaCab(tab));
     if(tab==='kickoffs')renderKickoffs(app);
-    else if(tab==='otim')renderOpt(app);else if(tab==='resultados')renderResultados(app);
+    else if(tab==='otim')renderOpt(app);else if(tab==='saldos')renderSaldos(app);else if(tab==='resultados')renderResultados(app);
     else if(tab==='tasks')renderTasks(app);else if(tab==='pastas')renderPastas(app);else renderCal(app);
   }else{
-    if(tab!=='tasks'&&tab!=='pastas'&&!(tab==='kickoffs'&&veKickoff())&&!(tab==='catalogos'&&catDev()))tab='cal';
-    if(side)side.innerHTML=minha+item('cal','📅','Calendário')+item('tasks','✅',isViewer()?'Tarefas':'Minhas tarefas')+(veKickoff()?item('kickoffs','📝','Kick-off'):'')+(catDev()?item('catalogos','📱','APP FLOOW'):'')+item('pastas','📂','Pastas dos clientes');
+    if(tab!=='tasks'&&tab!=='pastas'&&!(tab==='kickoffs'&&veKickoff())&&!(tab==='catalogos'&&catDev())&&!(tab==='editor'&&edSoEditor()))tab='cal';
+    if(side)side.innerHTML=minha+item('cal','📅','Calendário')+item('tasks','✅',isViewer()?'Tarefas':'Minhas tarefas')+(edSoEditor()?item('editor','🎬','Editor de vídeos'):'')+(veKickoff()?item('kickoffs','📝','Kick-off'):'')+(catDev()?item('catalogos','📱','APP FLOOW'):'')+item('pastas','📂','Pastas dos clientes');
     app.insertAdjacentHTML('beforeend',paginaCab(tab));
-    if(tab==='kickoffs')renderKickoffs(app);
+    if(tab==='editor')renderEditorIA(app);
+    else if(tab==='kickoffs')renderKickoffs(app);
     else if(tab==='catalogos')renderCatalogos(app);
     else if(tab==='tasks')renderTasks(app);else if(tab==='pastas')renderPastas(app);else renderCal(app);
   }
@@ -1924,7 +1946,7 @@ function renderKickoffsInner(){
 }
 /* cabeçalho grande de cada página (design v2) */
 const PAGINAS={dash:['Painel','O que importa no mês e o que fazer hoje'],cal:['Calendário','Entregas e compromissos da equipe'],tasks:['Tarefas','Demandas de cada pessoa'],
-  deliver:['Entregas','Checklist de onboarding de cada cliente'],otim:['Otimizações','Situação das campanhas semana a semana'],relacao:['Relacionamento','Semáforo de retenção: quem está saindo e o que fazer'],previsao:['Previsão de saída','Clientes que estão seguindo o mesmo caminho de quem já saiu da FLOOW'],
+  deliver:['Entregas','Checklist de onboarding de cada cliente'],otim:['Otimizações','Situação das campanhas semana a semana'],saldos:['Saldos','Quem cobrar hoje, quem combinou dia e quem pagou · saldo das contas de anúncio'],relacao:['Relacionamento','Semáforo de retenção: quem está saindo e o que fazer'],previsao:['Previsão de saída','Clientes que estão seguindo o mesmo caminho de quem já saiu da FLOOW'],
   resultados:['Resultados','Investimento, conversas e vendas de todos os clientes'],rastreio:['Rastreio','De qual anúncio veio cada conversa e venda'],robo:['Robô','Rode as tarefas do robô sem abrir o Apps Script'],
   clients:['Clientes','Cadastro e ficha de cada cliente'],novocli:['Novo cliente','Cadastre o cliente que fechou com a FLOOW'],catalogos:['APP FLOOW','Lojas, catálogos e o app de cada cliente'],editor:['Editor de vídeos','Peça a edição dos criativos e revise o que ficou pronto'],vitorias:['Vitórias do dia','O que fizemos hoje por cada cliente, direto no grupo do WhatsApp'],kickoffs:['Kick-off','O que foi combinado com cada cliente — só para consulta'],pastas:['Pastas dos clientes','Atalhos do Drive de cada cliente: abrir ou copiar o link'],melhorias:['Melhorias','O que dá para melhorar no processo e no app'],horas:['Horas','Horas trabalhadas por colaborador'],config:['Configurações','Equipe, demandas, checklist e integrações']};
 function paginaCab(t){const p=PAGINAS[t];return p?`<div class="page-h"><div><h1>${p[0]}</h1><p>${p[1]}</p></div></div>`:'';}
@@ -6328,13 +6350,14 @@ async function catAbrir(code){
       <div style="display:flex;gap:8px"><button class="btn ghost" onclick="$('#catForm').innerHTML=''">Fechar</button><button class="btn primary" onclick="catSalvar('${esc(code)}')">Salvar</button></div>
     </div>
     <h3 style="margin-top:16px">📱 Quem entra no app desta loja</h3>
-    ${us.length?us.map(u=>`<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span><b>${esc(u.nome||u.email)}</b> <span class="empty-hint" style="margin:0">${esc(u.email)} · ${esc(u.papel)}</span></span><span style="display:flex;gap:6px;white-space:nowrap"><button class="btn ghost opt-link" onclick="catBoasVindas('${esc(code)}','${esc(u.email)}','${esc(String(u.nome||'').replace(/[\\']/g,''))}')" title="Copia a mensagem de WhatsApp com o link do app, como entrar, instalar e ligar o aviso de pedido">📋 Boas-vindas</button><button class="btn ghost opt-link" style="color:#f2675c" onclick="catUsuarioRemover('${esc(code)}','${esc(u.email)}')">Tirar</button></span></div>`).join(''):'<div class="empty-hint">Ninguém ainda. Cadastre o e-mail do dono da loja.</div>'}
+    ${us.length?us.map(u=>`<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span><b>${esc(u.nome||u.email)}</b> <span class="empty-hint" style="margin:0">${esc(u.email)} · ${esc(u.papel)}</span></span><span style="display:flex;gap:6px;white-space:nowrap"><button class="btn ghost opt-link" onclick="catSenhaGerar('${esc(code)}','${esc(u.email)}','${esc(String(u.nome||'').replace(/[\\']/g,''))}')" title="Cria uma senha nova para o app e copia a mensagem com e-mail + senha">🔑 Criar senha</button><button class="btn ghost opt-link" onclick="catBoasVindas('${esc(code)}','${esc(u.email)}','${esc(String(u.nome||'').replace(/[\\']/g,''))}')" title="Copia a mensagem de WhatsApp com o link do app, como entrar, instalar e ligar o aviso de pedido">📋 Boas-vindas</button><button class="btn ghost opt-link" style="color:#f2675c" onclick="catUsuarioRemover('${esc(code)}','${esc(u.email)}')">Tirar</button></span></div>`).join(''):'<div class="empty-hint">Ninguém ainda. Cadastre o e-mail do dono da loja.</div>'}
     <div style="display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto auto;gap:8px;margin-top:8px;align-items:end">
       <label class="ko-f"><span>E-mail</span><input class="t" id="uEmail" placeholder="dono@loja.com"></label>
       <label class="ko-f"><span>Nome</span><input class="t" id="uNome"></label>
       <select class="t" id="uPapel" style="width:auto"><option value="dono">dono</option><option value="vendedor">vendedor</option></select>
       <button class="btn primary" onclick="catUsuarioSalvar('${esc(code)}')">+ Dar acesso</button></div>
-    <div class="empty-hint" style="margin-top:6px">Mande para a pessoa o link de instalar (${esc(LOJA_APP_URL.replace(/^https?:\/\//,''))}?baixar), ou use 📋 Boas-vindas: ela entra com o e-mail e um código que chega na hora.</div>
+    <div id="catSenhaBox"></div>
+    <div class="empty-hint" style="margin-top:6px">Depois de dar acesso, toque em <b>🔑 Criar senha</b>: o FLOOW cria a senha e copia a mensagem pronta (link, e-mail e senha). Mande no <b>privado</b> da dona, não no grupo. Quem não tiver senha ainda entra pelo código no e-mail (📋 Boas-vindas).</div>
     <div id="catPares" style="margin-top:16px"><button class="btn" onclick="catParesCarregar('${esc(code)}')">🔗 Conferir vendas (pedido × planilha)</button></div>
     <div id="catPb" style="margin-top:16px"><div class="empty-hint">Carregando o playbook…</div></div>
   </div>`;
@@ -6459,7 +6482,17 @@ async function catUsuarioSalvar(code){
   try{await lojaCall({acao:'adm_usuario_salvar',code,email,nome:$('#uNome').value.trim(),papel:$('#uPapel').value});toast('✅ Acesso liberado para '+email);catAbrir(code);catCarregar();}catch(e){toast('⚠️ '+e.message);}
 }
 // 📋 mensagem de WhatsApp para a dona começar a usar o FLOOW APP
-function catBoasVindas(code,email,nome){
+// 🔑 02/12/2026: o FLOOW cria a senha do app; mostra uma vez e copia a mensagem com e-mail + senha
+async function catSenhaGerar(code,email,nome){
+  if(!confirm('Criar uma senha nova para '+email+'?\n\nSe ela já tinha senha, a antiga para de funcionar.'))return;
+  const box=$('#catSenhaBox');
+  try{const j=await lojaCall({acao:'adm_senha_gerar',code,email});
+    if(box)box.innerHTML=`<div style="margin-top:8px;padding:10px 12px;border:1px solid #36d39966;border-radius:10px;background:#36d39914;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap"><span>🔑 Senha de <b>${esc(email)}</b>: <b style="font-family:monospace;font-size:16px;letter-spacing:1px">${esc(j.senha)}</b> <span class="empty-hint" style="margin:0">(só aparece agora)</span></span><button class="btn primary" id="catSenhaCopiar">📋 Copiar mensagem de novo</button></div>`;
+    const b=$('#catSenhaCopiar');if(b)b.onclick=()=>catBoasVindas(code,email,nome,j.senha);
+    catBoasVindas(code,email,nome,j.senha);
+  }catch(e){toast('⚠️ '+e.message);}
+}
+function catBoasVindas(code,email,nome,senha){
   const l=(catDados.lojas||[]).find(x=>x.code===code)||{},pn=String(nome||'').trim().split(/\s+/)[0];
   const t=`Oi${pn?', '+pn:''}! 💛 Aqui é da FLOOW.
 A partir de agora os pedidos do catálogo da *${l.nome||'sua loja'}* chegam no *FLOOW APP*, o seu painel no celular.
@@ -6470,8 +6503,9 @@ A partir de agora os pedidos do catálogo da *${l.nome||'sua loja'}* chegam no *
 3. Abra pelo *ícone amarelo*
 
 🔑 *Entre*
-1. Digite este e-mail: ${email}
-2. Coloque o código que chega nele (olhe o spam também)
+${senha?`E-mail: ${email}
+Senha: ${senha}`:`1. Digite este e-mail: ${email}
+2. Coloque o código que chega nele (olhe o spam também)`}
 
 🔔 *Ligue o aviso de pedido*
 No início do app, toque em *Ligar*. O celular avisa a cada pedido, mesmo com o app fechado.
@@ -6733,6 +6767,165 @@ function notifySaldoBaixo(){
   if(('Notification' in window)&&Notification.permission==='granted'){
     try{new Notification('🚨 Saldo baixo em '+b.length+' conta(s)',{body:b.slice(0,4).map(c=>`${c.nome}: ${fmtBRL(c.saldo)}`).join('\n'),icon:'/icon.svg',tag:'saldo-baixo'});}catch(e){}
   }
+}
+/* ===================== 💰 CRM DE SALDO (02/12/2026) =====================
+   Proposta do gestor + ajustes: o saldo vem do robô (de hora em hora); a recarga é percebida sozinha quando o saldo sobe
+   (campo rec do robô) ou marcada na mão (✅ Pagou). A equipe anota o que só ela sabe: dia que o cliente prefere pagar,
+   dia combinado, "sem tráfego até", e cada ação fica no histórico com data e quem fez.
+   Regras: sai da cobrança com saldo ≥ R$ 40 (e que dure mais de 2 dias) ou pagamento nos últimos 5 dias;
+   volta quando fica abaixo disso e já passaram 5 dias do último pagamento; cobrado → espera 3 dias para cobrar de novo;
+   ⚠️ pagou há até 3 dias e o saldo já está abaixo de R$ 10 = alerta para o gestor de tráfego olhar a campanha. */
+const SCRM={limite:40,posPag:5,alerta:10,alertaDias:3,reCobrar:3,acabaDias:2};
+const SCRM_DSEM=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+let scrmFiltro='todos',scrmBusca='';
+const scrmHoje=()=>iso(new Date());
+const scrmDif=(a,b)=>Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5); // b − a, em dias
+const scrmDDMM=d=>d?d.split('-').reverse().slice(0,2).join('/'):'';
+function scrmGasto(code){ // gasto por dia: dias desta semana que rodaram (sem hoje) + semana passada, se tiver pouco dado
+  const hj=scrmHoje(),lv=liveDoCliente(code);let tot=0,n=0;
+  ((lv&&lv.dias)||[]).forEach(d=>{if(d.d<hj&&Number(d.inv)>0){tot+=Number(d.inv);n++;}});
+  if(n<3){const raw=painelMap()[String(code)],lw=liveWeek(),ini=lw?lw.from:hj;
+    const ws=((raw&&raw.semanas)||[]).filter(w=>w.d&&w.d<ini&&Number(w.inv)>0).sort((a,b)=>b.d.localeCompare(a.d));
+    if(ws[0]){tot+=Number(ws[0].inv);n+=7;}}
+  return n?tot/n:null;
+}
+function scrmGestores(){ // gestor de tráfego de cada cliente = responsável da otimização mais recente
+  const m={},q={};
+  (state.events||[]).forEach(e=>{if(!e.clientId||!/otimiza/i.test(typeOf(e.type).label||''))return;const r=evResps(e)[0];if(!r)return;
+    const d=e.date||'';if(!q[e.clientId]||d>q[e.clientId]){q[e.clientId]=d;m[e.clientId]=r;}});
+  return m;
+}
+function scrmInfo(c){
+  const conta=contaDoCliente(c.code);if(!conta)return null;
+  const crm=c.saldoCrm||{},hj=scrmHoje(),o={c,crm,conta,tags:[]};
+  if(conta.cartao){o.col='cartao';return o;}
+  if(conta.saldo==null)return null;
+  o.s=Number(conta.saldo);o.g=scrmGasto(c.code);o.dias=o.g?o.s/o.g:null;
+  const pags=[conta.rec&&conta.rec.d,crm.pago&&crm.pago.d].filter(Boolean).sort();o.ultPag=pags[pags.length-1]||null;
+  o.desdePag=o.ultPag?scrmDif(o.ultPag,hj):null;
+  o.alerta=!!o.ultPag&&crm.alertaOk!==o.ultPag&&((o.desdePag<=SCRM.alertaDias&&o.s<SCRM.alerta)||crm.analise===o.ultPag); // em análise: continua até marcar ✔️ Resolvido
+  if(crm.pausa&&crm.pausa.ate&&crm.pausa.ate>=hj){o.col='pausa';return o;}
+  const precisa=o.s<SCRM.limite||(o.dias!=null&&o.dias<=SCRM.acabaDias);
+  if(!precisa){o.col='ok';return o;}
+  if(o.ultPag&&o.desdePag<SCRM.posPag){o.col='pago';return o;}
+  const prom=crm.promessa&&crm.promessa.d;
+  if(prom&&prom>=hj&&(!o.ultPag||o.ultPag<(crm.promessa.em||prom))){o.col='combinado';o.quando='combinou '+(prom===hj?'hoje':scrmDDMM(prom));if(prom===hj)o.col='cobrar';return o;}
+  if(prom&&prom<hj&&(!o.ultPag||o.ultPag<prom))o.tags.push('prometeu '+scrmDDMM(prom)+' e não caiu');
+  const cob=crm.cobrado&&crm.cobrado.d;
+  if(cob&&(!o.ultPag||cob>=o.ultPag)&&scrmDif(cob,hj)<SCRM.reCobrar){o.col='aguardando';return o;}
+  if(crm.pref!=null&&crm.pref!==''&&!o.tags.length){const dw=new Date().getDay(),p=Number(crm.pref);
+    if(dw!==p){o.col='combinado';o.quando='paga toda '+SCRM_DSEM[p];return o;}}
+  o.col='cobrar';return o;
+}
+function scrmLista(){
+  return state.clients.filter(c=>c.status!=='arquivado'&&!clientInterno(c)).map(scrmInfo).filter(Boolean);
+}
+function scrmBadge(){try{if(!saldosCache)return 0;return scrmLista().filter(o=>o.col==='cobrar'||o.alerta).length;}catch(e){return 0;}}
+function scrmMsg(o){
+  const n=o.dias!=null?Math.max(0,Math.floor(o.dias)):null;
+  return o.s<=0?`Oi! Tudo bem? 😊 O saldo da conta de anúncios *acabou* e os anúncios estão parados. Consegue fazer uma recarga hoje para voltarem a rodar? Quando fizer, me avisa aqui. 🙏`
+    :`Oi! Tudo bem? 😊 Passando para avisar que o saldo da conta de anúncios está em *${fmtBRL(o.s)}*${n!=null?`, o que dá para mais ou menos *${n<=1?'1 dia':n+' dias'}*`:''}. Para os anúncios não pararem, consegue fazer uma recarga? Quando fizer, me avisa aqui. 🙏`;
+}
+function renderSaldos(app){
+  if(!saldosLoaded)loadSaldos();if(!liveLoaded)loadLive();if(!painelLoaded)loadPainel();
+  app.insertAdjacentHTML('beforeend','<div id="scrmWrap"></div>');renderSaldosInner();
+}
+function renderSaldosInner(){
+  const w=$('#scrmWrap');if(!w)return;
+  if(!saldosCache){w.innerHTML='<div class="panel"><div class="empty-hint">Carregando os saldos…</div></div>';return;}
+  const ges=scrmGestores(),me=myMember(),hj=scrmHoje();
+  let ls=scrmLista();
+  const todos=ls;
+  if(scrmFiltro==='meus')ls=ls.filter(o=>ges[o.c.id]===me);else if(scrmFiltro!=='todos')ls=ls.filter(o=>ges[o.c.id]===scrmFiltro);
+  if(scrmBusca)ls=ls.filter(o=>matchCliente(o.c,scrmBusca));
+  const gNomes=[...new Set(Object.values(ges))].filter(Boolean);
+  const cnt=k=>todos.filter(o=>o.col===k).length;
+  const upd=saldosCache.updatedAt?new Date(saldosCache.updatedAt).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
+  const ord=(a,b)=>(a.dias==null?1e9:a.dias)-(b.dias==null?1e9:b.dias)||a.s-b.s;
+  const hist=crm=>(crm.hist||[]).slice(-4).reverse().map(h=>`${new Date(h.em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})} · ${esc(h.quem||'')}: ${esc(h.txt)}`).join('<br>');
+  const card=o=>{const c=o.c,crm=o.crm,id=esc(c.id),acaba=o.dias!=null?(o.dias<1?'acaba hoje':'dá para ~'+Math.floor(o.dias)+' dia'+(Math.floor(o.dias)>=2?'s':'')):'';
+    const cor=o.s<=0?'#f2675c':o.s<SCRM.limite?'#f5a623':'#36d399';
+    return `<div class="scrm-card">
+      <div class="scrm-n">${c.code?`<span class="ccode">#${esc(c.code)}</span> `:''}${esc(c.name)} ${ges[c.id]?`<small>· ${esc(respName(ges[c.id]))}</small>`:''}</div>
+      ${o.col==='cartao'?'<div class="scrm-r"><span>Pagamento</span><span>💳 cartão</span></div>':`
+      <div class="scrm-r"><span>Saldo</span><b style="color:${cor};font-size:16px">${fmtBRL(o.s)}</b></div>
+      <div class="scrm-r"><span>Gasta por dia</span><span>${o.g!=null?fmtBRL(o.g):'—'}</span></div>
+      ${o.ultPag?`<div class="scrm-r"><span>Último pagamento</span><span>${scrmDDMM(o.ultPag)}${o.conta.rec&&o.conta.rec.d===o.ultPag&&o.conta.rec.v?' · '+fmtBRL(o.conta.rec.v):crm.pago&&crm.pago.d===o.ultPag&&crm.pago.v?' · '+fmtBRL(crm.pago.v):''}</span></div>`:''}
+      <div class="scrm-tags">${o.s<=0?'<span class="scrm-p red">⛔ anúncio parado</span>':acaba?`<span class="scrm-p ${o.dias<=SCRM.acabaDias?'org':'grn'}">${acaba}</span>`:''}
+        ${o.quando?`<span class="scrm-p blu">📅 ${esc(o.quando)}</span>`:''}
+        ${o.col==='aguardando'?`<span class="scrm-p yel">cobrado ${scrmDif(crm.cobrado.d,hj)===0?'hoje':'há '+scrmDif(crm.cobrado.d,hj)+' dia(s)'}</span>`:''}
+        ${o.col==='pausa'?`<span class="scrm-p blu">⏸️ sem tráfego até ${scrmDDMM(crm.pausa.ate)}${crm.pausa.obs?' · '+esc(crm.pausa.obs):''}</span>`:''}
+        ${o.tags.map(t=>`<span class="scrm-p red">${esc(t)}</span>`).join('')}
+        ${o.alerta?`<span class="scrm-p red">⚠️ pagou ${scrmDDMM(o.ultPag)} e já está abaixo de ${fmtBRL(SCRM.alerta)}</span>${crm.analise===o.ultPag?'<span class="scrm-p org">🔎 em análise mais profunda</span>':''}`:''}</div>
+      <div class="scrm-btns">
+        ${['cobrar','aguardando','combinado'].includes(o.col)||o.s<SCRM.limite?`<button class="btn primary" onclick="scrmCopiar('${id}')">📋 Copiar cobrança</button><button class="btn ghost" onclick="scrmAcao('${id}','cobrei')">💬 Cobrei</button>`:''}
+        <button class="btn ghost" onclick="scrmAcao('${id}','pagou')">✅ Pagou</button>
+        ${o.col!=='ok'?`<button class="btn ghost" onclick="scrmAcao('${id}','combinou')">📅 Combinou dia</button>`:''}
+        ${o.alerta?`<button class="btn ghost" style="color:#36d399" onclick="scrmAcao('${id}','alertaok')">✔️ Resolvido</button>${crm.analise===o.ultPag?'':`<button class="btn ghost" style="color:#f5a623" onclick="scrmAcao('${id}','analise')">🔎 Precisa de análise mais profunda</button>`}`:''}
+      </div>`}
+      <details class="scrm-det"><summary>✏️ Preferência, pausa e histórico</summary>
+        <div class="scrm-form">
+          <label>Prefere pagar <select id="sp-${id}"><option value="">— sem preferência —</option>${SCRM_DSEM.map((d,i)=>`<option value="${i}" ${String(crm.pref)===String(i)?'selected':''}>toda ${d}</option>`).join('')}</select></label>
+          <label>Sem tráfego até <input type="date" id="sa-${id}" value="${esc((crm.pausa&&crm.pausa.ate)||'')}"></label>
+          <label style="grid-column:1/-1">Observação <input id="so-${id}" value="${esc((crm.pausa&&crm.pausa.obs)||'')}" placeholder="Ex.: disse que só volta semana que vem"></label>
+          <button class="btn primary" onclick="scrmSalvarPref('${id}')">Salvar</button>
+        </div>
+        ${crm.hist&&crm.hist.length?`<div class="scrm-hist">${hist(crm)}</div>`:'<div class="empty-hint">Nada anotado ainda.</div>'}
+      </details></div>`;};
+  const col=(k,t,sub)=>{const xs=ls.filter(o=>o.col===k).sort(ord);return `<div class="scrm-col"><h3>${t} <i>${xs.length}${sub?' · '+sub:''}</i></h3>${xs.map(card).join('')||'<div class="empty-hint">Ninguém aqui.</div>'}</div>`;};
+  const alertas=ls.filter(o=>o.alerta);
+  w.innerHTML=`<div class="panel">
+    <div class="scrm-met">
+      <div><b style="color:#f2675c">${todos.filter(o=>o.s!=null&&o.s<=0&&o.col!=='pausa').length}</b><span>⛔ sem saldo agora</span></div>
+      <div><b style="color:#f5a623">${cnt('cobrar')}</b><span>🔴 cobrar hoje</span></div>
+      <div><b style="color:#f5c542">${cnt('aguardando')}</b><span>💬 cobrados, aguardando</span></div>
+      <div><b style="color:#8fb0f5">${cnt('combinado')}</b><span>📅 dia combinado</span></div>
+      <div><b style="color:#f2675c">${todos.filter(o=>o.alerta).length}</b><span>⚠️ alerta p/ tráfego</span></div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0">
+      <input class="search" id="scrmQ" style="max-width:260px" placeholder="🔍 Buscar cliente…" value="${esc(scrmBusca)}" oninput="scrmBusca=this.value;renderSaldosInner();focoBusca('#scrmQ')">
+      <select class="t" style="width:auto" onchange="scrmFiltro=this.value;renderSaldosInner()"><option value="todos">Todos os gestores</option><option value="meus" ${scrmFiltro==='meus'?'selected':''}>Só os meus</option>${gNomes.map(u=>`<option value="${esc(u)}" ${scrmFiltro===u?'selected':''}>${esc(respName(u))}</option>`).join('')}</select>
+      <span class="empty-hint" style="margin:0">Saldo atualizado ${esc(upd)} · gasto por dia = média dos últimos dias</span>
+    </div>
+    ${alertas.length?`<div class="scrm-alerta"><b>⚠️ Para o gestor de tráfego olhar:</b> pagou há poucos dias e o saldo já está quase no fim. Veja se a campanha tem problema.<div class="scrm-board" style="margin-top:8px">${alertas.map(card).join('')}</div></div>`:''}
+    <div class="scrm-board">
+      ${col('cobrar','🔴 Cobrar hoje')}${col('aguardando','💬 Cobrado · aguardando',`cobra de novo após ${SCRM.reCobrar} dias`)}${col('combinado','📅 Dia combinado')}${col('pago','✅ Pagou há pouco')}
+    </div>
+    <details style="margin-top:14px"><summary class="empty-hint" style="cursor:pointer">Ver os outros: ✅ saldo em dia (${cnt('ok')}) · ⏸️ sem tráfego (${cnt('pausa')}) · 💳 cartão (${cnt('cartao')})</summary>
+      <div class="scrm-board" style="margin-top:10px">${col('pausa','⏸️ Sem tráfego')}${col('ok','✅ Saldo em dia')}${col('cartao','💳 Cartão')}</div></details>
+    <div class="empty-hint" style="margin-top:12px">Regras: cobra quando o saldo está abaixo de ${fmtBRL(SCRM.limite)} ou acaba em até ${SCRM.acabaDias} dias · depois de pagar, fica ${SCRM.posPag} dias fora da cobrança · a recarga é percebida sozinha quando o saldo sobe (ou marque ✅ Pagou) · tudo o que é marcado fica no histórico com data e quem fez.</div>
+  </div>`;
+}
+function scrmHist(c,txt){const crm=c.saldoCrm=c.saldoCrm||{};crm.hist=(crm.hist||[]).concat({em:Date.now(),quem:respName(myMember()),txt}).slice(-40);}
+function scrmCopiar(cid){
+  const c=clientById(cid),o=c&&scrmInfo(c);if(!o)return;const t=scrmMsg(o);
+  const ok=()=>toast('📋 Cobrança copiada. Cole no grupo do cliente e depois toque em 💬 Cobrei');
+  if(navigator.clipboard)navigator.clipboard.writeText(t).then(ok).catch(()=>prompt('Copie a mensagem:',t));else prompt('Copie a mensagem:',t);
+}
+function scrmAcao(cid,tipo){
+  const c=clientById(cid);if(!c)return;const crm=c.saldoCrm=c.saldoCrm||{},hj=scrmHoje(),o=scrmInfo(c)||{};
+  if(tipo==='cobrei'){crm.cobrado={d:hj};scrmHist(c,'Cobrou o saldo'+(o.s!=null?' ('+fmtBRL(o.s)+')':''));}
+  else if(tipo==='pagou'){const r=prompt('Quanto o cliente recarregou? (pode deixar vazio)','');if(r===null)return;const v=Number(String(r).replace(/[^\d,]/g,'').replace(',','.'))||0;
+    crm.pago={d:hj,v};delete crm.promessa;scrmHist(c,'Marcou que pagou'+(v?' '+fmtBRL(v):''));}
+  else if(tipo==='combinou'){const r=prompt('Que dia o cliente vai pagar? (ex.: 05/12)','');if(!r)return;const m=/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?$/.exec(r.trim());
+    if(!m){toast('⚠️ Use o formato dia/mês, ex.: 05/12');return;}
+    const now=new Date();let y=m[3]?Number(m[3].length===2?'20'+m[3]:m[3]):now.getFullYear();let d=`${y}-${pad(Number(m[2]))}-${pad(Number(m[1]))}`;
+    if(!m[3]&&d<hj){y++;d=`${y}-${pad(Number(m[2]))}-${pad(Number(m[1]))}`;}
+    crm.promessa={d,em:hj};scrmHist(c,'Combinou de pagar dia '+scrmDDMM(d));}
+  else if(tipo==='alertaok'){const r=prompt('O que foi resolvido? (ex.: campanha ok / pausei / ajustei o orçamento)','');if(r===null)return;
+    crm.alertaOk=o.ultPag||hj;delete crm.analise;scrmHist(c,'✔️ Alerta de saldo resolvido'+(r.trim()?': '+r.trim():''));}
+  else if(tipo==='analise'){const r=prompt('O que precisa ser analisado? (opcional)','');if(r===null)return;
+    crm.analise=o.ultPag||hj;scrmHist(c,'🔎 Alerta de saldo: precisa de análise mais profunda'+(r.trim()?': '+r.trim():''));}
+  touch(c);saveData();renderSaldosInner();
+}
+function scrmSalvarPref(cid){
+  const c=clientById(cid);if(!c)return;const crm=c.saldoCrm=c.saldoCrm||{};
+  const p=$('#sp-'+cid).value,ate=$('#sa-'+cid).value,obs=($('#so-'+cid).value||'').trim(),mud=[];
+  if(String(crm.pref??'')!==p){crm.pref=p;mud.push(p===''?'tirou a preferência de dia':'prefere pagar toda '+SCRM_DSEM[Number(p)]);}
+  const pa=crm.pausa||{};
+  if((pa.ate||'')!==ate||(pa.obs||'')!==obs){if(ate||obs)crm.pausa={ate,obs};else delete crm.pausa;mud.push(ate?'sem tráfego até '+scrmDDMM(ate)+(obs?' ('+obs+')':''):obs?'obs: '+obs:'tirou a pausa');}
+  if(!mud.length){toast('Nada mudou');return;}
+  scrmHist(c,mud.join(' · '));touch(c);saveData();toast('✅ Salvo');renderSaldosInner();
 }
 function painelRange(){
   const today=new Date();
@@ -7496,7 +7689,7 @@ let ed={lista:null,carregando:false,erro:'',em:0,novo:{code:'',criativos:[],ganc
 function renderEditorIA(app){app.insertAdjacentHTML('beforeend','<div id="edWrap"></div>');renderEditorInner();edCarregar();
   clearInterval(ed.timer);ed.timer=setInterval(()=>{if(tab!=='editor'){clearInterval(ed.timer);return;}if(!document.hidden)edCarregar(true);},30000);}
 async function edCarregar(quieto){
-  if(!rastSenha()||ed.carregando)return;ed.carregando=true;if(!quieto)renderEditorInner();
+  if((!rastSenha()&&!state.edChave)||ed.carregando)return;ed.carregando=true;if(!quieto)renderEditorInner();
   try{ed.lista=(await rastCall({acao:'ed_lista',limite:80})).pedidos||[];ed.erro='';ed.em=Date.now();}catch(e){ed.erro=e.message;}
   ed.carregando=false;renderEditorInner();
 }
@@ -7542,8 +7735,9 @@ function edPastasHTML(code){
 }
 function renderEditorInner(){
   const w=$('#edWrap');if(!w)return;
-  if(!rastSenha()){w.innerHTML=`<div class="panel"><b>🔑 Senha da FLOOW</b><div class="empty-hint">A mesma senha do 📲 Rastreio.</div>
+  if(!rastSenha()&&!edSoEditor()){w.innerHTML=`<div class="panel"><b>🔑 Senha da FLOOW</b><div class="empty-hint">A mesma senha do 📲 Rastreio.</div>
     <div style="display:flex;gap:6px;margin-top:8px"><input class="t" type="password" id="rastSenhaIn" placeholder="senha da FLOOW" style="max-width:220px"><button class="btn primary" onclick="rastSalvarSenha();edCarregar()">Entrar</button></div></div>`;return;}
+  if(!rastSenha()&&!state.edChave){w.innerHTML=`<div class="panel"><b>🎬 Editor de vídeos</b><div class="empty-hint">Ainda não liberado. Peça para um administrador abrir o FLOOW Gestão uma vez (com a senha da FLOOW no 📲 Rastreio) e depois recarregue esta página.</div></div>`;return;}
   const ls=ed.lista||[],fila=ls.filter(p=>p.status==='fila'||p.status==='editando'),prontos=ls.filter(p=>p.status==='pronto'),erros=ls.filter(p=>p.status==='erro'),hist=ls.filter(p=>['aprovado','refazer','cancelado'].includes(p.status)).slice(0,15);
   const cls=state.clients.filter(c=>c.status!=='arquivado'&&!clientInterno(c)&&rastCod(c.code)).sort(byCode);
   const n=ed.novo,nome=p=>`<b>#${esc(p.code)} ${esc(p.cliente||'')}</b> <span class="ed-cri">${p.captacao?'Capt. '+esc(p.captacao)+' · ':''}${(p.criativos||[]).map(esc).join(' · ')}</span>`;
@@ -7617,8 +7811,20 @@ function rastVigiaIniciar(){
   };
   rastVigiaTimer=setInterval(conferir,10*60*1000);setTimeout(conferir,15000);
 }
+/* 🎬 02/12/2026: editor de criativos usa o Editor de vídeos SEM a senha da FLOOW. A chave edChave só abre a fila de edição
+   (ed_pedir/ed_lista/ed_decidir) e é derivada da senha (HMAC), gerada sozinha quando um admin com a senha abre o Gestão. */
+const edSoEditor=()=>minhaFuncao()==='editor';
+let edChaveFeito=false;
+async function edChaveGerar(){
+  const s=rastSenha();if(edChaveFeito||!isAdmin()||!s||!state||!(window.crypto&&crypto.subtle))return;edChaveFeito=true;
+  try{const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(s),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+    const b=new Uint8Array(await crypto.subtle.sign('HMAC',k,new TextEncoder().encode('edfila:v1')));
+    const h=[...b].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,32);
+    if(state.edChave!==h){state.edChave=h;saveData();}}catch(e){}
+}
 async function rastCall(body){
-  const r=await fetch(RAST_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({},body,{senha:rastSenha()}))});
+  const extra={senha:rastSenha()};if(String(body.acao||'').startsWith('ed_')&&state&&state.edChave)extra.edk=state.edChave;
+  const r=await fetch(RAST_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({},body,extra))});
   const j=await r.json().catch(()=>({}));
   if(!j.ok){const e=new Error(j.erro||('Erro '+r.status));e.status=r.status;throw e;}
   return j;

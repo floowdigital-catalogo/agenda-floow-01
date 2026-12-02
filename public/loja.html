@@ -71,6 +71,16 @@ label.f>span,.flbl{font-size:13px;font-weight:700;color:var(--mut)}
 textarea.in{height:auto;min-height:90px;padding:12px 14px}
 .valor{height:64px;font-size:28px;font-weight:800;border:2px solid var(--brand)}
 .step{display:grid;grid-template-columns:56px 1fr 56px;gap:8px}.step .in{text-align:center;font-weight:800;font-size:20px}
+.pit{display:flex;align-items:center;gap:10px;padding:5px 0}
+.pit img,.pit .pit-ph{width:46px;height:58px;border-radius:8px;object-fit:cover;flex:none;background:var(--card2,#1c1f26);display:flex;align-items:center;justify-content:center}
+.pit span{flex:1;min-width:0}.pit b{flex:none}
+#printArea{display:none}
+@media print{body.imprimindo>*:not(#printArea){display:none!important}body.imprimindo{background:#fff!important}body.imprimindo #printArea{display:block}}
+#printArea{color:#111;background:#fff;font-family:Arial,sans-serif;font-size:13px;padding:10px}
+#printArea h1{font-size:20px;margin:0 0 4px}#printArea .pm{color:#444;margin-bottom:10px;line-height:1.5}
+#printArea table{width:100%;border-collapse:collapse}#printArea td,#printArea th{border-bottom:1px solid #ccc;padding:6px;text-align:left;vertical-align:middle}
+#printArea th{font-size:11px;text-transform:uppercase;color:#555}#printArea img{width:70px;height:88px;object-fit:cover;border-radius:6px}
+#printArea .tot{text-align:right;font-size:16px;margin-top:10px}#printArea tr{break-inside:avoid}
 .orig{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .orig button{height:48px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-weight:700;color:#C9CED6}
 .orig button.on{border:2px solid var(--brand);background:var(--warn-bg);color:var(--brand)}
@@ -326,9 +336,25 @@ function telaLogin(){
     <button class="link" onclick="st.login.passo='email';render()">Usar outro e-mail</button></div>`;
   return `<div class="login"><div class="logo" style="width:64px;height:64px;border-radius:16px"><img src="/floow-app-192.png" alt="FLOOW APP"></div><h1>FLOOW APP</h1>
     <div class="mut">Seus pedidos do catálogo, suas vendas e seus produtos num lugar só.</div>
-    <label class="f"><span>Seu e-mail</span><input class="in" id="em" type="email" inputmode="email" autocomplete="email" value="${esc(L.email)}" placeholder="voce@email.com"></label>
-    <button class="btn pri big" id="bCod" onclick="pedirCodigo()">Receber código</button>
+    <label class="f"><span>Seu e-mail</span><input class="in" id="em" type="email" inputmode="email" autocomplete="username" value="${esc(L.email)}" placeholder="voce@email.com"></label>
+    <label class="f"><span>Senha</span><div style="position:relative"><input class="in" id="sen" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="a senha que a FLOOW mandou" style="padding-right:64px" onkeydown="if(event.key==='Enter')entrarSenha()"><button class="link" type="button" style="position:absolute;right:12px;top:50%;transform:translateY(-50%)" onclick="const i=$('#sen');i.type=i.type==='password'?'text':'password';this.textContent=i.type==='password'?'ver':'ocultar'">ver</button></div></label>
+    <button class="btn pri big" id="bSen" onclick="entrarSenha()">Entrar</button>
+    <button class="btn big" id="bCod" onclick="pedirCodigo()">Não tenho senha · receber código no e-mail</button>
     <div class="mut" style="text-align:center">Use o e-mail que você passou para a FLOOW.</div></div>`;
+}
+// 🔑 02/12/2026: entrar com a senha que a FLOOW criou
+async function entrarSenha(){
+  const em=($('#em').value||'').trim().toLowerCase(),se=($('#sen').value||'').trim();
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){toast('Digite um e-mail válido');return;}
+  if(!se){toast('Digite a senha (ou toque em receber código)');return;}
+  $('#bSen').disabled=true;
+  try{const j=await chamar('app_entrar',{email:em,senha:se});st.login.email=em;entrou(j);}
+  catch(e){toast(e.message);$('#bSen').disabled=false;}
+}
+function entrou(j){
+  S={token:j.token,renovar:j.renovar,email:j.email,lojas:j.lojas,code:j.lojas[0].code,nome:j.lojas[0].nome,slug:j.lojas[0].slug};
+  if(j.lojas.length>1){st.login={passo:'lojas',email:j.email,lojas:j.lojas};S.code=null;render();return;}
+  salvarS();st.aba='inicio';render();carregar();avisoChecar();
 }
 async function pedirCodigo(){
   const em=($('#em').value||'').trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){toast('Digite um e-mail válido');return;}
@@ -339,10 +365,7 @@ async function pedirCodigo(){
 async function entrar(){
   const c=($('#cod').value||'').replace(/\D/g,'');if(c.length<6){toast('Digite o código completo que chegou no e-mail');return;}
   $('#bEnt').disabled=true;
-  try{const j=await chamar('app_entrar',{email:st.login.email,codigo:c});
-    S={token:j.token,renovar:j.renovar,email:j.email,lojas:j.lojas,code:j.lojas[0].code,nome:j.lojas[0].nome,slug:j.lojas[0].slug};
-    if(j.lojas.length>1){st.login={passo:'lojas',email:j.email,lojas:j.lojas};S.code=null;render();return;}
-    salvarS();st.aba='inicio';render();carregar();avisoChecar();}
+  try{const j=await chamar('app_entrar',{email:st.login.email,codigo:c});entrou(j);}
   catch(e){toast(e.message);$('#bEnt').disabled=false;}
 }
 // 🔁 TROCAR DE LOJA (quem tem acesso a mais de uma: a FLOOW, ou dona de duas lojas)
@@ -383,6 +406,7 @@ async function carregar(){
     render();
     if(a==='projeto')projMarcarVisto();
     if(a==='inicio')perguntasCarregar();
+    if((a==='inicio'||a==='pedidos')&&!st.dados.produtos)prodsGarantir().then(()=>{if(st.aba===a&&!document.querySelector('.sheet')&&!document.querySelector('.card.ped details[open]'))render();}).catch(()=>{}); // 🖼️ fotos das peças nos pedidos
     if(a==='inicio'&&tourI<0)setTimeout(()=>tourIniciar(false),500); // 1ª vez no app: tour
   }catch(e){toast(e.message);}
 }
@@ -424,9 +448,25 @@ function msgConfirmacao(p){ // a mesma mensagem do painel antigo
   const itens=(p.itens||[]).map(i=>`• ${i.nome}${i.cor?' · '+i.cor:''}${i.tam?' · Tam '+i.tam:''} · ${i.qtd} un.`).join('\n');
   return `Olá! Tudo bem? Vimos que você realizou um pedido em nossa loja. Estamos entrando em contato para confirmar algumas informações sobre seu pedido:\n\nPedido: #${p.numero}\n\nProdutos:\n${itens}\n\nValor total: ${brl(p.total)}\n\nPodemos dar continuidade ao seu atendimento?`;
 }
+// 🖼️ 02/12/2026: foto da peça do pedido (acha o produto pelo código ou nome; prefere a foto da cor pedida)
+function fotoDoItem(it){
+  const ps=st.dados.produtos||[];if(!ps.length)return '';
+  const pr=(it.sku&&ps.find(p=>p.sku&&p.sku===it.sku))||ps.find(p=>semAcento(p.nome).trim()===semAcento(it.nome).trim());
+  const fs=(pr&&pr.fotos)||[];if(!fs.length)return '';
+  let f=fs[0];if(it.cor){const h=fHerda(fs),k=h.findIndex(c=>c&&semAcento(c)===semAcento(it.cor));if(k>=0)f=fs[k];}
+  return String(f).split('#')[0];
+}
+let prodsCarregando=null;
+function prodsGarantir(){
+  if(st.dados.produtos)return Promise.resolve(st.dados.produtos);
+  if(!prodsCarregando)prodsCarregando=chamar('app_produtos').then(r=>{st.dados.produtos=r.produtos;st.coresPlanilha=!!r.cores_planilha;st.corFoto=!!r.cor_foto;return r.produtos;}).finally(()=>{prodsCarregando=null;});
+  return prodsCarregando;
+}
+function itemLinha(i){const f=fotoDoItem(i);
+  return `<div class="pit">${f?`<img src="${esc(f)}" alt="" loading="lazy">`:'<span class="pit-ph">👗</span>'}<span>${esc(i.nome)}${i.cor?' · '+esc(i.cor):''}${i.tam?' · '+esc(i.tam):''}</span><b>×${i.qtd}</b></div>`;}
 function cardPedido(p){
   const its=p.itens||[];
-  const itens=its.map(i=>`${esc(i.nome)}${i.cor?' · '+esc(i.cor):''}${i.tam?' · '+esc(i.tam):''} ×${i.qtd}`).join('<br>');
+  const itens=its.map(itemLinha).join('')+`<button class="btn sm" style="margin-top:8px" onclick="imprimirPedido(${p.id})">🖨️ Imprimir pedido</button>`;
   let wa=String(p.cliente_whats||'').replace(/\D/g,'');if(wa&&wa.length<=11)wa='55'+wa;
   const zap=wa.length>=12&&its.length?`https://wa.me/${wa}?text=${encodeURIComponent(msgConfirmacao(p))}`:'';
   const linha2=[p.cidade?esc(p.cidade)+(p.uf?'/'+esc(p.uf):''):'',p.pecas+' peças',quando(p.criado_em)].filter(Boolean).join(' · ');
@@ -440,19 +480,44 @@ function cardPedido(p){
       :`<div class="row"><span class="tag" style="${p.status==='venda'?'background:var(--ok-bg);color:var(--ok)':''}">${p.status==='venda'?'✓ Virou venda':'Não fechou'}</span><button class="link" onclick="decidir(${p.id},'${p.status==='venda'?'nao':'venda'}')">${p.status==='venda'?'Marcar que não fechou':'Marcar como venda'}</button></div>`}
   </div>`;
 }
+// 🖨️ 02/12/2026: imprimir o pedido com a foto de cada peça (fica na mesma tela: funciona também com o app instalado)
+async function imprimirPedido(id){
+  const p=[...(st.dados.pedidos||[]),...((st.dados.inicio&&st.dados.inicio.novos)||[])].find(x=>Number(x.id)===id);if(!p)return;
+  toast('Preparando a impressão…');
+  try{await prodsGarantir();}catch(e){}
+  const its=p.itens||[],dt=p.criado_em?new Date(p.criado_em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+  let a=$('#printArea');if(!a){a=document.createElement('div');a.id='printArea';document.body.appendChild(a);}
+  a.innerHTML=`<h1>${esc((S&&S.nome)||'Pedido')} · Pedido nº ${esc(p.numero||p.id)}</h1>
+    <div class="pm">${dt?esc(dt)+'<br>':''}<b>${esc(p.cliente_nome||'Cliente')}</b>${p.cliente_whats?' · '+esc(p.cliente_whats):''}${p.cidade?' · '+esc(p.cidade)+(p.uf?'/'+esc(p.uf):''):''}${p.envio?'<br>Envio: '+esc(p.envio):''}</div>
+    <table><tr><th>Foto</th><th>Peça</th><th>Cor</th><th>Tam.</th><th>Qtd</th><th>Preço</th><th>Total</th></tr>
+    ${its.map(i=>{const f=fotoDoItem(i);return `<tr><td>${f?`<img src="${esc(f)}" alt="">`:''}</td><td>${esc(i.nome)}</td><td>${esc(i.cor||'')}</td><td>${esc(i.tam||'')}</td><td><b>${i.qtd}</b></td><td>${i.preco?brl(i.preco):''}</td><td>${i.preco?brl(i.preco*i.qtd):''}</td></tr>`;}).join('')}</table>
+    <div class="tot">${p.pecas||its.reduce((s,i)=>s+(Number(i.qtd)||0),0)} peças · <b>${brl(p.total)}</b></div>`;
+  const imgs=[...a.querySelectorAll('img')];
+  await Promise.race([Promise.all(imgs.map(im=>im.complete?0:new Promise(r=>{im.onload=im.onerror=r;}))),new Promise(r=>setTimeout(r,6000))]);
+  document.body.classList.add('imprimindo');
+  const fim=()=>{document.body.classList.remove('imprimindo');window.removeEventListener('afterprint',fim);};
+  window.addEventListener('afterprint',fim);setTimeout(()=>window.print(),50); // a classe só muda a impressão, não a tela
+}
 // valor pago: o pedido pode ter fechado por um valor diferente
-function pedirValor(titulo,nome,valor,fn){
+// 02/12/2026: + de onde veio a cliente (nem todo pedido do catálogo é do anúncio: às vezes é cliente antiga)
+const ORIG_VENDA=[['anuncio','📣 Veio do anúncio'],['antiga','🔁 Cliente antiga'],['indicacao','🤝 Indicação'],['outro','💬 Outro']];
+function pedirValor(titulo,nome,valor,fn,origemIni){
+  let origem=ORIG_VENDA.some(x=>x[0]===origemIni)?origemIni:'';
   const el=document.createElement('div');el.className='sheet';el.onclick=e=>{if(e.target===el)el.remove();};
   el.innerHTML=`<div class="box"><div class="barra"><div class="h2">${esc(titulo)}</div><button class="btn sm" onclick="this.closest('.sheet').remove()">Fechar</button></div>
     <label class="f"><span>Quanto ${esc(nome||'a cliente')} pagou?</span><input class="in valor" id="pgValor" inputmode="decimal" value="${valor>0?brl(valor):''}" placeholder="R$ 0,00" oninput="fmtValor(this)"></label>
-    <div class="dica">Se fechou por um valor diferente do pedido, corrija aqui.</div><button class="btn pri big" id="pgOk">Confirmar venda</button></div>`;
+    <div class="dica">Se fechou por um valor diferente do pedido, corrija aqui.</div>
+    <div class="f"><span class="flbl">De onde veio essa cliente?</span><div class="orig" id="pgOrig">${ORIG_VENDA.map(([k,t])=>`<button type="button" class="${origem===k?'on':''}" data-k="${k}">${t}</button>`).join('')}</div></div>
+    <button class="btn pri big" id="pgOk">Confirmar venda</button></div>`;
   document.body.appendChild(el);
+  el.querySelectorAll('#pgOrig button').forEach(b=>b.onclick=()=>{origem=b.dataset.k;el.querySelectorAll('#pgOrig button').forEach(x=>x.classList.toggle('on',x===b));});
   $('#pgOk').onclick=async()=>{const d=($('#pgValor').value||'').replace(/\D/g,'');if(!d||Number(d)<=0){toast('Digite o valor pago');return;}
-    $('#pgOk').disabled=true;try{await fn(Number(d)/100);el.remove();}catch(e){toast(e.message);if($('#pgOk'))$('#pgOk').disabled=false;}};
+    if(!origem){toast('Toque em: de onde veio essa cliente?');return;}
+    $('#pgOk').disabled=true;try{await fn(Number(d)/100,origem);el.remove();}catch(e){toast(e.message);if($('#pgOk'))$('#pgOk').disabled=false;}};
 }
 function virouVenda(id){
   const p=[...(st.dados.pedidos||[]),...((st.dados.inicio&&st.dados.inicio.novos)||[])].find(x=>Number(x.id)===id)||{};
-  pedirValor('Virou venda',p.cliente_nome,Number(p.total)||0,async v=>{await chamar('app_pedido_decidir',{id,status:'venda',valor:v});toast('✓ Venda registrada');carregar();});
+  pedirValor('Virou venda',p.cliente_nome,Number(p.total)||0,async(v,origem)=>{await chamar('app_pedido_decidir',{id,status:'venda',valor:v,origem});toast('✓ Venda registrada');carregar();},p.origem);
 }
 // ❓ PERGUNTAS: o que só a loja sabe responder (a venda é a mesma? comprou? pedido repetido?)
 async function perguntasCarregar(){const c=S&&S.code;try{const r=await chamar('app_perguntas');if(S&&S.code===c){st.dados.perguntas=r.perguntas||[];if(['inicio','pedidos'].includes(st.aba)&&!document.querySelector('.sheet'))render();}}catch(e){}}
@@ -468,7 +533,7 @@ function cartaoPerguntas(){
 let respondendo=false;
 async function responder(i,r){
   const q=(st.dados.perguntas||[])[i];if(!q||respondendo)return;
-  const mandar=async valor=>{respondendo=true;try{await chamar('app_responder',{tipo:q.tipo,ref:q.ref,id:q.id,chave:q.chave,outro:q.outro&&q.outro.id,resposta:r,valor});st.dados.perguntas=(st.dados.perguntas||[]).filter(x=>x!==q);toast(r==='depois'?'Pergunto de novo em 3 dias':'✓ Anotado');render();carregar();}finally{respondendo=false;}};
+  const mandar=async(valor,origem)=>{respondendo=true;try{await chamar('app_responder',{tipo:q.tipo,ref:q.ref,id:q.id,chave:q.chave,outro:q.outro&&q.outro.id,resposta:r,valor,origem});st.dados.perguntas=(st.dados.perguntas||[]).filter(x=>x!==q);toast(r==='depois'?'Pergunto de novo em 3 dias':'✓ Anotado');render();carregar();}finally{respondendo=false;}};
   if(q.tipo==='comprou'&&r==='sim'){pedirValor('Virou venda',q.nome,q.valor,mandar);return;}
   try{await mandar();}catch(e){toast(e.message);perguntasCarregar();}
 }
@@ -736,8 +801,26 @@ function telaFabPeca(){
     <div class="card"><span class="lbl">Quantas tem de cada · toque no número para corrigir</span>
       <div style="overflow-x:auto"><table class="fab-gr"><tr><th></th>${ts.map(t=>`<th>${esc(t)}</th>`).join('')}</tr>
       ${cs.map(c=>`<tr><td class="c">${c.hex?`<span class="fab-dot" style="background:${esc(c.hex)}"></span>`:''}${esc(c.nome||'Todas')}</td>${ts.map(t=>cel(c,t)).join('')}</tr>`).join('')}</table></div>
-      <div class="fab-leg"><span><i class="l"></i>acabando</span><span><i class="z"></i>esgotado no catálogo</span><span>– sem controle</span></div></div>
+      <div class="fab-leg"><span><i class="l"></i>acabando</span><span><i class="z"></i>esgotado no catálogo</span><span>– sem controle</span></div>
+      <div style="display:flex;gap:8px;margin-top:12px;align-items:center"><input class="in" id="fabTodos" inputmode="numeric" placeholder="Qtd" style="width:84px;height:42px" onkeydown="if(event.key==='Enter')fabPorTodos()"><button class="btn sm" onclick="fabPorTodos()">Pôr em todos</button><span class="dica" style="margin:0">mesma quantidade em todas as cores e tamanhos</span></div>
+      <button class="btn sm" style="margin-top:10px" onclick="fabAddCor('${p.id}')">🎨 Adicionar cor ou tamanho</button></div>
     <div class="row"><button class="btn big" onclick="fabSalvarPeca()">💾 Salvar contagem</button><button class="btn pri big" onclick="fabNovaProducao('${p.id}')">🧵 Nova produção</button></div>`;
+}
+// 02/12/2026: lançar a mesma quantidade em toda a grade de uma vez (depois é só corrigir o que for diferente)
+function fabPorTodos(){
+  const p=fabProd(st.fabPeca);if(!p)return;const v=($('#fabTodos').value||'').trim();
+  if(v===''||isNaN(parseInt(v))){toast('Digite a quantidade');return;}const n=Math.max(0,parseInt(v));
+  st.fabEd=st.fabEd||{};fabCores(p).forEach(c=>fabTams(p).forEach(t=>{st.fabEd[fabK(c.nome,t)]=n;}));
+  render();toast(`${n} em todos · confira e toque em 💾 Salvar contagem`);
+}
+// 🎨 cor/tamanho novo: abre o editor da peça (o mesmo de Produtos), a cor entra na peça e no catálogo
+async function fabAddCor(id){
+  const ed=st.fabEd||{},orig=(fabProd(id)||{}).estoque||{};
+  if(Object.keys(ed).some(k=>String(ed[k]??'')!==String(orig[k]??''))&&!confirm('Você mudou números que ainda não salvou. Eles se perdem ao abrir o editor. Continuar?'))return;
+  st.dados.produtos=null; // lê a peça atualizada antes de editar
+  try{await prodsGarantir();}catch(e){toast(e.message);return;}
+  const j=(st.dados.produtos||[]).findIndex(x=>x.id===id);if(j<0){toast('Peça não encontrada');return;}
+  editarProduto(j);
 }
 async function fabSalvarPeca(){
   const p=fabProd(st.fabPeca);if(!p)return;const est={};

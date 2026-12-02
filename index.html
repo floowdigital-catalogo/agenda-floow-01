@@ -1026,7 +1026,8 @@
     </div>
     <label class="f">Responsável</label>
     <div class="respgrid" id="fResps"></div>
-    <label class="f">Prioridade</label>
+    <div class="donetoggle" id="fConf" style="display:none;margin-top:14px" onclick="draftConf=!draftConf;renderConf()"><span class="box" id="fConfBox"></span> ✅ Reunião confirmada com o cliente</div>
+    <label class="f" id="fPrioLbl">Prioridade</label>
     <div class="prio-row" id="fPrio">
       <button type="button" class="prio-btn" data-p="red" onclick="pickPrio('red')"><span class="prio-dot" style="background:#f2675c"></span> Urgente</button>
       <button type="button" class="prio-btn" data-p="yellow" onclick="pickPrio('yellow')"><span class="prio-dot" style="background:#f5b400"></span> Importante</button>
@@ -1303,7 +1304,17 @@ let draftResps=null;
 const PRIO={red:{label:'Urgente',color:'#f2675c'},yellow:{label:'Importante',color:'#f5b400'},green:{label:'Tranquilo',color:'#36d399'}};
 function pickPrio(p){draftPrio=(draftPrio===p)?'':p;renderPrio();}
 function renderPrio(){document.querySelectorAll('#fPrio .prio-btn').forEach(b=>b.classList.toggle('on',b.dataset.p===draftPrio));}
-function prioDot(ev){const p=ev&&ev.priority;return p&&PRIO[p]?`<span class="prio-tag" style="background:${PRIO[p].color}" title="${PRIO[p].label}"></span> `:'';}
+/* ✅ 02/12/2026: reuniões com o cliente (kick-off, alinhamentos 15/30/45/60, fechamento, cancelamento) usam "confirmada" no lugar da prioridade */
+let draftConf=false;
+function evEhReuniao(typeId){const t=(state.types||[]).find(x=>x.id===typeId);if(!t)return false;const l=rotNorm(t.label);return /kick|alinhamento|reuniao|fechamento/.test(l)&&!/interno/.test(l);}
+function renderConf(){
+  const r=evEhReuniao(draftType)&&!draftFixar,b=$('#fConf');if(!b)return;
+  b.style.display=r?'':'none';$('#fPrio').style.display=r?'none':'';$('#fPrioLbl').style.display=r?'none':'';
+  b.classList.toggle('on',!!draftConf);$('#fConfBox').textContent=draftConf?'✓':'';
+}
+function prioDot(ev){
+  if(ev&&evEhReuniao(ev.type))return ev.confirmada?'<span title="Reunião confirmada com o cliente">✅</span> ':'<span title="Reunião ainda não confirmada" style="opacity:.65">⏳</span> ';
+  const p=ev&&ev.priority;return p&&PRIO[p]?`<span class="prio-tag" style="background:${PRIO[p].color}" title="${PRIO[p].label}"></span> `:'';}
 let fClient='', fResp='', fType='';  // calendar filters (cliente · responsável · demanda)
 const isAdmin=()=>!!(currentUser&&currentUser.isAdmin);
 const isCS=()=>!!(currentUser&&currentUser.isCS&&!currentUser.isAdmin&&!currentUser.isViewer); // Customer Success: gerencia, mas SEM Financeiro/Config/Horas
@@ -4046,15 +4057,14 @@ function prjLivres(c,m,dia,resp){
 /* "08:30–09:15 · 13:00" (faixas de início possíveis) */
 function prjLivresTxt(ls){const fx=[];ls.forEach(t=>{const u=fx[fx.length-1];if(u&&t-u[1]===15)u[1]=t;else fx.push([t,t]);});
   return fx.map(([a,b])=>a===b?prjHHMM(a):prjHHMM(a)+'–'+prjHHMM(b)).join(' · ');}
-function prjDiaLotado(c,m,dia,resp){ // ⛔ não deixa escolher um dia em que a pessoa não tem horário (TODAS as etapas, 01/12/2026)
-  if(prjLivres(c,m,dia,resp).length)return false;
-  let alt='';for(const u of respForDemand(prjTipo(m))){if(u.id===resp)continue;const l=prjLivres(c,m,dia,u.id);if(l.length){alt='\n\n✅ '+u.name+' também faz essa atividade e está livre nesse dia ('+prjLivresTxt(l)+').';break;}}
-  alert('⛔ Dia sem horário\n\n'+respName(resp)+' não tem '+prjDurTxt(prjDur(m))+' livres para "'+prjTitulo(m)+'" em '+(prjUtil(dia)?prjDiaTxt(dia):prjDiaTxt(dia)+' (não é dia útil)')+' (expediente 08:30–12:00 · 13:00–17:00).'+alt+'\n\nEscolha outro dia'+(alt?' ou passe para outra pessoa':'')+'.');
-  return true;
+/* ⛔ 02/12/2026: no agendamento, o aviso aparece pequeno, dentro da própria etapa (sem janela) e a mudança não é salva */
+let prjErro=null; // {mid, txt}
+function prjDiaLotado(c,m,dia,resp){ // devolve o texto do aviso, ou '' se a pessoa tem horário nesse dia
+  if(prjLivres(c,m,dia,resp).length)return '';
+  let alt='';for(const u of respForDemand(prjTipo(m))){if(u.id===resp)continue;const l=prjLivres(c,m,dia,u.id);if(l.length){alt=` ${u.name} está livre nesse dia (${prjLivresTxt(l)}).`;break;}}
+  return `${respName(resp)} não tem ${prjDurTxt(prjDur(m))} livres em ${prjDiaTxt(dia)}${prjUtil(dia)?'':' (não é dia útil)'}. Escolha outro dia${alt?' ou outra pessoa.'+alt:'.'}`;
 }
-function avisoConflito(resp,dia,conf){
-  alert('⛔ Horário ocupado\n\n'+respName(resp)+' já tem '+conf+' em '+prjDiaTxt(dia)+'.\n\nA mesma pessoa não pode atender duas atividades no mesmo horário. Escolha outro horário ou outra pessoa.');
-}
+function avisoConflito(resp,dia,conf){return `${respName(resp)} já tem ${conf} em ${prjDiaTxt(dia)}. Escolha outro horário ou outra pessoa.`;}
 function prjReservar(reservas,resp,dia,hora,dur){if(!hora||!dia)return;const k=resp+'|'+dia,i=toMin(hora);(reservas[k]=reservas[k]||[]).push([i,i+dur]);}
 /* volta N dias úteis */
 function prjMenosUteis(s,n){const d=parseISO(s);let k=0;while(k<n){d.setDate(d.getDate()-1);if(prjUtil(iso(d)))k++;}while(!prjUtil(iso(d)))d.setDate(d.getDate()-1);return iso(d);}
@@ -4091,9 +4101,10 @@ function prjResp(m,c){
   const u=prjQuem(m);return u?u.id:(c.owner||myMember());
 }
 /* opções do seletor: primeiro quem cuida da demanda, depois o resto da equipe */
-function prjRespOpcoes(m,atual){
+function prjRespOpcoes(m,atual,ocupado){
   const t=prjTipo(m),daDemanda=t!=='outro'?respForDemand(t):[],ids=new Set(daDemanda.map(u=>u.id));
-  const op=u=>`<option value="${u.id}" ${u.id===atual?'selected':''}>${esc(u.name)}</option>`;
+  const op=u=>{const oc=u.id!==atual&&ocupado&&ocupado(u.id); // ⛔ 02/12/2026: quem já tem atividade nesse horário não pode ser escolhido
+    return `<option value="${u.id}" ${u.id===atual?'selected':''} ${oc?'disabled':''}>${esc(u.name)}${oc?' · ocupado nesse horário':''}</option>`;};
   return (daDemanda.length?`<optgroup label="Cuida desta demanda">${daDemanda.map(op).join('')}</optgroup>`:'')
     +`<optgroup label="${daDemanda.length?'Outros da equipe':'Equipe'}">${(state.users||[]).filter(u=>!ids.has(u.id)).map(op).join('')}</optgroup>`;
 }
@@ -4438,7 +4449,7 @@ function prjAbrir(cid){
   if(!sc){document.body.insertAdjacentHTML('beforeend','<div class="scrim" id="prjScrim" onclick="if(event.target===this)prjFechar()"><div class="modal wide prj" id="prjModal"></div></div>');sc=$('#prjScrim');}
   prjRender();sc.classList.add('on');
 }
-function prjFechar(){const sc=$('#prjScrim');if(sc)sc.classList.remove('on');prjCid=null;renderProjetoResumo();renderTimeline();}
+function prjFechar(){const sc=$('#prjScrim');if(sc)sc.classList.remove('on');prjCid=null;prjErro=null;renderProjetoResumo();renderTimeline();}
 function prjSalvar(){const c=clientById(prjCid);if(!c)return;prjRecalc(c);touch(c);saveData();prjRender();}
 function prjCampo(etapa,campo,v){
   const c=clientById(prjCid),m=PRJ_BY[etapa];if(!c||!m||!podeAlterar())return;
@@ -4456,10 +4467,12 @@ function prjCampo(etapa,campo,v){
   }
   if((campo==='data'||campo==='hora'||campo==='resp')&&v&&!m.kick&&!prjGet(c,m).feito){ // ⛔ mesma pessoa, mesmo horário: não deixa
     const s=prjGet(c,m),dia=campo==='data'?v:s.data,hora=campo==='hora'?v:s.hora,resp=campo==='resp'?v:s.resp;
-    if(campo!=='hora'&&dia&&resp&&!(hora&&(ev||e.horaManual))&&prjDiaLotado(c,m,dia,resp)){prjRender();return;}
+    prjErro=null;
+    const lot=(campo!=='hora'&&dia&&resp&&!(hora&&(ev||e.horaManual)))?prjDiaLotado(c,m,dia,resp):'';
+    if(lot){prjErro={mid:m.id,txt:lot};prjRender();return;}
     if(dia&&hora&&resp&&(campo==='hora'||ev||e.horaManual)){
       const i=toMin(hora),conf=agendaConflito(resp,dia,i,i+prjDur(m),ev&&ev.id,{cid:c.id,mid:m.id});
-      if(conf){avisoConflito(resp,dia,conf);prjRender();return;}
+      if(conf){prjErro={mid:m.id,txt:avisoConflito(resp,dia,conf)};prjRender();return;}
     }
   }
   if(campo==='data'){if(!v)return;prjMudaData(c,m,v);e.manual=true;if(m.kick&&!p.finalizado)p.kickoff=v;if(m.kick&&ev)p.kickoff=v;}
@@ -5153,7 +5166,7 @@ function prjRender(){
         <div class="prj-s">${esc(m.s)}</div>
         <div class="prj-tags">
           ${edita
-            ?`<select class="prj-tag" style="--c:${u&&u.color||'#888'};border-color:${u&&u.color||'var(--line)'};color:var(--txt);cursor:pointer" onchange="prjCampo('${m.id}','resp',this.value)" aria-label="Responsável">${prjRespOpcoes(m,s.resp)}</select>`
+            ?`<select class="prj-tag" style="--c:${u&&u.color||'#888'};border-color:${u&&u.color||'var(--line)'};color:var(--txt);cursor:pointer" onchange="prjCampo('${m.id}','resp',this.value)" aria-label="Responsável">${prjRespOpcoes(m,s.resp,(!m.kick&&!s.feito&&s.data&&s.hora)?(uid=>{const i=toMin(s.hora);return !!agendaConflito(uid,s.data,i,i+prjDur(m),s.ev&&s.ev.id,{cid:c.id,mid:m.id});}):null)}</select>`
             :`<span class="prj-tag" style="--c:${u&&u.color||'#888'}"><i></i>${esc(u?u.name:'sem responsável')}</span>`}
           ${edita&&prjVersao(c)>=3&&s.resp&&s.resp!==prjPadraoId(m)?`<button class="prj-tag on" onclick="prjFixarPadrao('${m.id}','${s.resp}')" title="Os próximos projetos já começam com esta pessoa nesta etapa. Os outros clientes não mudam.">⭐ usar como padrão</button>`:''}
           <span class="prj-tag">${m.tipo==='comp'?'Compromisso':'Entrega FLOOW'}</span>
@@ -5167,6 +5180,7 @@ function prjRender(){
           ${e.antes?`<span class="prj-tag moveu" title="Você escolheu esta data à mão; ela fica como está">⚠ antes de ${esc(prjTitulo(prjAnterior(c,m)))}</span>`:''}
           ${s.apagada?(edita?`<button class="prj-tag moveu" onclick="prjRecriar('${m.id}')" title="A tarefa foi apagada da agenda. Clique para criar de novo">↩ Recriar na agenda</button>`:'<span class="prj-tag moveu">tarefa apagada da agenda</span>'):''}
         </div>
+        ${prjErro&&prjErro.mid===m.id?`<div style="margin-top:8px;padding:7px 10px;border-radius:8px;border:1px solid rgba(242,103,92,.5);background:rgba(242,103,92,.10);font-size:12.5px">⛔ <b>Não salvei:</b> ${esc(prjErro.txt)}</div>`:''}
         ${['impp','imp','impv'].includes(m.id)?implCheckHTML(c,'prj'):''}
         ${!p.finalizado&&e.aviso?prjAvisoHTML(m,e.aviso,edita):''}
       </div>
@@ -5310,6 +5324,7 @@ function openEv(id,presetDate,presetClient){
   draftResp=ev?ev.resp:(dl[0]?dl[0].id:(state.users[0]&&state.users[0].id));
   draftDone=ev?!!ev.done:false;
   draftPrio=ev?(ev.priority||''):'';
+  draftConf=ev?!!ev.confirmada:false;
   draftEquipe=(ev&&Array.isArray(ev.equipe))?ev.equipe.slice():null; // null = todos os integrantes
   draftResps=(ev&&Array.isArray(ev.resps)&&ev.resps.length)?ev.resps.slice():null;
   const rotEv=ev&&ev.rotina?(state.rotinas||[]).find(r=>r.id===ev.rotina):null;
@@ -5424,13 +5439,8 @@ function saveEv(){
   // 👁️ a cliente vê no FLOOW APP? só grava quando foge do padrão (padrão: tudo, menos tarefas internas)
   {const ve=cliVeAtual(),padrao=!evInternoPadrao(evAnt,draftType);data.ocultoCliente=ve===padrao?undefined:!ve;}
   const evAtual=editingId?state.events.find(e=>e.id===editingId):null;
-  // ⛔ 01/12/2026: mesma pessoa, mesmo horário — não deixa salvar (só confere se é nova ou se mudou dia/hora/responsável)
-  if(!draftFixar&&data.time&&!typeIsEquipe(draftType)){
-    const mudou=!evAnt||evAnt.date!==data.date||evAnt.time!==data.time||(evAnt.end||'')!==(data.end||'')||String(evResps(evAnt))!==String(resps||[data.resp]);
-    if(mudou){const i=toMin(data.time),f=data.end&&toMin(data.end)>i?toMin(data.end):i+(typeDur(data.type)||60);
-      const ign=evAnt&&evAnt.projeto?{cid:evAnt.projeto.cid,mid:evAnt.projeto.etapa}:null;
-      for(const r of (resps||[data.resp])){const conf=agendaConflito(r,data.date,i,f,editingId,ign);if(conf){avisoConflito(r,data.date,conf);return;}}}
-  }
+  // (02/12/2026: a trava de horário saiu da agenda normal a pedido do Eduardo — fica só no agendamento do Projeto 60 dias)
+  if(evEhReuniao(draftType)&&!draftFixar){data.confirmada=!!draftConf;data.priority='';} // ✅ reunião: confirmada no lugar da prioridade
   // 🔁 Fixar: vira (ou atualiza) uma tarefa fixa — o gerador cria as dos próximos dias
   if(draftFixar){
     const ini=$('#fFixIni').value,fim=$('#fFixFim').value,desde=$('#fFixDesde').value||data.date;
@@ -6054,7 +6064,7 @@ function renderCliVe(){
   const w=$('#fCliVeWrap');if(!w)return;const v=cliVeAtual();
   $('#fCliVeBox').textContent=v?'✓':'';$('#fCliVe').classList.toggle('on',v);
   w.style.display=draftFixar?'none':'';
-  renderImplEv();
+  renderImplEv();renderConf();
 }
 /* ✅ 01/12/2026: checklist da Implementação comercial — fica na ficha do cliente (c.implCheck),
    aparece igual na etapa do Projeto 60 dias e na tarefa da agenda */

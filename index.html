@@ -1842,6 +1842,7 @@ function render(){
   rastVigiaIniciar(); // 📵 vigia os WhatsApp do Rastreio (avisa quando um cai)
   atalhosAutomatico(); // puxa sozinho os atalhos do Drive que faltam (1x por dia, só admin/CS com Google conectado)
   reativarPausados(); // ▶ 30/11/2026: todos os clientes "pausado" viram "ativo" (uma vez só, quando o admin abre)
+  checagemParaLuan(); // 🔎 01/12/2026: todas as Checagens do projeto → Luan (uma vez só, quando o admin abre)
   if(soComercial()){
     tab='novocli';if(side)side.innerHTML=item('novocli','➕','Novo cliente');
     app.insertAdjacentHTML('beforeend',paginaCab(tab));renderNovoCliente(app);return;
@@ -4207,6 +4208,39 @@ function prjOrganizarDemandas(){
 /* cria no Config as demandas das etapas novas que ainda não existem (antes de "Outro").
    A pessoa sugerida já entra marcada na demanda nova; depois quem altera é o Config, como nas outras. */
 /* ▶ pedido do Eduardo (30/11/2026): todo cliente PAUSADO passa a ATIVO. Roda uma vez só (marca state.pausadosReativados). */
+/* 🔎 01/12/2026: TODAS as "Checagem do projeto" passam para o Luan (uma vez só, quando o admin abre):
+   tarefas ainda não feitas na agenda + etapas dos projetos em montagem + quem cuida da demanda no Config */
+function checagemParaLuan(){
+  try{
+    if(!isAdmin()||!state||!state.events||state.checagemLuan)return;
+    const luan=(state.users||[]).find(u=>/\bluan\b/.test(rotNorm(u.name)));if(!luan)return;
+    const tipo=(state.types||[]).find(t=>/checagem do projeto/.test(rotNorm(t.label)));
+    let n=0,mov=0;const semVaga=[];
+    state.events.forEach(e=>{
+      const eh=(tipo&&e.type===tipo.id)||(e.projeto&&['chq','chp'].includes(e.projeto.etapa));
+      if(!eh||e.done)return;
+      if(e.resp===luan.id&&!(e.resps&&e.resps.length>1))return;
+      e.resp=luan.id;e.resps=null;touch(e);n++;
+      // ⛔ não pode cair em cima de outra atividade do Luan: vai para o 1º horário livre dele no mesmo dia
+      if(e.time&&e.date){const i=toMin(e.time),f=e.end&&toMin(e.end)>i?toMin(e.end):i+(typeDur(e.type)||60),dur=f-i;
+        if(agendaConflito(luan.id,e.date,i,f,e.id,null)){let novo=null;
+          for(const [a,b] of PRJ_TURNOS){for(let t=a;t+dur<=b&&novo==null;t+=15)if(!agendaConflito(luan.id,e.date,t,t+dur,e.id,null))novo=t;}
+          if(novo!=null){e.time=prjHHMM(novo);e.end=prjHHMM(novo+dur);mov++;}else semVaga.push(clientName(e.clientId)+' ('+prjDiaTxt(e.date)+')');}}
+    });
+    (state.clients||[]).forEach(c=>{const p=c.projeto;if(!p||!p.etapas)return;let mexeu=false;
+      ['chq','chp'].forEach(id=>{const et=p.etapas[id];if(et&&et.resp&&et.resp!==luan.id){et.resp=luan.id;mexeu=true;}});
+      if(mexeu)touch(c);});
+    if(tipo){ // Config → Demandas: quem cuida da "Checagem do projeto" passa a ser só o Luan
+      (state.users||[]).forEach(u=>{const tem=(u.demands||[]).includes(tipo.id);
+        if(u.id===luan.id&&!tem)u.demands=[...(u.demands||[]),tipo.id];
+        else if(u.id!==luan.id&&tem)u.demands=u.demands.filter(d=>d!==tipo.id);});
+      state.cfgUpdatedAt=Date.now();
+    }
+    state.checagemLuan=new Date().toISOString();
+    saveData();setTimeout(()=>toast(`🔎 ${n} Checagem${n===1?'':'s'} do projeto passada${n===1?'':'s'} para ${luan.name}${mov?` · ${mov} mudaram de horário para não bater com a agenda dele`:''}`),1200);
+    if(semVaga.length)setTimeout(()=>alert('🔎 Checagens passadas para '+luan.name+'.\n\nEstas não tinham horário livre no dia e precisam ser remarcadas à mão:\n• '+semVaga.join('\n• ')),2500);
+  }catch(e){console.warn('checagemParaLuan',e);}
+}
 function reativarPausados(){
   try{
     if(!isAdmin()||!state||!state.clients||state.pausadosReativados)return;

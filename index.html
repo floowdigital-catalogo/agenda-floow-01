@@ -1305,9 +1305,14 @@ function deliverComplete(c){return CHECK_().every(i=>c.checklist&&(c.checklist[i
 function setPlanoItem(id,inc){
   const c=clientById(openClientId);if(!c||!podeAlterar())return;
   ensureChecklist(c);
+  const item=CHECK_().find(i=>i.id===id),re=s=>item&&s&&s.test(comNorm(item.label));
   if(!inc){c.checklist[id]='na';}                       // Não incluso → "Não precisa" nas Entregas
   else if(c.checklist[id]==='na'){c.checklist[id]=false;} // voltou a Incluso → "A fazer"
+  // 📦 → 🗓️ não mexe no projeto: a etapa continua e ganha o aviso 🚫 não incluso no plano
+  const etapas=c.projeto?PRJ_MODELO.filter(m=>!m.kick&&prjDoModelo(c,m)&&!prjRemovida(c,m)&&re(PLANO_ETAPA[m.id])):[];
+  if(!inc&&etapas.length)toast('⚠️ No Projeto 60 dias fica o aviso "não incluso" em: '+etapas.map(prjTitulo).join(', '));
   touch(c);saveData();renderPlano();
+  try{if(c.projeto&&$('#prjModal')&&prjCid===c.id)prjRender();}catch(e){}
 }
 function renderPlano(){
   const box=$('#clPlano');if(!box)return;
@@ -4210,6 +4215,15 @@ function prjMudaData(c,m,v){const e=prjEtapa(c,m);
   if(c.projeto.finalizado){const ev=prjEv(c,m);if(ev){if(ev.date!==v){ev.date=v;touch(ev);}}else e.data=v;}
   else if(m.kick)c.projeto.kickoff=v;else e.data=v;}
 /* etapas que valem neste cliente (o ✕ tira uma etapa do projeto dele) */
+/* 📦 PLANO DO CLIENTE → PROJETO (03/12/2026): item marcado "Não incluso" no Plano do cliente NÃO tira a etapa:
+   ela continua no projeto com o aviso 🚫 não incluso no plano (decisão do Eduardo). Para tirar, usa o × da etapa. */
+const PLANO_ETAPA={link:/link estrat/,foto:/foto/,cat:/site|catalogo/,edi:/edicao/,rot:/planejamento estrat.*criativ|roteiro/,
+  cap:/captac/,cvs:/captac/,pav:/campanha|anuncio|trafego/,pa:/campanha|anuncio|trafego/,ins:/otimizac.*instagram|instagram estrat/,
+  chp:/checagem/,chq:/checagem/,chf:/checagem/,a15:/alinhamento comercial|15 dias/,a15c:/alinhamento comercial|15 dias/,
+  a30:/alinhamento estrat|mensal/,a45:/alinhamento estrat|mensal/,a6m:/alinhamento estrat|mensal/,
+  impp:/implementac.*comercial|playbook/,imp:/implementac.*comercial|playbook/,impv:/implementac.*comercial|playbook/,a60:/fechamento/};
+function prjPlanoNA(c,m){const re=PLANO_ETAPA[m&&m.id];if(!re||!c||!c.checklist)return null;
+  return CHECK_().find(i=>c.checklist[i.id]==='na'&&re.test(comNorm(i.label)))||null;}
 const prjRemovida=(c,m)=>!m.kick&&!!prjEtapa(c,m).removida;
 /* projeto já finalizado antes do modelo novo continua com as etapas antigas; rascunho e projeto novo usam as novas */
 const prjVersao=c=>{const p=c&&c.projeto;if(!p)return 1;if(!p.finalizado||p.modelo>=4)return 4;if(p.modelo===3)return 3;return p.modelo===2?2:1;};
@@ -4408,13 +4422,18 @@ function prjCriarEvento(c,m){
 function prjRemover(etapa){
   const c=clientById(prjCid),m=PRJ_BY[etapa];if(!c||!m||m.kick)return;
   if(!confirm('Tirar "'+prjTitulo(m)+'" do projeto de '+c.name+'?\n\nA tarefa sai da agenda (se ainda não foi feita) e a etapa some da mensagem do grupo. Dá para voltar depois.'))return;
+  const msg=prjTirarEtapa(c,m);
+  prjRecalc(c);saveData();prjRender();render();toast(msg);
+}
+/* tira a etapa do projeto (sem perguntar): usado pelo ✕ e pelo Plano do cliente */
+function prjTirarEtapa(c,m){
   const e=prjEtapa(c,m),lig=prjEvLig(c,m),ev=lig||(c.projeto.finalizado?prjEv(c,m):null);
   let msg='Etapa tirada do projeto';
   if(ev){e.data=ev.date;e.hora=ev.time||'';e.loc=ev.loc||'';
     if(lig||!String(ev.id).startsWith('pj-')){ // tarefa que VOCÊ marcou na agenda: só desliga do projeto, não apaga
       delete ev.projeto;touch(ev);e.evId=null;msg='Etapa tirada do projeto (a tarefa continua na agenda)';
     }else if(!ev.done){state.tombstones.events[ev.id]=Date.now();state.events=state.events.filter(x=>x!==ev);}}
-  e.removida=true;touch(c);prjRecalc(c);saveData();prjRender();render();toast(msg);
+  e.removida=true;touch(c);return msg;
 }
 function prjVoltar(etapa){
   const c=clientById(prjCid),m=PRJ_BY[etapa];if(!c||!m)return;
@@ -4995,7 +5014,7 @@ function koRender(){
       const inp=c.projeto&&!m?'<span class="empty-hint" style="margin:0">não está no projeto deste cliente</span>'
         :`<input class="t" type="date" style="max-width:170px" value="${esc((s&&s.data)||'')}" ${edita?'':'disabled'} onchange="koAgData('${id}',this.value)">
           <input class="t" type="time" style="max-width:110px" title="Horário" value="${esc((s&&s.hora)||'')}" ${edita&&c.projeto&&s&&s.data?'':'disabled'} onchange="koAgHora('${id}',this.value)">${s&&s.feito?' <span style="color:#36d399;font-weight:700">✓ feito</span>':''}`;
-      return `<div class="ko-ag"><div><b>${esc(tit)}</b>${regra?` <span class="ko-ag-r">[${esc(regra)}]</span>`:''}${s&&s.data?`<div class="empty-hint" style="margin:2px 0 0;font-size:11.5px">${koDataLonga(s.data)}${s.hora?' · '+s.hora:''}</div>`:''}</div><div style="display:flex;align-items:center;gap:6px">${inp}</div></div>${lemb?lembrete:''}`;};
+      return `<div class="ko-ag"><div><b>${esc(tit)}</b>${regra?` <span class="ko-ag-r">[${esc(regra)}]</span>`:''}${m&&prjPlanoNA(c,m)?' <span style="color:#f2675c;font-size:12px;font-weight:700" title="Está como Não incluso no Plano do cliente">🚫 não incluso no plano</span>':''}${s&&s.data?`<div class="empty-hint" style="margin:2px 0 0;font-size:11.5px">${koDataLonga(s.data)}${s.hora?' · '+s.hora:''}</div>`:''}</div><div style="display:flex;align-items:center;gap:6px">${inp}</div></div>${lemb?lembrete:''}`;};
     corpo=`<div class="rmap-sec"><h3>📅 Agendamentos <span class="empty-hint" style="font-weight:400">· são as datas do Projeto: mudar aqui muda no projeto e na agenda (o que depende anda junto)</span></h3>
       ${!c.projeto?'<div class="empty-hint" style="margin:0 0 8px">Este cliente ainda não tem projeto: ao colocar a data do kick-off, o projeto é criado com as outras datas sugeridas.</div>':''}
       ${(c.projeto?KO_AGEND:KO_AGEND.slice(0,1)).map(linha).join('')}
@@ -5199,6 +5218,8 @@ function prjRender(){
   const p=c.projeto;prjRecalc(c);
   const g=prjProgresso(c),edita=podeAlterar();
   let lista='',fase=0;
+  const foraPlano=prjAtivas(c).filter(m=>prjPlanoNA(c,m));
+  if(foraPlano.length)lista+=`<div style="margin:0 0 12px;padding:10px 12px;border-radius:10px;border:1px solid rgba(242,103,92,.5);background:rgba(242,103,92,.10);font-size:13px">🚫 <b>Não incluso no plano deste cliente:</b> ${foraPlano.map(m=>esc(prjTitulo(m))).join(' · ')}<div style="color:var(--txt-dim);font-size:12px;margin-top:3px">Marcado como "Não incluso" no Plano do cliente. Se não for fazer, tire com o × da etapa.</div></div>`;
   const removidas=PRJ_MODELO.filter(m=>prjDoModelo(c,m)&&prjRemovida(c,m));
   prjAtivas(c).forEach(m=>{
     const s=prjGet(c,m),d=s.data?parseISO(s.data):null,u=userById(s.resp),e=prjEtapa(c,m);
@@ -5222,6 +5243,7 @@ function prjRender(){
           ${m.combinar&&!e.manual&&!s.ev?'<span class="prj-tag moveu" title="Marque a data e a hora que você combinou com o cliente — as etapas que dependem dela se ajustam sozinhas">🤝 combine com o cliente</span>':''}
           ${s.moveu?'<span class="prj-tag moveu">↪ andou junto</span>':''}
           ${prjTagsRegra(c,m,s)}
+          ${(()=>{const na=prjPlanoNA(c,m);return na?`<span class="prj-tag" style="border-color:rgba(242,103,92,.6);color:#f2675c" title="No Plano do cliente, &quot;${esc(na.label)}&quot; está como Não incluso. Use o × para tirar do projeto ou volte para Incluso no plano.">🚫 não incluso no plano</span>`:'';})()}
           ${e.antes?`<span class="prj-tag moveu" title="Você escolheu esta data à mão; ela fica como está">⚠ antes de ${esc(prjTitulo(prjAnterior(c,m)))}</span>`:''}
           ${s.apagada?(edita?`<button class="prj-tag moveu" onclick="prjRecriar('${m.id}')" title="A tarefa foi apagada da agenda. Clique para criar de novo">↩ Recriar na agenda</button>`:'<span class="prj-tag moveu">tarefa apagada da agenda</span>'):''}
         </div>

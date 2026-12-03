@@ -197,6 +197,29 @@
   .quickadd button{background:var(--brand);color:var(--on-brand);font-weight:700;font-size:13px;padding:8px 13px;white-space:nowrap}
   .quickadd button:hover{filter:brightness(1.06)}
   .ccode{font-size:11px;font-weight:700;color:var(--txt-faint);background:var(--surface-2);padding:1px 6px;border-radius:6px;flex:none}
+  /* 📖 playbook em abinhas */
+  .pb-card{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+  .pb-head{display:flex;justify-content:space-between;gap:14px;align-items:center;flex-wrap:wrap;padding:16px 18px 12px}
+  .pb-tit{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:18px}
+  .pb-prog{min-width:180px;font-size:12px;color:var(--txt-dim)}.pb-prog b{color:var(--txt)}
+  .pb-bar{height:6px;border-radius:6px;background:var(--surface-2);margin-top:6px;overflow:hidden}.pb-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--brand),var(--ok));border-radius:6px;transition:width .3s}
+  .pb-tabs{display:flex;gap:4px;padding:0 12px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+  .pb-tab{all:unset;cursor:pointer;white-space:nowrap;padding:10px 12px;font-size:13.5px;font-weight:600;color:var(--txt-dim);border-bottom:2px solid transparent;display:flex;gap:6px;align-items:center}
+  .pb-tab:hover{color:var(--txt)}.pb-tab.on{color:var(--brand);border-bottom-color:var(--brand)}
+  .pb-n{font-size:11px;font-weight:700;padding:1px 7px;border-radius:20px;background:var(--surface-2);color:var(--txt-faint)}.pb-n:empty{display:none}.pb-n.ok{background:#36d39922;color:var(--ok)}
+  .pb-body{padding:16px 18px}
+  .pb-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+  .pb-f{display:flex;flex-direction:column;gap:6px;font-size:12.5px;font-weight:600;color:var(--txt-dim)}.pb-largo{grid-column:1/-1}
+  .pb-f .t,.pb-msg textarea{box-sizing:border-box;width:100%;background:var(--ink-2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;font-weight:400;font-size:14px;color:var(--txt);transition:border-color .15s,box-shadow .15s}
+  .pb-f .t:focus,.pb-msg textarea:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px rgba(245,180,0,.15)}
+  .pb-f .t::placeholder,.pb-msg textarea::placeholder{color:var(--txt-faint)}
+  .pb-msg{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;background:var(--ink-2)}
+  .pb-msg summary{cursor:pointer;font-weight:600;font-size:13.5px;display:flex;gap:8px;align-items:center;list-style:none}.pb-msg summary::-webkit-details-marker{display:none}
+  .pb-num{width:22px;height:22px;border-radius:50%;background:var(--surface-2);display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+  .pb-aj{font-size:11px;color:var(--ok);background:#36d39922;border-radius:20px;padding:1px 8px}.pb-md{font-size:11px;color:var(--txt-faint)}
+  .pb-foot{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 18px;border-top:1px solid var(--line);background:var(--ink-2)}
+  .pb-aviso{font-size:12.5px;color:var(--brand);margin-left:auto}
+  .pb-pulse{box-shadow:0 0 0 3px rgba(245,180,0,.35)}
   /* 💰 CRM de saldo */
   .scrm-met{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
   .scrm-met>div{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:10px 14px}.scrm-met b{font-size:24px;display:block}.scrm-met span{font-size:12px;color:var(--txt-faint)}
@@ -6329,7 +6352,11 @@ async function catAbrir(code){
   f.innerHTML=`<div class="rmap-sec" style="margin-top:12px"><div class="empty-hint">Carregando…</div></div>`;f.scrollIntoView({behavior:'smooth',block:'start'});
   let us=[];try{us=(await lojaCall({acao:'adm_usuarios',code})).usuarios||[];}catch(e){toast('⚠️ '+e.message);}
   const vers=catVersoes||[];
-  f.innerHTML=`<div class="rmap-sec" style="margin-top:12px"><h3>✏️ ${esc(l.nome)} <span class="empty-hint" style="font-weight:400">· #${esc(code)}</span></h3>
+  const abaBt=(id,t,n)=>`<button type="button" class="pb-tab${catAbaAtual===id?' on':''}" data-catt="${id}" onclick="catAbaIr('${id}')">${t}${n!=null?` <span class="pb-n">${n}</span>`:''}</button>`;
+  const abaP=id=>`data-catp="${id}" style="${catAbaAtual===id?'':'display:none'};padding-top:14px"`;
+  f.innerHTML=`<div class="rmap-sec" style="margin-top:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="margin:0">✏️ ${esc(l.nome)} <span class="empty-hint" style="font-weight:400">· #${esc(code)}</span></h3><button class="btn ghost" onclick="$('#catForm').innerHTML=''">✕ Fechar</button></div>
+    <div class="pb-tabs" style="padding:0;margin-top:8px">${abaBt('loja','⚙️ Loja')}${abaBt('acesso','📱 Acesso ao app',us.length)}${abaBt('pb','📖 Playbook')}${abaBt('vendas','🔗 Conferir vendas')}</div>
+    <div ${abaP('loja')}>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px">
       <label class="ko-f"><span>Nome da loja</span><input class="t" id="cNome" value="${esc(l.nome)}"></label>
       <label class="ko-f"><span>Endereço (floowdigital.shop/…)</span><input class="t" id="cSlug" value="${esc(l.slug)}"></label>
@@ -6347,9 +6374,11 @@ async function catAbrir(code){
         ${l.origem&&l.origem.url?`<button class="btn ghost" onclick="$('#catForm').innerHTML='';catImportarForm();$('#catCli').value='${esc(code)}';$('#catUrl').value='${esc(l.origem.url)}'">📥 Importar de novo</button><button class="btn" onclick="catAtualizarProdutos(['${esc(code)}'])" title="Só os produtos da planilha do painel. Não mexe em playbook, pedido mínimo nem dados da loja.">🔄 Atualizar só os produtos</button>`:''}
         <select class="t" style="width:auto" onchange="if(this.value)catAplicarVersao(this.value,{codes:['${esc(code)}']})"><option value="">🧩 Versão: v${esc(l.versao)}</option>${vers.filter(v=>v.versao!==l.versao).map(v=>`<option value="${esc(v.versao)}">Trocar para v${esc(v.versao)} · ${esc(v.titulo)}</option>`).join('')}</select>
       </div>
-      <div style="display:flex;gap:8px"><button class="btn ghost" onclick="$('#catForm').innerHTML=''">Fechar</button><button class="btn primary" onclick="catSalvar('${esc(code)}')">Salvar</button></div>
+      <div style="display:flex;gap:8px"><button class="btn primary" onclick="catSalvar('${esc(code)}')">💾 Salvar loja</button></div>
     </div>
-    <h3 style="margin-top:16px">📱 Quem entra no app desta loja</h3>
+    </div>
+    <div ${abaP('acesso')}>
+    <h3 style="margin:0 0 6px">📱 Quem entra no app desta loja</h3>
     ${us.length?us.map(u=>`<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span><b>${esc(u.nome||u.email)}</b> <span class="empty-hint" style="margin:0">${esc(u.email)} · ${esc(u.papel)}</span></span><span style="display:flex;gap:6px;white-space:nowrap"><button class="btn ghost opt-link" onclick="catSenhaGerar('${esc(code)}','${esc(u.email)}','${esc(String(u.nome||'').replace(/[\\']/g,''))}')" title="Cria uma senha nova para o app e copia a mensagem com e-mail + senha">🔑 Criar senha</button><button class="btn ghost opt-link" onclick="catBoasVindas('${esc(code)}','${esc(u.email)}','${esc(String(u.nome||'').replace(/[\\']/g,''))}')" title="Copia a mensagem de WhatsApp com o link do app, como entrar, instalar e ligar o aviso de pedido">📋 Boas-vindas</button><button class="btn ghost opt-link" style="color:#f2675c" onclick="catUsuarioRemover('${esc(code)}','${esc(u.email)}')">Tirar</button></span></div>`).join(''):'<div class="empty-hint">Ninguém ainda. Cadastre o e-mail do dono da loja.</div>'}
     <div style="display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto auto;gap:8px;margin-top:8px;align-items:end">
       <label class="ko-f"><span>E-mail</span><input class="t" id="uEmail" placeholder="dono@loja.com"></label>
@@ -6358,11 +6387,17 @@ async function catAbrir(code){
       <button class="btn primary" onclick="catUsuarioSalvar('${esc(code)}')">+ Dar acesso</button></div>
     <div id="catSenhaBox"></div>
     <div class="empty-hint" style="margin-top:6px">Depois de dar acesso, toque em <b>🔑 Criar senha</b>: o FLOOW cria a senha e copia a mensagem pronta (link, e-mail e senha). Mande no <b>privado</b> da dona, não no grupo. Quem não tiver senha ainda entra pelo código no e-mail (📋 Boas-vindas).</div>
-    <div id="catPares" style="margin-top:16px"><button class="btn" onclick="catParesCarregar('${esc(code)}')">🔗 Conferir vendas (pedido × planilha)</button></div>
-    <div id="catPb" style="margin-top:16px"><div class="empty-hint">Carregando o playbook…</div></div>
+    </div>
+    <div ${abaP('vendas')}><div id="catPares"><button class="btn" onclick="catParesCarregar('${esc(code)}')">🔗 Conferir vendas (pedido × planilha)</button></div></div>
+    <div ${abaP('pb')}><div id="catPb"><div class="empty-hint">Carregando o playbook…</div></div></div>
   </div>`;
   catPbCarregar(code);
 }
+let catAbaAtual='loja';
+function catAbaIr(id){catAbaAtual=id;const f=$('#catForm');if(!f)return;
+  f.querySelectorAll('[data-catt]').forEach(b=>b.classList.toggle('on',b.dataset.catt===id));
+  f.querySelectorAll('[data-catp]').forEach(p=>p.style.display=p.dataset.catp===id?'':'none');
+  if(id==='pb')setTimeout(()=>f.querySelectorAll('#catPb textarea.ko-auto').forEach(koAltura),0);}
 /* 🔗 VENDA ÚNICA: o que o sistema juntou, o que a loja ainda não respondeu e o que corrigir na planilha dela */
 let catParesDados=null;
 async function catParesCarregar(code){
@@ -6436,28 +6471,53 @@ async function catPbCarregar(code){
     if(r.puxados)toast(`📝 ${r.puxados} campo(s) do playbook puxados do kick-off automaticamente`);}
   catch(e){w.innerHTML=`<div style="color:#f2675c">⚠️ ${esc(e.message)}</div>`;}
 }
+/* 🎨 02/12/2026: playbook em abinhas (Quem atende · Produtos · Envio e pagamento · Dúvidas · Mensagens), com contador do que falta */
+const PB_ABAS=[['quem','👤','Quem atende',['vendedor','segmento','anos','cidade','revendedores']],['prod','⭐','Produtos',['p1','p2','p3','p4','diferencial']],
+  ['envio','🚚','Envio e pagamento',['envio1','envio2','envio3','pix','pagamento','beneficio']],['duv','💬','Dúvidas',['duvida','duvida_resp']],['msg','✏️','Mensagens',[]]];
+const PB_EX={vendedor:'Ex.: Ana',segmento:'Ex.: moda fitness',anos:'Ex.: 8',cidade:'Ex.: Santa Cruz do Capibaribe/PE',revendedores:'Ex.: 500',p1:'Ex.: Conjunto legging',p2:'Ex.: Top nadador',p3:'Ex.: Short saia',p4:'Ex.: Macaquinho',
+  diferencial:'Ex.: tecido que não fica transparente e não desbota',envio1:'Ex.: Excursão',envio2:'Ex.: Correios',envio3:'Ex.: Transportadora',pix:'CNPJ, e-mail ou telefone',pagamento:'Ex.: cartão em até 3x',
+  beneficio:'Ex.: frete grátis na 1ª compra acima de R$ 500',duvida:'Ex.: o tecido é bom?',duvida_resp:'Ex.: usamos suplex 360g, não fica transparente…'};
+let catPbAba='quem',catPbMudou=false;
+const pbCheio=k=>{const el=$('#pbg_'+k);return !!(el?el.value:(catPbAtual&&catPbAtual.pb[k])||'').toString().trim();};
+function catPbContar(){
+  const w=$('#catPb');if(!w)return;let tot=0,ok=0;
+  PB_ABAS.forEach(([id,,,cs])=>{if(!cs.length)return;const n=cs.filter(pbCheio).length;tot+=cs.length;ok+=n;
+    const b=w.querySelector(`[data-pbt="${id}"] .pb-n`);if(b){b.textContent=n===cs.length?'✓':n+'/'+cs.length;b.classList.toggle('ok',n===cs.length);}});
+  const bar=w.querySelector('.pb-bar i'),tx=w.querySelector('.pb-prog b');if(bar)bar.style.width=Math.round(ok/tot*100)+'%';if(tx)tx.textContent=`${ok} de ${tot}`;
+  const sv=w.querySelector('#pbSalvarBtn');if(sv)sv.classList.toggle('pb-pulse',catPbMudou);const av=w.querySelector('.pb-aviso');if(av)av.style.display=catPbMudou?'':'none';
+}
+function catPbIr(id){catPbAba=id;const w=$('#catPb');if(!w)return;
+  w.querySelectorAll('[data-pbt]').forEach(b=>b.classList.toggle('on',b.dataset.pbt===id));
+  w.querySelectorAll('[data-pbp]').forEach(p=>p.style.display=p.dataset.pbp===id?'':'none');
+  setTimeout(()=>w.querySelectorAll(`[data-pbp="${id}"] textarea.ko-auto`).forEach(koAltura),0);}
 function catPbRender(){
-  const w=$('#catPb');if(!w||!catPbAtual)return;const pb=catPbAtual.pb,msgs=pb.msgs||{};
-  const vazios=PB_CAMPOS_G.filter(([k])=>!String(pb[k]||'').trim()).length;
-  w.innerHTML=`<h3 style="margin:0 0 6px">📖 Playbook comercial <span class="empty-hint" style="font-weight:400">· o lojista vê pronto no FLOOW APP (Vendas → Playbook)</span></h3>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
-      <button class="btn" onclick="catPbKickoff()">📝 Puxar do kick-off</button>
-      <span class="empty-hint" style="margin:0">${vazios?vazios+' campo(s) em branco':'✓ tudo preenchido'} · pedido mínimo e link do catálogo vêm da loja${catPbAtual.minimo?' ('+esc(catPbAtual.minimo)+')':''}</span></div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px">
-      ${PB_CAMPOS_G.map(([k,l,grande])=>`<label class="ko-f${grande?' ko-largo':''}"><span>${esc(l)}</span>${grande?`<textarea class="t ko-auto" id="pbg_${k}" style="min-height:58px">${esc(pb[k]||'')}</textarea>`:`<input class="t" id="pbg_${k}" value="${esc(pb[k]||'')}">`}</label>`).join('')}</div>
-    <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">✏️ Reescrever mensagens para este cliente <span class="empty-hint" style="font-weight:400">(${Object.keys(msgs).length} ajustada(s) · em branco = usa o modelo da FLOOW)</span></summary>
-      <div class="empty-hint" style="margin:6px 0">Use {nome}, {produto}, {cidade_cliente}, {loja}, {minimo}, {catalogo}, {vendedor}, {p1}… que o app troca sozinho.</div>
-      ${PB_MODELO.map(([t,m],i)=>`<label class="ko-f ko-largo" style="margin-top:8px"><span>${i+1}. ${esc(t)} ${msgs[i+1]?'<b style="color:#36d399">· ajustada</b>':''} <a href="#" onclick="event.preventDefault();const x=$('#pbm_${i+1}');x.value=PB_MODELO[${i}][1];koAltura(x)">copiar o modelo</a></span>
-        <textarea class="t ko-auto" id="pbm_${i+1}" style="min-height:58px" placeholder="(usa o modelo da FLOOW)">${esc(msgs[i+1]||'')}</textarea></label>`).join('')}
-    </details>
-    <div style="text-align:right;margin-top:10px"><button class="btn primary" onclick="catPbSalvar()">💾 Salvar playbook</button></div>`;
+  const w=$('#catPb');if(!w||!catPbAtual)return;const pb=catPbAtual.pb,msgs=pb.msgs||{};catPbMudou=false;
+  const L={};PB_CAMPOS_G.forEach(([k,l,g])=>L[k]=[l,g]);
+  const campo=k=>{const [l,g]=L[k]||[k];return `<label class="pb-f${g?' pb-largo':''}"><span>${esc(l)}</span>${g?`<textarea class="t ko-auto" id="pbg_${k}" rows="2" placeholder="${esc(PB_EX[k]||'')}">${esc(pb[k]||'')}</textarea>`:`<input class="t" id="pbg_${k}" value="${esc(pb[k]||'')}" placeholder="${esc(PB_EX[k]||'')}">`}</label>`;};
+  const nAj=Object.keys(msgs).length;
+  w.innerHTML=`<div class="pb-card">
+    <div class="pb-head"><div><div class="pb-tit">📖 Playbook comercial</div><div class="empty-hint" style="margin:2px 0 0">O lojista vê pronto no FLOOW APP (Vendas → Playbook). Pedido mínimo e link do catálogo vêm da loja${catPbAtual.minimo?' ('+esc(catPbAtual.minimo)+')':''}.</div></div>
+      <div class="pb-prog"><span><b></b> preenchidos</span><div class="pb-bar"><i></i></div></div></div>
+    <div class="pb-tabs">${PB_ABAS.map(([id,em,t])=>`<button type="button" class="pb-tab${catPbAba===id?' on':''}" data-pbt="${id}" onclick="catPbIr('${id}')">${em} ${t} <span class="pb-n">${id==='msg'?(nAj?nAj+' ajust.':'modelo'):''}</span></button>`).join('')}</div>
+    <div class="pb-body" oninput="catPbMudou=true;catPbContar()">
+      ${PB_ABAS.filter(a=>a[3].length).map(([id,,,cs])=>`<div class="pb-grid" data-pbp="${id}" style="${catPbAba===id?'':'display:none'}">${cs.map(campo).join('')}</div>`).join('')}
+      <div data-pbp="msg" style="${catPbAba==='msg'?'':'display:none'}">
+        <div class="empty-hint" style="margin:0 0 8px">Em branco = usa o modelo da FLOOW. Use {nome}, {produto}, {cidade_cliente}, {loja}, {minimo}, {catalogo}, {vendedor}, {p1}… que o app troca sozinho.</div>
+        ${PB_MODELO.map(([t],i)=>`<details class="pb-msg"${msgs[i+1]?' open':''}><summary><span class="pb-num">${i+1}</span>${esc(t)} ${msgs[i+1]?'<span class="pb-aj">ajustada</span>':'<span class="pb-md">modelo da FLOOW</span>'}</summary>
+          <div style="text-align:right;margin:6px 0 4px"><a href="#" class="empty-hint" style="margin:0" onclick="event.preventDefault();const x=$('#pbm_${i+1}');x.value=PB_MODELO[${i}][1];koAltura(x);catPbMudou=true;catPbContar()">📋 copiar o modelo para editar</a></div>
+          <textarea class="t ko-auto" id="pbm_${i+1}" rows="3" placeholder="${esc(PB_MODELO[i][1])}">${esc(msgs[i+1]||'')}</textarea></details>`).join('')}
+      </div>
+    </div>
+    <div class="pb-foot"><button class="btn ghost" onclick="catPbKickoff()">📝 Puxar do kick-off</button><span class="pb-aviso" style="display:none">● alterações não salvas</span><button class="btn primary" id="pbSalvarBtn" onclick="catPbSalvar()">💾 Salvar playbook</button></div>
+  </div>`;
+  catPbContar();
   setTimeout(()=>w.querySelectorAll('textarea.ko-auto').forEach(koAltura),0);
 }
 function catPbKickoff(){
   const c=catCliente(catPbAtual.code),k=pbDoKickoff(c);let n=0;
   if(!c||!c.kickoff){toast('Este cliente ainda não tem kick-off preenchido no FLOOW');return;}
   PB_CAMPOS_G.forEach(([f])=>{const el=$('#pbg_'+f);if(el&&!el.value.trim()&&k[f]){el.value=k[f];n++;}});
-  document.querySelectorAll('#catPb textarea.ko-auto').forEach(koAltura);
+  document.querySelectorAll('#catPb textarea.ko-auto').forEach(koAltura);if(n){catPbMudou=true;catPbContar();}
   toast(n?`📝 ${n} campo(s) puxados do kick-off. Confira e salve.`:'Nada novo no kick-off para puxar (os campos já estão preenchidos)');
 }
 async function catPbSalvar(){

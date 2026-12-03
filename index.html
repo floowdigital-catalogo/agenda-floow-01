@@ -1145,6 +1145,8 @@
     </div>
     <label class="f">📂 Atalhos das pastas <span style="text-transform:none;color:var(--txt-faint)">— abrir direto ou copiar o link para o grupo</span></label>
     <div id="clDriveAtalhos"></div>
+    <label class="f" style="margin-top:16px">🚀 Grupo do WhatsApp <span style="text-transform:none;color:var(--txt-faint)">— números do cliente e criação do grupo de onboarding</span></label>
+    <div id="clGrupo"></div>
     <label class="f" style="margin-top:16px">📦 Plano do cliente <span style="text-transform:none;color:var(--txt-faint)">— marque o que NÃO está incluso (vira "Não precisa" em Entregas)</span></label>
     <div id="clPlano" class="entg-list"></div>
     <label class="f" style="margin-top:16px">🗓️ Projeto 60 dias</label>
@@ -1600,6 +1602,7 @@ function mergeStates(remote,local){
     ...remote, ...local,
     users:cfgSrc.users, types:cfgSrc.types, checklist:cfgSrc.checklist, prjDuracoes:cfgSrc.prjDuracoes, prjRespPadrao:cfgSrc.prjRespPadrao, koPdfUrl:cfgSrc.koPdfUrl, doisFatores:cfgSrc.doisFatores,
     driveRoot:cfgSrc.driveRoot, driveTree:cfgSrc.driveTree, driveShares:cfgSrc.driveShares, driveTemplates:cfgSrc.driveTemplates,
+    onb:cfgSrc.onb,
     cfgUpdatedAt:Math.max(local.cfgUpdatedAt||0,remote.cfgUpdatedAt||0),
     events:mergeArrById(remote.events,local.events,tomb.events),
     clients:mergeArrById(remote.clients,local.clients,tomb.clients),
@@ -1676,6 +1679,7 @@ async function comSalvar(){
     const v=await window.storage.get(STORE_KEY,true); // só diz "cadastrado" se está mesmo no banco
     if(!JSON.parse(v.value).clients.some(c=>c.id===id)){state.clients=state.clients.filter(c=>c.id!==id);throw new Error('Não consegui salvar. Tente de novo.');}
     comD={nome:'',cod:'',ig:'',seg:''};comSalvando=false;render();toast('✅ '+nome+' cadastrado');
+    onbPerguntar(id); // 🚀 03/12/2026: grupo agora (o CS cria) ou depois
     const nc=clientById(id); // 📁 01/12/2026: o Comercial também cria as pastas do Drive
     if(nc&&state.driveRoot){if(gConnectedFlag())createClientDriveFolders(nc);else setTimeout(()=>toast('📁 Para criar as pastas: clique em 🔗 (no topo) e depois em "📁 Criar pastas"'),1800);}
   }catch(e){comSalvando=false;render();erro(/sem banco|fetch|JSON/i.test(e.message)?'Sem conexão. Tente de novo.':e.message);}
@@ -3756,7 +3760,7 @@ function renderClients(app){
     ${isAdmin()?`<button class="btn" onclick="openBulk()">📥 Importar lista</button>
     <button class="btn primary" onclick="openAdd()">+ Novo cliente</button>`:''}`;
   app.appendChild(bar);
-  app.insertAdjacentHTML('beforeend',codRepetidosHTML()+comAvisoHTML());
+  app.insertAdjacentHTML('beforeend',codRepetidosHTML()+comAvisoHTML()+onbPendHTML());
   const wrap=document.createElement('div');wrap.id='clientGridWrap';app.appendChild(wrap);
   renderClientGrid();
 }
@@ -3911,6 +3915,7 @@ function saveAdd(){
   const dono=codDono($('#aCode').value);if(dono){toast('⚠️ '+codAviso($('#aCode').value,dono));$('#aCode').focus();return;}
   const c={id:uid(),code:$('#aCode').value.trim(),name,instagram:normIg($('#aIg').value),segment:($('#aSeg').value||'').trim(),status:$('#aStatus').value,health:'iniciante',owner:$('#aOwner').value,checklist:newChecklist(),updatedAt:Date.now()};
   state.clients.push(c);saveData();closeAdd();render();openClient(c.id);createClientDriveFolders(c);toast('Cliente cadastrado ✓');
+  onbPerguntar(c.id); // 🚀 03/12/2026: criar o grupo do WhatsApp agora ou depois
 }
 /* bulk import modal */
 function openBulk(){$('#bulkText').value='';updateBulkPreview();$('#bulkScrim').classList.add('on');setTimeout(()=>$('#bulkText').focus(),30);}
@@ -3954,6 +3959,7 @@ function openClient(id){
   if($('#clDriveAtalhos'))$('#clDriveAtalhos').innerHTML=driveAtalhosHTML(c);
   if(c.driveUrl&&!(c.driveAtalhos&&c.driveAtalhos.pastas&&c.driveAtalhos.pastas.length))atualizarAtalhosDrive(c.id,true); // 1ª vez: busca sozinho
   renderContactLine();
+  onbCliRender();
   renderPlano();
   renderProjetoResumo();
   renderTimeline();
@@ -3970,6 +3976,244 @@ function renderTimeline(){
       <div class="tl-sub">${respNames(ev)}${fmtRange(ev)?' · '+fmtRange(ev):''}${ev.loc?' · '+esc(ev.loc):''}</div></div></div>`;}).join('');
 }
 function addTaskForClient(){const c=clientById(openClientId);closeClient();openEv(null,null,c?c.name:'');}
+
+/* ---------- 🚀 GRUPO DE ONBOARDING (03/12/2026) ----------
+   O número do CS (instância floow-enquete, a mesma da enquete) cria o grupo do cliente, põe a equipe e o cliente,
+   deixa os administradores, manda as boas-vindas e já vincula o grupo ao cliente (enquete, checagem…).
+   Config: state.onb {nome, desc, foto, msgs[], equipe[{id,nome,numero,admin,entra}]} (vai no merge do Config)
+   Cliente: c.whatsGrupo [{nome,numero}] · c.onboarding {jid, nome, em, quem, numeros[], convidados[], semWhats[]} */
+const ONB_PADRAO={
+  nome:'{cliente} & Floow Digital | {codigo}', // padrão: "MV Multimarca & Floow Digital | #188"
+  desc:'Grupo oficial de atendimento da {cliente} com a equipe Floow Digital 🚀',
+  foto:'',
+  msgs:[
+    'Oi pessoal, {periodo} @all\nSejam muito bem vindos a Floow Digital. 💛🚀',
+    'Este grupo será o nosso QG. Para garantir que nada se perca em conversas privadas, centralizaremos tudo por aqui. Todos os especialistas estão aqui no grupo, então tudo que você precisar, a solução está aqui.',
+    'O que trataremos neste grupo:\n🚨 *Demandas urgentes:* Para ajustes que precisam de atenção imediata.\n📅 *Agendamentos:* Reuniões, calls de alinhamento e prazos.\n📊 *Relatórios:* Envio de métricas e análise de resultados.\n🛠️ *Suporte:* Dúvidas gerais e auxílio técnico.',
+    'Olá, pessoal! Tudo bem?\nSejam todos bem-vindos\n\nMe chamo Rayssa, faço parte da equipe Floow e será um prazer acompanhar vocês por aqui! Estarei responsável por oferecer todo o suporte necessário, garantindo um acompanhamento próximo e que cada etapa do projeto seja executada com excelência, sempre alinhada às expectativas e aos objetivos de vocês!\n\nContem comigo nessa jornada! 🤝✨',
+    'O nosso primeiro passo é uma reunião de kick-off de 30 minutos com nosso gestor de projetos para fazer uma auditoria geral da empresa e iniciar a implementação do projeto 🚀'
+  ],
+  equipe:[['Carlos Eduardo',true],['Lorhany',true],['Rafê Silva',true],['Beatriz',false],['Caio Yuri',false],['Karen',false],['Luan',false],['Natan',false],['Rayssa',false]]
+    .map(([nome,admin],i)=>({id:'e'+i,nome,numero:'',admin,entra:true}))
+};
+function onbCfg(){if(!state.onb)state.onb=JSON.parse(JSON.stringify(ONB_PADRAO));const o=state.onb;
+  ['nome','desc','foto'].forEach(k=>{if(o[k]==null)o[k]=ONB_PADRAO[k];});if(o.nome==='{cliente} | Floow Digital')o.nome=ONB_PADRAO.nome;if(!Array.isArray(o.msgs))o.msgs=[...ONB_PADRAO.msgs];if(!Array.isArray(o.equipe))o.equipe=[];return o;}
+function onbSalvar(){state.cfgUpdatedAt=Date.now();saveData();}
+const onbDig=v=>String(v||'').replace(/\D/g,'').slice(0,13);
+const onbFone=n=>{n=onbDig(n);if(n.length>11&&n.startsWith('55'))n=n.slice(2);return n.length>=10?`(${n.slice(0,2)}) ${n.slice(2,-4)}-${n.slice(-4)}`:n;};
+function onbTxt(t,c){const h=new Date().getHours();
+  return String(t||'').replace(/\{cliente\}/g,c?c.name:'').replace(/\{codigo\}/g,c&&c.code?'#'+c.code:'')
+    .replace(/\{periodo\}/g,h<12?'excelente manhã':h<18?'excelente tarde':'excelente noite');}
+function onbCfgRender(){
+  const box=$('#onbCfg');if(!box)return;const o=onbCfg();
+  const comNum=o.equipe.filter(e=>e.entra&&onbDig(e.numero).length>=10).length;
+  box.innerHTML=`<div class="cfg-card">
+    <div class="cfg-dem-lbl">👥 Equipe que entra no grupo <span class="empty-hint" style="margin:0;font-weight:400">· ${comNum} de ${o.equipe.filter(e=>e.entra).length} com número</span></div>
+    ${o.equipe.map((e,i)=>`<div style="display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto auto auto;gap:8px;align-items:center;margin:6px 0">
+      <input class="t" value="${esc(e.nome)}" placeholder="Nome" onchange="onbEqSet(${i},'nome',this.value)">
+      <input class="t" value="${esc(onbFone(e.numero))}" placeholder="WhatsApp com DDD" inputmode="tel" onchange="onbEqSet(${i},'numero',this.value)">
+      <label style="display:flex;gap:5px;align-items:center;font-size:12.5px;white-space:nowrap" title="Fica como administrador do grupo"><input type="checkbox" ${e.admin?'checked':''} onchange="onbEqSet(${i},'admin',this.checked)"> Admin</label>
+      <label style="display:flex;gap:5px;align-items:center;font-size:12.5px;white-space:nowrap" title="Desmarcado = não entra nos grupos novos (fica guardado)"><input type="checkbox" ${e.entra?'checked':''} onchange="onbEqSet(${i},'entra',this.checked)"> Entra</label>
+      <button class="rm" title="Tirar da lista" onclick="onbEqDel(${i})">×</button></div>`).join('')}
+    <button class="btn ghost" style="margin-top:4px" onclick="onbEqAdd()">+ Adicionar pessoa</button>
+    <div class="empty-hint" style="margin:6px 0 0">O número do CS (que cria o grupo) já entra sozinho como administrador. Pessoa nova na equipe: adicione aqui; vale para os próximos grupos.</div>
+  </div>
+  <div class="cfg-card">
+    <div class="cfg-dem-lbl">🏷️ Nome do grupo</div>
+    <input class="t" value="${esc(o.nome)}" onchange="onbSet('nome',this.value)">
+    <div class="cfg-dem-lbl" style="margin-top:10px">📝 Descrição do grupo</div>
+    <textarea class="t" style="min-height:54px" onchange="onbSet('desc',this.value)">${esc(o.desc)}</textarea>
+    <div class="cfg-dem-lbl" style="margin-top:10px">🖼️ Foto do grupo <span class="empty-hint" style="margin:0;font-weight:400">(link https de uma imagem quadrada; vazio = sem foto)</span></div>
+    <input class="t" value="${esc(o.foto)}" placeholder="https://…/logo-floow.png" onchange="onbSet('foto',this.value)">
+  </div>
+  <div class="cfg-card">
+    <div class="cfg-dem-lbl">💬 Mensagens de boas-vindas <span class="empty-hint" style="margin:0;font-weight:400">· saem nesta ordem, com pausa entre elas · {cliente} = nome do cliente · {periodo} = excelente manhã/tarde/noite · @all = marca todo mundo · *negrito*</span></div>
+    ${o.msgs.map((m,i)=>`<div style="display:flex;gap:8px;align-items:flex-start;margin:6px 0"><b style="width:18px;margin-top:9px">${i+1}</b>
+      <textarea class="t" style="min-height:70px;font-size:13px" onchange="onbMsgSet(${i},this.value)">${esc(m)}</textarea>
+      <button class="rm" title="Tirar esta mensagem" onclick="onbMsgDel(${i})">×</button></div>`).join('')}
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px"><button class="btn ghost" onclick="onbMsgAdd()">+ Adicionar mensagem</button>
+      <button class="btn ghost" onclick="onbMsgPadrao()">↺ Voltar às mensagens padrão</button></div>
+  </div>`;
+}
+function onbEqSet(i,k,v){const o=onbCfg(),e=o.equipe[i];if(!e)return;e[k]=k==='numero'?onbDig(v):k==='nome'?String(v||'').trim().slice(0,60):!!v;onbSalvar();if(k==='numero'||k==='entra')onbCfgRender();}
+function onbEqAdd(){const o=onbCfg();o.equipe.push({id:'e'+Date.now().toString(36),nome:'',numero:'',admin:false,entra:true});onbSalvar();onbCfgRender();}
+function onbEqDel(i){const o=onbCfg(),e=o.equipe[i];if(!e)return;if(!confirm('Tirar '+(e.nome||'esta pessoa')+' da equipe do grupo?\n(Ela não sai dos grupos que já existem.)'))return;o.equipe.splice(i,1);onbSalvar();onbCfgRender();}
+function onbSet(k,v){const o=onbCfg();v=String(v||'').trim();if(k==='foto'&&v&&!/^https:\/\//i.test(v)){toast('⚠️ O link da foto precisa começar com https://');return;}o[k]=v;onbSalvar();toast('Salvo ✓');}
+function onbMsgSet(i,v){const o=onbCfg();o.msgs[i]=String(v||'').trim();onbSalvar();toast('Mensagem salva ✓');}
+function onbMsgAdd(){const o=onbCfg();o.msgs.push('');onbSalvar();onbCfgRender();}
+function onbMsgDel(i){const o=onbCfg();if(!confirm('Tirar a mensagem '+(i+1)+'?'))return;o.msgs.splice(i,1);onbSalvar();onbCfgRender();}
+function onbMsgPadrao(){if(!confirm('Voltar às mensagens padrão? As suas mudanças nas mensagens se perdem.'))return;onbCfg().msgs=[...ONB_PADRAO.msgs];onbSalvar();onbCfgRender();}
+
+/* na ficha do cliente */
+function onbCliRender(){
+  const box=$('#clGrupo');if(!box)return;const c=clientById(openClientId);if(!c){box.innerHTML='';return;}
+  const ed=podeAlterar(),ls=Array.isArray(c.whatsGrupo)?c.whatsGrupo:[],ob=c.onboarding;
+  const noGrupo=new Set((ob&&ob.numeros)||[]);
+  const novos=ls.filter(x=>onbDig(x.numero).length>=10&&!noGrupo.has(onbDig(x.numero)));
+  box.innerHTML=`<div class="cfg-card" style="margin:0">
+    ${ls.map((x,i)=>`<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:center;margin:0 0 6px">
+      <input class="t" value="${esc(x.nome||'')}" placeholder="Nome (ex.: dona, sócio, vendedora)" ${ed?`onchange="onbCliSet(${i},'nome',this.value)"`:'disabled'}>
+      <input class="t" value="${esc(onbFone(x.numero))}" placeholder="WhatsApp com DDD" inputmode="tel" ${ed?`onchange="onbCliSet(${i},'numero',this.value)"`:'disabled'}>
+      ${ed?`<button class="rm" title="Tirar este número" onclick="onbCliDel(${i})">×</button>`:'<span></span>'}</div>`).join('')||'<div class="empty-hint" style="margin:0 0 6px">Nenhum WhatsApp do cliente ainda.</div>'}
+    ${ed?`<button class="btn ghost" onclick="onbCliAdd()">+ Adicionar WhatsApp do cliente</button>`:''}
+    <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      ${ob?`<span style="color:#36d399;font-weight:700;font-size:13px">✅ Grupo criado em ${new Date(ob.em).toLocaleDateString('pt-BR')}${ob.quem?' por '+esc(ob.quem):''}</span>
+        ${ob.convidados&&ob.convidados.length?`<span class="empty-hint" style="margin:0">🔗 link enviado no privado: ${esc(ob.convidados.join(', '))}</span>`:''}
+        ${ed&&canManage()&&novos.length?`<button class="btn" onclick="onbAdicionar()">➕ Pôr ${novos.length} número(s) novo(s) no grupo</button>`:''}`
+      :ed&&canManage()?`<button class="btn primary" onclick="onbAbrir()">🚀 Criar grupo de onboarding</button>`:''}
+    </div></div>`;
+}
+function onbCliSet(i,k,v){const c=clientById(openClientId);if(!c||!podeAlterar())return;const x=(c.whatsGrupo||[])[i];if(!x)return;
+  x[k]=k==='numero'?onbDig(v):String(v||'').trim().slice(0,60);touch(c);saveData();if(k==='numero')onbCliRender();}
+function onbCliAdd(){const c=clientById(openClientId);if(!c||!podeAlterar())return;if(!Array.isArray(c.whatsGrupo))c.whatsGrupo=[];c.whatsGrupo.push({nome:'',numero:''});touch(c);saveData();onbCliRender();}
+function onbCliDel(i){const c=clientById(openClientId);if(!c||!podeAlterar())return;c.whatsGrupo.splice(i,1);touch(c);saveData();onbCliRender();}
+
+/* 🚀 03/12/2026: logo depois de cadastrar o cliente → "Criar grupo agora" ou "Criar depois" (fica na lista 🚀 Grupos para criar) */
+let onbPergId=null;
+function onbPerguntar(cid){
+  const c=clientById(cid);if(!c||c.onboarding)return;onbPergId=cid;
+  let sc=$('#onbPergScrim');
+  if(!sc){document.body.insertAdjacentHTML('beforeend','<div class="scrim" id="onbPergScrim"><div class="modal" id="onbPergModal" style="max-width:520px"></div></div>');sc=$('#onbPergScrim');}
+  const g=(c.whatsGrupo||[])[0]||{},cs=canManage();
+  $('#onbPergModal').innerHTML=`<h2>🚀 Grupo do WhatsApp <span class="x" onclick="onbPergDepois()">&times;</span><small>${esc(c.name)}</small></h2>
+    <p style="margin:0 0 12px;color:var(--mut,#a7a39a);font-size:14px">Quer criar agora o grupo de onboarding deste cliente?${cs?'':' Quem cria é o CS: o cliente entra na lista dele.'}</p>
+    <label class="f">WhatsApp do cliente (com DDD)</label>
+    <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px">
+      <input class="t" id="onbPgNome" maxlength="60" placeholder="Nome (ex.: dona)" value="${esc(g.nome||'')}">
+      <input class="t" id="onbPgNum" inputmode="tel" placeholder="(81) 99999-9999" value="${esc(onbFone(g.numero||''))}">
+    </div>
+    <div class="empty-hint" style="margin:6px 0 0">Dá para pôr mais números depois, na ficha do cliente.</div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">
+      <button class="btn primary" style="flex:1;min-width:180px;height:48px" onclick="onbPergAgora()">🚀 ${cs?'Criar grupo agora':'Criar grupo (o CS cria)'}</button>
+      <button class="btn" style="flex:1;min-width:160px;height:48px" onclick="onbPergDepois()">⏳ Criar depois</button>
+    </div>`;
+  sc.classList.add('on');setTimeout(()=>{const i=$('#onbPgNum');if(i&&!i.value)i.focus();},40);
+}
+function onbPergGuardar(c){ // guarda o número digitado (se tiver)
+  const num=onbDig(($('#onbPgNum')||{}).value),nome=String(($('#onbPgNome')||{}).value||'').trim().slice(0,60);
+  if(num.length<10)return false;
+  if(!Array.isArray(c.whatsGrupo))c.whatsGrupo=[];
+  if(c.whatsGrupo[0])Object.assign(c.whatsGrupo[0],{nome,numero:num});else c.whatsGrupo.push({nome,numero:num});
+  return true;
+}
+function onbPergFechar(){const sc=$('#onbPergScrim');if(sc)sc.classList.remove('on');onbPergId=null;}
+function onbPergAgora(){
+  const c=clientById(onbPergId);if(!c){onbPergFechar();return;}
+  if(!onbPergGuardar(c)){toast('⚠️ Digite o WhatsApp do cliente com DDD');const i=$('#onbPgNum');if(i)i.focus();return;}
+  if(!canManage()){c.grupoPend=true;touch(c);saveData();onbPergFechar();toast('✅ Pronto! O CS vai criar o grupo.');return;}
+  c.grupoPend=true;touch(c);saveData();onbPergFechar(); // se fechar a tela de criar sem criar, continua na lista
+  if(openClientId!==c.id)openClient(c.id);
+  onbCliRender();onbAbrir();
+}
+function onbPergDepois(){
+  const c=clientById(onbPergId);if(!c){onbPergFechar();return;}
+  onbPergGuardar(c);c.grupoPend=true;touch(c);saveData();onbPergFechar();onbCliRender();
+  toast('⏳ Fica em "🚀 Grupos para criar", na aba Clientes');
+}
+/* lista na aba Clientes (CS/admin): quem ainda está sem grupo */
+function onbPendHTML(){
+  if(!canManage())return '';
+  const ls=state.clients.filter(c=>c.grupoPend&&!c.onboarding&&c.status!=='arquivado');if(!ls.length)return '';
+  return `<div class="panel" style="margin-bottom:14px;border-color:var(--brand)"><b>🚀 Grupos para criar (${ls.length})</b>${ls.map(c=>{const tem=(c.whatsGrupo||[]).some(x=>onbDig(x.numero).length>=10);
+    return `<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line);margin-top:8px"><span><span class="ccode">#${esc(c.code)}</span> <b>${esc(c.name)}</b> <span class="empty-hint" style="margin:0">${tem?'📱 WhatsApp ok':'⚠️ falta o WhatsApp do cliente'}</span></span><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn primary opt-link" onclick="onbPendCriar('${c.id}')">🚀 Criar grupo</button><button class="btn ghost opt-link" onclick="onbPendTirar('${c.id}')">Não vai ter grupo</button></span></div>`;}).join('')}</div>`;
+}
+function onbPendCriar(id){const c=clientById(id);if(!c||!canManage())return;openClient(id);
+  if((c.whatsGrupo||[]).some(x=>onbDig(x.numero).length>=10))onbAbrir();else{onbPerguntar(id);}}
+function onbPendTirar(id){const c=clientById(id);if(!c||!canManage())return;if(!confirm('Tirar '+c.name+' da lista de grupos para criar?'))return;delete c.grupoPend;touch(c);saveData();render();}
+
+/* tela de confirmação + criar */
+let onbD=null;
+function onbAbrir(){
+  const c=clientById(openClientId);if(!c)return;
+  if(!rastSenha()){toast('⚠️ Este aparelho ainda não tem a senha da FLOOW (aba Rastreio).');return;}
+  const cli=(c.whatsGrupo||[]).filter(x=>onbDig(x.numero).length>=10);
+  if(!cli.length){toast('⚠️ Coloque pelo menos 1 WhatsApp do cliente antes.');return;}
+  const o=onbCfg();
+  onbD={cid:c.id,cli:c.name,marc:new Set(o.equipe.filter(e=>e.entra&&onbDig(e.numero).length>=10).map(e=>e.id)),conf:null,enviando:false,res:null};
+  let sc=$('#onbScrim');
+  if(!sc){document.body.insertAdjacentHTML('beforeend','<div class="scrim" id="onbScrim" onclick="if(event.target===this)onbFechar()"><div class="modal" id="onbModal" style="max-width:640px"></div></div>');sc=$('#onbScrim');}
+  sc.classList.add('on');onbRender();
+}
+function onbFechar(){if(onbD&&onbD.enviando)return;const sc=$('#onbScrim');if(sc)sc.classList.remove('on');onbD=null;onbCliRender();}
+function onbRender(){
+  const w=$('#onbModal'),c=onbD&&clientById(onbD.cid);if(!w||!c)return;const o=onbCfg();
+  const cli=(c.whatsGrupo||[]).filter(x=>onbDig(x.numero).length>=10);
+  const st=n=>{const r=onbD.conf&&onbD.conf[onbDig(n)];return r===true?' <span style="color:#36d399">✅</span>':r===false?' <span style="color:#f2675c">❌ sem WhatsApp</span>':'';};
+  if(onbD.res){const r=onbD.res;
+    w.innerHTML=`<h2>✅ Grupo criado <span class="x" onclick="onbFechar()">&times;</span><small>${esc(r.grupo_nome)}</small></h2>
+      <div style="display:flex;flex-direction:column;gap:8px;font-size:14px">
+        <div>👥 <b>Entraram:</b> ${esc((r.entraram||[]).join(', ')||'—')}</div>
+        ${r.convidados&&r.convidados.length?`<div>🔗 <b>Receberam o link no privado</b> (o WhatsApp deles não deixa adicionar direto): ${esc(r.convidados.join(', '))}</div>`:''}
+        ${r.sem_whats&&r.sem_whats.length?`<div style="color:#f2675c">❌ <b>Sem WhatsApp:</b> ${esc(r.sem_whats.join(', '))}</div>`:''}
+        ${r.nao_convidados?`<div style="color:#f5b400">⚠️ ${r.nao_convidados} pessoa(s) não entrou e o link não foi enviado: adicione pelo celular.</div>`:''}
+        <div>💬 <b>Mensagens:</b> ${r.mensagens} de ${r.de} enviadas${r.foto===false?' · ⚠️ a foto não foi aceita':''}</div>
+        <div class="empty-hint" style="margin:0">O grupo já ficou ligado ao cliente: enquete da semana e mensagens da checagem vão direto para ele.</div>
+      </div>
+      <div class="modal-actions"><button class="btn primary" onclick="onbFechar()">Fechar</button></div>`;return;}
+  w.innerHTML=`<h2>🚀 Criar grupo de onboarding <span class="x" onclick="onbFechar()">&times;</span><small>${c.code?'#'+esc(c.code)+' · ':''}${esc(c.name)} · sai do número do CS</small></h2>
+    <label class="f">🏷️ Nome do cliente no grupo</label>
+    <input class="t" value="${esc(onbD.cli)}" placeholder="Só o nome do cliente" oninput="onbD.cli=this.value.trim();const v=$('#onbNomeVer');if(v)v.textContent=onbNomeGrupo()">
+    <div class="empty-hint" style="margin:6px 0 0">O grupo vai se chamar: <b id="onbNomeVer" style="color:var(--txt)">${esc(onbNomeGrupo())}</b></div>
+    <label class="f">📱 Cliente (${cli.length})</label>
+    <div style="font-size:13.5px;line-height:1.7">${cli.map(x=>`${esc(x.nome||'Cliente')} · ${esc(onbFone(x.numero))}${st(x.numero)}`).join('<br>')}</div>
+    <label class="f">👥 Equipe FLOOW <span style="text-transform:none;color:var(--txt-faint)">— quem você desmarcar fica desmarcado nos próximos grupos também</span></label>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:13.5px">${o.equipe.map(e=>{const tem=onbDig(e.numero).length>=10;
+      return `<label style="display:flex;gap:6px;align-items:center;${tem?'':'opacity:.5'}"><input type="checkbox" ${onbD.marc.has(e.id)?'checked':''} ${tem?'':'disabled'} onchange="onbEqEntra('${e.id}',this.checked)">${esc(e.nome)}${e.admin?' <span class="empty-hint" style="margin:0">(admin)</span>':''}${tem?st(e.numero):' <span class="empty-hint" style="margin:0">sem número</span>'}</label>`;}).join('')}</div>
+    <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:700">💬 Ver as ${o.msgs.filter(Boolean).length} mensagens de boas-vindas</summary>
+      <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">${o.msgs.filter(Boolean).map(m=>`<div style="background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;white-space:pre-wrap">${esc(onbTxt(m,c))}</div>`).join('')}</div>
+      <div class="empty-hint" style="margin:6px 0 0">Para mudar os textos: Config → 🚀 Grupo de onboarding.</div></details>
+    <div class="empty-hint" style="margin:12px 0 0">Quem não puder ser adicionado direto (privacidade do WhatsApp) recebe o link do grupo no privado.</div>
+    <div class="modal-actions">
+      <button class="btn" ${onbD.enviando?'disabled':''} onclick="onbConferir()">🔍 Conferir números</button>
+      <button class="btn primary" ${onbD.enviando?'disabled':''} onclick="onbCriar()">${onbD.enviando?'⏳ Criando… (até 1 min)':'🚀 Criar grupo agora'}</button>
+    </div>`;
+}
+/* você digita só o nome do cliente; o padrão (Config → 🚀 Grupo de onboarding) monta o resto: "Cliente & Floow Digital | #88" */
+function onbNomeGrupo(){const c=onbD&&clientById(onbD.cid);if(!c)return '';
+  return onbTxt(onbCfg().nome,{...c,name:onbD.cli||c.name}).replace(/\s*\|\s*$/,'').trim().slice(0,100);}
+function onbEqEntra(id,on){ // 🧠 lembra a escolha para os próximos grupos (é o mesmo "Entra" de Config → 🚀 Grupo de onboarding)
+  const e=onbCfg().equipe.find(x=>x.id===id);if(!e||!canManage())return;e.entra=!!on;if(on)onbD.marc.add(id);else onbD.marc.delete(id);
+  onbSalvar();toast(on?'✅ '+e.nome+' volta a entrar nos grupos':'➖ '+e.nome+' não entra mais nos próximos grupos');}
+function onbPessoas(c){const o=onbCfg();
+  return {clientes:(c.whatsGrupo||[]).filter(x=>onbDig(x.numero).length>=10).map(x=>({nome:x.nome||c.name,numero:onbDig(x.numero)})),
+    equipe:o.equipe.filter(e=>onbD.marc.has(e.id)&&onbDig(e.numero).length>=10).map(e=>({nome:e.nome,numero:onbDig(e.numero),admin:!!e.admin}))};}
+async function onbConferir(){
+  const c=clientById(onbD.cid);if(!c)return;const p=onbPessoas(c);const nums=[...p.clientes,...p.equipe].map(x=>x.numero);
+  onbD.enviando=true;onbRender();
+  try{const j=await rastCall({acao:'onb_conferir',numeros:nums});onbD.conf={};(j.resultado||[]).forEach(r=>onbD.conf[onbDig(r.numero)]=!!r.existe);
+    const ruins=(j.resultado||[]).filter(r=>!r.existe).length;toast(ruins?`⚠️ ${ruins} número(s) sem WhatsApp`:'✅ Todos os números têm WhatsApp');}
+  catch(e){toast('⚠️ '+e.message);}
+  onbD.enviando=false;onbRender();
+}
+async function onbCriar(forcar){
+  const c=clientById(onbD.cid);if(!c)return;const o=onbCfg(),p=onbPessoas(c);
+  if(!onbD.cli){toast('⚠️ Digite o nome do cliente');return;}
+  if(!forcar&&!confirm(`Criar o grupo "${onbNomeGrupo()}" agora, com ${p.clientes.length} número(s) do cliente e ${p.equipe.length} da equipe, e mandar as boas-vindas?`))return;
+  onbD.enviando=true;onbRender();
+  try{
+    const j=await rastCall({acao:'onb_criar',code:rastCod(c.code),cliente_nome:c.name,grupo_nome:onbNomeGrupo(),descricao:onbTxt(o.desc,c),foto:o.foto||'',
+      clientes:p.clientes,equipe:p.equipe,mensagens:o.msgs.filter(Boolean).map(m=>onbTxt(m,c)),forcar:!!forcar});
+    c.onboarding={jid:j.jid,nome:j.grupo_nome,em:new Date().toISOString(),quem:currentUser?currentUser.name:'',numeros:p.clientes.map(x=>x.numero),convidados:j.convidados||[],semWhats:j.sem_whats||[]};
+    delete c.grupoPend;touch(c);saveData();onbD.res=j;toast('✅ Grupo criado');
+  }catch(e){
+    onbD.enviando=false;onbRender();
+    if(/já tem grupo/i.test(e.message)){if(confirm(e.message+'\n\nCriar um grupo NOVO mesmo assim? (o cliente passa a usar o grupo novo na enquete e nas mensagens)'))onbCriar(true);return;}
+    toast('⚠️ '+e.message);return;
+  }
+  onbD.enviando=false;onbRender();
+}
+async function onbAdicionar(){
+  const c=clientById(openClientId);if(!c||!c.onboarding)return;
+  const ja=new Set(c.onboarding.numeros||[]);
+  const novos=(c.whatsGrupo||[]).filter(x=>onbDig(x.numero).length>=10&&!ja.has(onbDig(x.numero))).map(x=>({nome:x.nome||c.name,numero:onbDig(x.numero)}));
+  if(!novos.length)return;
+  if(!confirm(`Pôr no grupo de ${c.name}: ${novos.map(x=>x.nome+' '+onbFone(x.numero)).join(', ')}?`))return;
+  try{const j=await rastCall({acao:'onb_adicionar',code:rastCod(c.code),cliente_nome:c.name,numeros:novos});
+    c.onboarding.numeros=[...ja,...novos.map(x=>x.numero)];c.onboarding.convidados=[...(c.onboarding.convidados||[]),...(j.convidados||[])];touch(c);saveData();
+    toast(`✅ Entraram: ${(j.entraram||[]).length}`+(j.convidados&&j.convidados.length?` · link no privado: ${j.convidados.length}`:'')+(j.sem_whats&&j.sem_whats.length?` · sem WhatsApp: ${j.sem_whats.join(', ')}`:''));
+    onbCliRender();}
+  catch(e){toast('⚠️ '+e.message);}
+}
 
 /* ---------- 🗓️ Projeto 60 dias (fica DENTRO do cliente, sem aba nova) ----------
    c.projeto={ciclo,kickoff,kickHora,finalizado,etapas:{[etapa]:{data,hora,loc,cli,manual,feito,moveu}},janela}
@@ -5719,6 +5963,9 @@ function renderConfig(app){
     <div id="checkList"></div>
     <button class="btn ghost cfg-add" onclick="addCheck()">+ Adicionar entrega</button>
 
+    ${canManage()?`<div class="cfg-sec-h">🚀 Grupo de onboarding <span class="cfg-side">quem entra no grupo novo do cliente e as mensagens de boas-vindas (salva sozinho)</span></div>
+    <div id="onbCfg"></div>`:''}
+
     <div class="cfg-sec-h">🔁 Tarefas fixas <span class="cfg-side">repetem sozinhas na agenda da pessoa, nos dias e horários marcados (próximos 14 dias)</span></div>
     <div id="rotCfg"></div>
 
@@ -5729,6 +5976,7 @@ function renderConfig(app){
     <div class="modal-actions" style="max-width:320px"><button class="btn primary" style="flex:1;justify-content:center" onclick="saveConfig()">Salvar tudo</button></div>`);
   renderCfgList();renderTypesList();renderCheckList();renderGcalConfig();renderDriveConfig();
   renderRotinasCfg();
+  if(canManage())onbCfgRender();
   if(isAdmin()&&window.floowRpc)loadBackups();
 }
 /* ---------- 🛟 Cópias de segurança (só admin) ----------

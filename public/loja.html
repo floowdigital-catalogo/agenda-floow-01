@@ -386,6 +386,7 @@ body{background:radial-gradient(900px 520px at 0% -10%,rgba(245,180,0,.07),trans
   .btn.big{height:52px}  .ped-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
   .btn:hover{filter:brightness(1.1)}.chip:hover{border-color:rgba(255,255,255,.2)}
 }
+.falta{background:var(--bad-bg);border:1px solid rgba(242,103,92,.45);color:#ffb4ad;border-radius:12px;padding:10px 12px;font-size:13.5px;display:flex;flex-direction:column;gap:3px}.falta b{color:#fff}.falta small{color:#f2a49c;font-size:12px;margin-top:2px}
 /* 🟡 TEMA FLOOW GESTÃO (03/12/2026): mesmas cores, letras e cartões do painel FLOOW Gestão */
 .fab-pm-b{font-family:Onest,sans-serif}
 :root{--bg:#0a0a0b;--card:#121212;--card2:#181818;--line:#2c2c2d;--line-soft:#232323;--txt:#f4f2ec;--mut:#a7a39a;--faint:#6f6c64;--glass:rgba(18,18,18,.82)}
@@ -636,6 +637,7 @@ function cardPedido(p){
     <div class="row"><div style="min-width:0"><div class="who">${esc(p.cliente_nome||'Cliente')}</div><div class="mut">${linha2}</div></div>
       <b style="flex:none;font-family:'Bricolage Grotesque',Onest,sans-serif;font-size:19px">${brl(p.total)}</b></div>
     ${its.length?`<details><summary>Ver peças (${its.length}) ▾</summary><div class="itens" style="margin-top:6px">${itens}<div class="mut" style="margin-top:4px">Pedido nº ${esc(p.numero)}</div></div></details>`:''}
+    ${Array.isArray(p.faltas)&&p.faltas.length&&p.status!=='venda'&&p.status!=='nao'?`<div class="falta">⚠️ <b>Pediu mais do que tem no estoque</b>${p.faltas.map(f=>`<div>${esc(f.nome)}${f.cor?' · '+esc(f.cor):''}${f.tam?' · '+esc(f.tam):''}: pediu <b>${f.pediu}</b>, tem <b>${f.tem}</b></div>`).join('')}<small>Confirme com a cliente antes de fechar.</small></div>`:''}
     ${(p.envio||p.origem==='anuncio')?`<div class="tags">${p.envio?`<span class="tag${/excurs/i.test(p.envio)?' exc':''}">${/excurs/i.test(p.envio)?'🚌':'📦'} ${esc(p.envio)}</span>`:''}${p.origem==='anuncio'?'<span class="tag ad">📣 veio do anúncio</span>':''}</div>`:''}
     ${p.status==='novo'?`<div class="acts3">${zap?`<a class="btn" style="color:var(--ok)" href="${zap}" target="_blank" rel="noopener">💬 WhatsApp</a>`:''}<button class="btn okb" onclick="decidir(${p.id},'venda')">✓ Virou venda</button><button class="btn" onclick="decidir(${p.id},'nao')">✖ Não fechou</button></div>`
       :p.status==='antigo'?`<div class="row"><span class="tag">📄 Do painel antigo (histórico)</span></div>`

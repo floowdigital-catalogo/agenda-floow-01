@@ -1921,13 +1921,13 @@ function render(){
   if(canManage()){
     const full=isAdmin(); // só admin vê Horas, Financeiro e Config
     // guias Suporte, Financeiro e Melhorias escondidas do menu (out/2026, a pedido do Eduardo); o código continua, a extensão ainda abre o Suporte
-    const allowed=full?['dash','cal','tasks','deliver','otim','saldos','resultados','rastreio','robo','vitorias','editor','relacao','previsao','horas','clients','catalogos','pastas','config']:['dash','cal','tasks','deliver','otim','saldos','resultados','rastreio','robo','vitorias','editor','relacao','previsao','clients','catalogos','pastas'];
+    const allowed=full?['dash','cal','tasks','deliver','otim','saldos','resultados','rastreio','robo','vitorias','editor','relacao','previsao','regua','horas','clients','catalogos','pastas','config']:['dash','cal','tasks','deliver','otim','saldos','resultados','rastreio','robo','vitorias','editor','relacao','previsao','regua','clients','catalogos','pastas'];
     if(SUP_EMBED){tab='suporte';allowed.push('suporte');} // aberto pela extensão: fica só na guia Suporte
     if(!allowed.includes(tab))tab='dash'; // CS não cai numa aba restrita
     const sec=t=>`<div class="snav-sec">${t}</div>`;
     if(side)side.innerHTML=minha+item('dash','📊','Painel')+item('cal','📅','Calendário')
-      +sec('Operação')+item('tasks','✅','Tarefas')+item('deliver','📦','Entregas')+item('otim','📈','Otimizações')+item('saldos','💰','CRM de pagamento',scrmBadge())+item('relacao','🤝','Relacionamento')+item('previsao','🔮','Previsão de saída',prevAltaN())
-      +sec('Análise')+item('resultados','📊','Resultados')
+      +sec('Operação')+item('tasks','✅','Tarefas')+item('deliver','📦','Entregas')+item('otim','📈','Otimizações')+item('saldos','💰','CRM de pagamento',scrmBadge())+item('relacao','🤝','Relacionamento')
+      +sec('Análise')+item('resultados','📊','Resultados')+item('regua','🎯','Régua de vendas',regAcaoN())+item('previsao','🔮','Previsão de saída',prevAltaN())
       +sec('Automação')+item('catalogos','📱','APP FLOOW')+item('robo','🤖','Robô')+item('rastreio','📲','Rastreio',rastCaidosN)+item('vitorias','🏆','Vitórias do dia')+item('editor','🎬','Editor de vídeos')
       +sec('Gestão')+item('clients','👥','Clientes',full?state.clients.filter(c=>c.status!=='arquivado'&&!clientInterno(c)).length:0)+item('pastas','📂','Pastas')
       +(full?item('horas','⏱️','Horas'):'')+(full?item('config','⚙️','Config'):'');
@@ -1947,6 +1947,7 @@ function render(){
     else if(tab==='pastas')renderPastas(app);
     else if(tab==='relacao')renderRelacao(app);
     else if(tab==='previsao')renderPrevisao(app);
+    else if(tab==='regua')renderRegua(app);
     else if(tab==='suporte')renderSuporte(app);
     else if(tab==='horas')renderHours(app);
     else if(tab==='financeiro')renderFinance(app);
@@ -1986,7 +1987,7 @@ function renderKickoffsInner(){
 }
 /* cabeçalho grande de cada página (design v2) */
 const PAGINAS={dash:['Painel','O que importa no mês e o que fazer hoje'],cal:['Calendário','Entregas e compromissos da equipe'],tasks:['Tarefas','Demandas de cada pessoa'],
-  deliver:['Entregas','Checklist de onboarding de cada cliente'],otim:['Otimizações','Situação das campanhas semana a semana'],saldos:['CRM de pagamento','Quem cobrar hoje, quem combinou dia e quem pagou · saldo das contas de anúncio'],relacao:['Relacionamento','Semáforo de retenção: quem está saindo e o que fazer'],previsao:['Previsão de saída','Clientes que estão seguindo o mesmo caminho de quem já saiu da FLOOW'],
+  deliver:['Entregas','Checklist de onboarding de cada cliente'],otim:['Otimizações','Situação das campanhas semana a semana'],saldos:['CRM de pagamento','Quem cobrar hoje, quem combinou dia e quem pagou · saldo das contas de anúncio'],relacao:['Relacionamento','Semáforo de retenção: quem está saindo e o que fazer'],previsao:['Previsão de saída','Clientes que estão seguindo o mesmo caminho de quem já saiu da FLOOW'],regua:['Régua de vendas','Clientes no 1º mês de anúncio: sem venda no dia 7, 15 e 25, uma ação do CS'],
   resultados:['Resultados','Investimento, conversas e vendas de todos os clientes'],rastreio:['Rastreio','De qual anúncio veio cada conversa e venda'],robo:['Robô','Rode as tarefas do robô sem abrir o Apps Script'],
   clients:['Clientes','Cadastro e ficha de cada cliente'],novocli:['Novo cliente','Cadastre o cliente que fechou com a FLOOW'],catalogos:['APP FLOOW','Lojas, catálogos e o app de cada cliente'],editor:['Editor de vídeos','Peça a edição dos criativos e revise o que ficou pronto'],vitorias:['Vitórias do dia','O que fizemos hoje por cada cliente, direto no grupo do WhatsApp'],kickoffs:['Kick-off','O que foi combinado com cada cliente — só para consulta'],pastas:['Pastas dos clientes','Atalhos do Drive de cada cliente: abrir ou copiar o link'],melhorias:['Melhorias','O que dá para melhorar no processo e no app'],horas:['Horas','Horas trabalhadas por colaborador'],config:['Configurações','Equipe, demandas, checklist e integrações']};
 function paginaCab(t){const p=PAGINAS[t];return p?`<div class="page-h"><div><h1>${p[0]}</h1><p>${p[1]}</p></div></div>`:'';}
@@ -3770,7 +3771,7 @@ function renderClients(app){
     ${isAdmin()?`<button class="btn" onclick="openBulk()">📥 Importar lista</button>
     <button class="btn primary" onclick="openAdd()">+ Novo cliente</button>`:''}`;
   app.appendChild(bar);
-  app.insertAdjacentHTML('beforeend',codRepetidosHTML()+comAvisoHTML()+onbPendHTML()+reguaHTML());
+  app.insertAdjacentHTML('beforeend',codRepetidosHTML()+comAvisoHTML()+onbPendHTML());
   const wrap=document.createElement('div');wrap.id='clientGridWrap';app.appendChild(wrap);
   renderClientGrid();
 }
@@ -4251,11 +4252,16 @@ function reguaHTML(){
       <div>${acao}</div>
       <div style="display:flex;flex-direction:column;gap:6px;min-width:170px">${btns}</div></div>`;};
   return `<div class="panel" style="margin-bottom:14px">
-    <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><b style="font-size:16px">🎯 Régua dos 30 dias</b><div class="empty-hint" style="margin:2px 0 0">Clientes no 1º mês de anúncio. Sem venda no dia 7, 15 e 25 → uma ação do CS. Quem vende sai da régua sozinho.</div></div>
+    <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><b style="font-size:16px">🎯 Régua de vendas · 1º mês</b><div class="empty-hint" style="margin:2px 0 0">Clientes no 1º mês de anúncio. Sem venda no dia 7, 15 e 25 → uma ação do CS. Quem vende sai da régua sozinho.</div></div>
       <div class="empty-hint" style="margin:0;text-align:right">conta do 1º dia de anúncio<br>venda: planilha Comercial, enquete e FLOOW APP</div></div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">${chip('acao','⚠️ Precisa de ação')}${chip('prazo','⏳ No prazo')}${chip('ok','✅ Já vendeu')}</div>
     ${f.map(card).join('')||`<div class="empty-hint" style="margin-top:10px">${regFiltro==='acao'?'Nenhuma ação pendente agora. 🎉':'Ninguém aqui.'}</div>`}</div>`;
 }
+function renderRegua(app){ // 🎯 aba própria (04/12/2026)
+  if(!painelLoaded&&!painelLoading)loadPainel();if(!liveLoaded&&!liveLoading)loadLive();
+  app.insertAdjacentHTML('beforeend',reguaHTML()||'<div class="panel"><div class="empty-hint">'+(painelLoaded?'Nenhum cliente no 1º mês de anúncio agora.':'Carregando os números do robô…')+'</div></div>');
+}
+function regAcaoN(){try{return state.clients.filter(c=>{const r=regInfo(c);return r&&r.st==='acao';}).length;}catch(e){return 0;}}
 function regFeito(cid,id,silencio){
   const c=clientById(cid);if(!c||!canManage())return;
   if(!c.regua)c.regua={};c.regua[id]={em:iso(new Date()),por:(currentUser&&currentUser.name)||''};

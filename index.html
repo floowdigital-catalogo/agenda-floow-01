@@ -1480,14 +1480,22 @@ function loadLabel(d){const l=dayLoad(d);if(!l.count)return'';return `${l.count}
 /* ---------- persistence (SHARED) ---------- */
 /* Login com Google (Supabase Auth). Com o banco na nuvem, só quem está logado e na
    tabela "equipe" lê os dados — sem sessão, nem tenta ler (e NUNCA cria dados de exemplo). */
-let authEmail='',authErro='';
+/* 🔐 03/12/2026 — LOGIN DUPLO (transição): com o src/storage.js novo aparece "Entrar com Google" AO LADO da senha.
+   Enquanto o banco estiver aberto, a senha continua valendo. Quando o banco for trancado (SQL 2b), quem não está
+   logado não consegue ler nada → bancoTrancado=true → a tela vira só Google e as senhas somem do painel. */
+let authEmail='',authErro='',bancoTrancado=false;
+const soGoogle=()=>!!(window.floowAuth&&bancoTrancado);
 async function load(){
   if(window.floowAuth){
     authEmail=await window.floowAuth.email().catch(()=>'');
-    if(!authEmail){currentUser=null;return;}
     let lido=false;
     try{const r=await window.storage.get(STORE_KEY,true);if(r&&r.value){state=JSON.parse(r.value);lido=true;}}catch(e){}
-    if(!lido){currentUser=null;authErro='Seu e-mail ('+authEmail+') não tem acesso ao painel. Peça a um admin para cadastrar você em Config → Usuários.';return;}
+    if(!lido){ // sem dados: banco trancado (ou e-mail do Google sem acesso). NUNCA cria dados de exemplo aqui.
+      bancoTrancado=!authEmail||await window.floowAuth.trancado().catch(()=>true);
+      currentUser=null;
+      if(authEmail)authErro='Seu e-mail ('+authEmail+') não tem acesso ao painel. Peça a um admin para cadastrar você em Config → Usuários.';
+      return;
+    }
   }else{
     try{const r=await window.storage.get(STORE_KEY,true);if(r&&r.value){state=JSON.parse(r.value);}}catch(e){}
     if(!state){seed();await saveData();}
@@ -1507,10 +1515,10 @@ async function load(){
   if(!state.tombstones)state.tombstones={events:{},clients:{}};
   if(!state.tombstones.events)state.tombstones.events={};
   if(!state.tombstones.clients)state.tombstones.clients={};
-  if(window.floowAuth){
-    state.users.forEach(u=>{delete u.pass;}); // senhas antigas não são mais usadas
+  if(window.floowAuth&&authEmail){ // entrou pelo Google: a pessoa é achada pelo e-mail (sem senha, sem código)
     currentUser=state.users.find(u=>String(u.email||'').trim().toLowerCase()===authEmail)||null;
-    authErro=currentUser?'':'Seu e-mail ('+authEmail+') não está na lista de usuários do painel. Peça a um admin para cadastrar você em Config → Usuários.';
+    authErro=currentUser?'':'Seu e-mail do Google ('+authEmail+') não está na lista de usuários do painel. Peça a um admin para conferir o seu e-mail em Config → Usuários.';
+    if(currentUser&&!currentUser.googleEm){currentUser.googleEm=new Date().toISOString();state.cfgUpdatedAt=Date.now();saveData();} // ✅ já entrou pelo Google
     return;
   }
   let sid=null;
@@ -1759,7 +1767,7 @@ function doLogin(){
 }
 async function logout(){
   catDados=null;catErro=''; // quem entrar depois neste computador não vê o que o anterior carregou
-  if(window.floowAuth){try{await window.floowAuth.sair();}catch(e){}location.reload();return;}
+  if(window.floowAuth&&authEmail){try{await window.floowAuth.sair();}catch(e){}currentUser=null;saveSession();location.reload();return;}
   currentUser=null;saveSession();tab='cal';fClient='';fResp='';render();
 }
 
@@ -1988,6 +1996,7 @@ function aplicarTema(t){document.documentElement.dataset.theme=t;const m=documen
 function alternarTema(){const t=temaAtual()==='light'?'dark':'light';try{localStorage.setItem('floow-tema',t);}catch(e){}aplicarTema(t);renderUserChip();}
 aplicarTema(temaAtual());
 function toggleSide(open){const s=$('#side'),o=$('#sideOv');if(!s)return;if(open===undefined)open=!s.classList.contains('open');s.classList.toggle('open',open);if(o)o.style.display=open?'block':'none';}
+const GOOGLE_G='<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
 async function entrarGoogle(btn){
   if(btn){btn.disabled=true;btn.textContent='⏳ Abrindo o Google…';}
   try{await window.floowAuth.entrarGoogle();}catch(e){authErro='Não consegui abrir o login do Google: '+e.message;renderLogin();}
@@ -1996,7 +2005,7 @@ async function trocarConta(){try{await window.floowAuth.sair();}catch(e){}authEm
 function renderLogin(){
   $('#userChip').innerHTML='';
   const app=$('#app');
-  if(window.floowAuth){
+  if(soGoogle()||(window.floowAuth&&authEmail)){ // banco trancado, ou entrou no Google com um e-mail sem acesso
     app.innerHTML=`
     <div class="login">
       <div class="login-card">
@@ -2006,10 +2015,8 @@ function renderLogin(){
         ${authErro?`<div style="color:var(--danger);margin:4px 0 12px;line-height:1.45">${esc(authErro)}</div>`:''}
         ${authEmail
           ?`<button class="btn" style="width:100%;justify-content:center;padding:12px" onclick="trocarConta()">Entrar com outra conta</button>`
-          :`<button class="btn primary" style="width:100%;justify-content:center;padding:12px;gap:10px" onclick="entrarGoogle(this)">
-              <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
-              Entrar com o Google da FLOOW</button>`}
-        <div class="empty-hint" style="margin-top:12px;text-align:center">Use o seu e-mail <b>@floowdigital.com</b>. O Google pede o código de verificação (2 fatores).</div>
+          :`<button class="btn primary" style="width:100%;justify-content:center;padding:12px;gap:10px" onclick="entrarGoogle(this)">${GOOGLE_G}Entrar com o Google</button>`}
+        <div class="empty-hint" style="margin-top:12px;text-align:center">Use o mesmo e-mail que está no seu cadastro do painel.</div>
       </div>
     </div>`;
     return;
@@ -2046,6 +2053,9 @@ function renderLogin(){
         <input class="t" id="liPass" type="password" placeholder="••••••" onkeydown="if(event.key==='Enter')doLogin()">
         <div class="empty-hint" id="liErr" style="color:var(--danger);min-height:16px;margin-top:8px"></div>
         <button class="btn primary" style="width:100%;justify-content:center;padding:12px;margin-top:6px" onclick="doLogin()">Entrar</button>
+        ${window.floowAuth?`<div style="display:flex;align-items:center;gap:10px;margin:16px 0 12px;color:var(--txt-faint);font-size:12px"><span style="flex:1;height:1px;background:var(--line)"></span>ou<span style="flex:1;height:1px;background:var(--line)"></span></div>
+        <button class="btn" style="width:100%;justify-content:center;padding:12px;gap:10px" onclick="entrarGoogle(this)">${GOOGLE_G}Entrar com o Google</button>
+        <div class="empty-hint" style="margin-top:10px;text-align:center">🔐 Em breve o acesso será só pelo Google. Entre uma vez por ele para já deixar pronto.</div>`:''}
       </div>
     </div>`;
   setTimeout(()=>$('#liEmail')&&$('#liEmail').focus(),40);
@@ -4007,7 +4017,8 @@ function onbTxt(t,c){const h=new Date().getHours();
 function onbCfgRender(){
   const box=$('#onbCfg');if(!box)return;const o=onbCfg();
   const comNum=o.equipe.filter(e=>e.entra&&onbDig(e.numero).length>=10).length;
-  box.innerHTML=`<div class="cfg-card">
+  if(!onbNum.lido&&!onbNum.carregando&&rastSenha())onbNumCarregar();
+  box.innerHTML=`${onbNumHTML()}<div class="cfg-card">
     <div class="cfg-dem-lbl">👥 Equipe que entra no grupo <span class="empty-hint" style="margin:0;font-weight:400">· ${comNum} de ${o.equipe.filter(e=>e.entra).length} com número</span></div>
     ${o.equipe.map((e,i)=>`<div style="display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto auto auto;gap:8px;align-items:center;margin:6px 0">
       <input class="t" value="${esc(e.nome)}" placeholder="Nome" onchange="onbEqSet(${i},'nome',this.value)">
@@ -4016,7 +4027,7 @@ function onbCfgRender(){
       <label style="display:flex;gap:5px;align-items:center;font-size:12.5px;white-space:nowrap" title="Desmarcado = não entra nos grupos novos (fica guardado)"><input type="checkbox" ${e.entra?'checked':''} onchange="onbEqSet(${i},'entra',this.checked)"> Entra</label>
       <button class="rm" title="Tirar da lista" onclick="onbEqDel(${i})">×</button></div>`).join('')}
     <button class="btn ghost" style="margin-top:4px" onclick="onbEqAdd()">+ Adicionar pessoa</button>
-    <div class="empty-hint" style="margin:6px 0 0">O número do CS (que cria o grupo) já entra sozinho como administrador. Pessoa nova na equipe: adicione aqui; vale para os próximos grupos.</div>
+    <div class="empty-hint" style="margin:6px 0 0">O número que cria o grupo e o número do CS já entram sozinhos como administradores. Pessoa nova na equipe: adicione aqui; vale para os próximos grupos.</div>
   </div>
   <div class="cfg-card">
     <div class="cfg-dem-lbl">🏷️ Nome do grupo</div>
@@ -4035,6 +4046,56 @@ function onbCfgRender(){
       <button class="btn ghost" onclick="onbMsgPadrao()">↺ Voltar às mensagens padrão</button></div>
   </div>`;
 }
+/* 📱 03/12/2026 — QUEM CRIA OS GRUPOS: o número de criação (chip só para isso, instância "floow-grupos") ou o número do CS.
+   O número de criação põe o CS no grupo como administrador; as boas-vindas saem do CS. */
+let onbNum={lido:false,carregando:false,cs:{},grupos:{},qr:null,codigo:null,erro:''},onbNumTimer=null;
+const onbCriador=()=>{const v=onbCfg().criador;return v==='cs'||v==='grupos'?v:(onbNum.grupos&&onbNum.grupos.estado==='open'?'grupos':'cs');}; // sem escolha: o de criação se estiver ligado
+function onbNumHTML(){
+  const n=onbNum,o=onbCfg(),cr=onbCriador();
+  const st=x=>!rastSenha()?'<span class="empty-hint" style="margin:0">— (falta a senha da FLOOW neste aparelho)</span>':n.carregando&&!n.lido?'<span class="empty-hint" style="margin:0">conferindo…</span>'
+    :x&&x.estado==='open'?`<span style="color:#36d399;font-weight:700">🟢 conectado</span>${x.numero?' <span class="empty-hint" style="margin:0">· '+esc(onbFone(x.numero))+'</span>':''}`
+    :`<span style="color:#f2675c;font-weight:700">🔴 desconectado</span>`;
+  const op=(v,tit,sub)=>`<label style="display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid ${cr===v?'var(--brand)':'var(--line)'};border-radius:12px;cursor:pointer;flex:1;min-width:230px">
+    <input type="radio" name="onbCriador" ${cr===v?'checked':''} onchange="onbSet('criador','${v}');onbCfgRender()" style="margin-top:3px">
+    <span><b>${tit}</b><br><span class="empty-hint" style="margin:0">${sub}</span><br>${st(v==='cs'?n.cs:n.grupos)}</span></label>`;
+  return `<div class="cfg-card">
+    <div class="cfg-dem-lbl">📱 Quem cria os grupos</div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      ${op('grupos','Número de criação (recomendado)','Chip só para criar grupos. Protege o número do CS de ser bloqueado.')}
+      ${op('cs','Número do CS','O mesmo número da enquete e das vitórias.')}
+    </div>
+    ${rastSenha()?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center">
+      ${n.grupos.estado==='open'?`<button class="btn ghost" onclick="onbNumDesligar()">Desconectar o número de criação</button>`
+        :`<button class="btn primary" onclick="onbNumConectar(false)">📷 Conectar o número de criação (QR Code)</button>
+          <input class="t" id="onbNumIn" style="max-width:190px" inputmode="tel" placeholder="ou o número com DDD"><button class="btn" onclick="onbNumConectar(true)">Gerar código</button>`}
+      <button class="btn ghost" onclick="onbNumCarregar()">↻ Conferir</button></div>`:''}
+    ${n.qr?`<div style="margin-top:12px;display:flex;gap:14px;align-items:center;flex-wrap:wrap"><img src="${n.qr}" alt="QR Code" style="width:220px;height:220px;background:#fff;border-radius:12px;padding:8px">
+      <div class="empty-hint" style="margin:0;max-width:300px">No celular do <b>número de criação</b>: WhatsApp → ⋮ → <b>Dispositivos conectados</b> → <b>Conectar dispositivo</b> → aponte para o QR Code. Ele se atualiza sozinho.</div></div>`:''}
+    ${n.codigo?`<div style="margin-top:12px"><div style="font:800 28px monospace;letter-spacing:6px;color:var(--brand)">${esc(n.codigo)}</div>
+      <div class="empty-hint" style="margin:4px 0 0">No celular: WhatsApp → ⋮ → <b>Dispositivos conectados</b> → <b>Conectar com número de telefone</b> → digite este código.</div></div>`:''}
+    ${n.erro?`<div style="color:var(--danger);margin-top:8px;font-size:13px">⚠️ ${esc(n.erro)}</div>`:''}
+    <div class="empty-hint" style="margin:10px 0 0">Se o número escolhido estiver bloqueado pelo WhatsApp, o Gestão oferece criar pelo outro na hora.</div>
+  </div>`;
+}
+async function onbNumCarregar(){
+  if(!rastSenha())return;onbNum.carregando=true;
+  try{const j=await rastCall({acao:'onb_inst_estado'});onbNum.cs=j.cs||{};onbNum.grupos=j.grupos||{};onbNum.erro='';}
+  catch(e){onbNum.erro=e.message;}
+  onbNum.carregando=false;onbNum.lido=true;onbCfgRender();
+}
+async function onbNumConectar(porNumero){
+  let numero='';
+  if(porNumero){numero=onbDig(($('#onbNumIn')||{}).value);if(numero.length<10){toast('Digite o número de criação com DDD');return;}}
+  try{toast(numero?'Gerando o código…':'Gerando o QR Code…');
+    const j=await rastCall(Object.assign({acao:'onb_inst_conectar'},numero?{numero}:{}));
+    if(j.estado==='open'){onbNum.qr=null;onbNum.codigo=null;onbNumCarregar();return;}
+    onbNum.qr=j.qr||null;onbNum.codigo=j.codigo||null;onbCfgRender();
+    clearInterval(onbNumTimer);let k=0;
+    onbNumTimer=setInterval(async()=>{k++;if(!$('#onbCfg')||k>45){clearInterval(onbNumTimer);return;}
+      try{const e=await rastCall({acao:'onb_inst_estado'});if(e.grupos&&e.grupos.estado==='open'){clearInterval(onbNumTimer);onbNum.qr=null;onbNum.codigo=null;toast('✅ Número de criação conectado');onbNumCarregar();}}catch(x){}},4000);
+  }catch(e){toast('⚠️ '+e.message);}
+}
+async function onbNumDesligar(){if(!confirm('Desconectar o número de criação do servidor? (o WhatsApp dele continua normal no celular)'))return;await rastCall({acao:'onb_inst_desconectar'}).catch(()=>{});onbNumCarregar();}
 function onbEqSet(i,k,v){const o=onbCfg(),e=o.equipe[i];if(!e)return;e[k]=k==='numero'?onbDig(v):k==='nome'?String(v||'').trim().slice(0,60):!!v;onbSalvar();if(k==='numero'||k==='entra')onbCfgRender();}
 function onbEqAdd(){const o=onbCfg();o.equipe.push({id:'e'+Date.now().toString(36),nome:'',numero:'',admin:false,entra:true});onbSalvar();onbCfgRender();}
 function onbEqDel(i){const o=onbCfg(),e=o.equipe[i];if(!e)return;if(!confirm('Tirar '+(e.nome||'esta pessoa')+' da equipe do grupo?\n(Ela não sai dos grupos que já existem.)'))return;o.equipe.splice(i,1);onbSalvar();onbCfgRender();}
@@ -4147,10 +4208,11 @@ function onbRender(){
         ${r.sem_whats&&r.sem_whats.length?`<div style="color:#f2675c">❌ <b>Sem WhatsApp:</b> ${esc(r.sem_whats.join(', '))}</div>`:''}
         ${r.nao_convidados?`<div style="color:#f5b400">⚠️ ${r.nao_convidados} pessoa(s) não entrou e o link não foi enviado: adicione pelo celular.</div>`:''}
         <div>💬 <b>Mensagens:</b> ${r.mensagens} de ${r.de} enviadas${r.foto===false?' · ⚠️ a foto não foi aceita':''}</div>
+        ${r.criador?`<div>📱 <b>Criado pelo</b> ${r.criador==='grupos'?'número de criação'+(r.cs_no_grupo?' · o número do CS entrou como administrador':' · ⚠️ o número do CS não estava conectado e não entrou: adicione pelo celular'):'número do CS'}</div>`:''}
         <div class="empty-hint" style="margin:0">O grupo já ficou ligado ao cliente: enquete da semana e mensagens da checagem vão direto para ele.</div>
       </div>
       <div class="modal-actions"><button class="btn primary" onclick="onbFechar()">Fechar</button></div>`;return;}
-  w.innerHTML=`<h2>🚀 Criar grupo de onboarding <span class="x" onclick="onbFechar()">&times;</span><small>${c.code?'#'+esc(c.code)+' · ':''}${esc(c.name)} · sai do número do CS</small></h2>
+  w.innerHTML=`<h2>🚀 Criar grupo de onboarding <span class="x" onclick="onbFechar()">&times;</span><small>${c.code?'#'+esc(c.code)+' · ':''}${esc(c.name)} · criado pelo ${onbCriador()==='cs'?'número do CS':'número de criação'}</small></h2>
     <label class="f">🏷️ Nome do cliente no grupo</label>
     <input class="t" value="${esc(onbD.cli)}" placeholder="Só o nome do cliente" oninput="onbD.cli=this.value.trim();const v=$('#onbNomeVer');if(v)v.textContent=onbNomeGrupo()">
     <div class="empty-hint" style="margin:6px 0 0">O grupo vai se chamar: <b id="onbNomeVer" style="color:var(--txt)">${esc(onbNomeGrupo())}</b></div>
@@ -4185,19 +4247,24 @@ async function onbConferir(){
   catch(e){toast('⚠️ '+e.message);}
   onbD.enviando=false;onbRender();
 }
-async function onbCriar(forcar){
+async function onbCriar(forcar,criador){
   const c=clientById(onbD.cid);if(!c)return;const o=onbCfg(),p=onbPessoas(c);
   if(!onbD.cli){toast('⚠️ Digite o nome do cliente');return;}
   if(!forcar&&!confirm(`Criar o grupo "${onbNomeGrupo()}" agora, com ${p.clientes.length} número(s) do cliente e ${p.equipe.length} da equipe, e mandar as boas-vindas?`))return;
   onbD.enviando=true;onbRender();
   try{
     const j=await rastCall({acao:'onb_criar',code:rastCod(c.code),cliente_nome:c.name,grupo_nome:onbNomeGrupo(),descricao:onbTxt(o.desc,c),foto:o.foto||'',
-      clientes:p.clientes,equipe:p.equipe,mensagens:o.msgs.filter(Boolean).map(m=>onbTxt(m,c)),forcar:!!forcar});
+      clientes:p.clientes,equipe:p.equipe,mensagens:o.msgs.filter(Boolean).map(m=>onbTxt(m,c)),forcar:!!forcar,...((criador||o.criador)?{criador:criador||o.criador}:{})});
     c.onboarding={jid:j.jid,nome:j.grupo_nome,em:new Date().toISOString(),quem:currentUser?currentUser.name:'',numeros:p.clientes.map(x=>x.numero),convidados:j.convidados||[],semWhats:j.sem_whats||[]};
     delete c.grupoPend;touch(c);saveData();onbD.res=j;toast('✅ Grupo criado');
   }catch(e){
     onbD.enviando=false;onbRender();
     if(/já tem grupo/i.test(e.message)){if(confirm(e.message+'\n\nCriar um grupo NOVO mesmo assim? (o cliente passa a usar o grupo novo na enquete e nas mensagens)'))onbCriar(true);return;}
+    if((e.dados&&e.dados.restrito)||/reachout_restricted|restrict/i.test(e.message)){ // 03/12/2026: o WhatsApp travou por um tempo o número que ia criar
+      const d=e.dados||{},nomeDe=q=>q==='grupos'?'o número de criação':'o número do CS';
+      if(d.outro&&confirm('⛔ O WhatsApp restringiu '+nomeDe(d.de)+' por um tempo (não deixa criar grupo nem chamar números novos).\n\nCriar este grupo agora pelo '+(d.outro==='grupos'?'número de criação':'número do CS')+'?')){onbCriar(true,d.outro);return;}
+      alert('⛔ O WhatsApp restringiu '+nomeDe(d.de||'cs')+' por um tempo.\n\nEnquanto isso ele não cria grupos nem chama números novos. NÃO tente de novo agora: cada tentativa pode aumentar o bloqueio.\n\nO que fazer:\n1. Abra o WhatsApp no celular desse número: ele mostra até quando vai a restrição.\n2. Crie este grupo pelo celular (ou espere a restrição acabar).\n3. O cliente fica na lista "🚀 Grupos para criar" até lá.');
+      c.grupoPend=true;touch(c);saveData();return;}
     toast('⚠️ '+e.message);return;
   }
   onbD.enviando=false;onbRender();
@@ -6045,7 +6112,9 @@ function renderCfgList(){
       </div>
       <div class="cfg-grid2">
         <input class="t" value="${esc(u.email)}" placeholder="email@floowdigital.com" oninput="cfgDraft[${i}].email=this.value">
-        ${window.floowAuth?'<span class="empty-hint" style="align-self:center;margin:0">Entra com o Google deste e-mail</span>':`<input class="t" value="${esc(u.pass)}" placeholder="senha" oninput="cfgDraft[${i}].pass=this.value">`}
+        ${soGoogle()?'<span class="empty-hint" style="align-self:center;margin:0">Entra com o Google deste e-mail</span>':`<input class="t" value="${esc(u.pass)}" placeholder="senha" oninput="cfgDraft[${i}].pass=this.value">`}
+      </div>
+      <div class="empty-hint" style="margin:4px 0 0">${u.googleEm?`<span style="color:#36d399;font-weight:700">✅ Já entrou pelo Google</span> em ${new Date(u.googleEm).toLocaleDateString('pt-BR')}`:'⏳ Ainda não entrou pelo Google (o e-mail acima tem que ser o do Google da pessoa)'}
       </div>
       <div class="cfg-dem-lbl">Responsável pelas demandas:</div>
       <div class="cfg-dems">${DEMAND_OPTS().map(t=>`<button class="dembtn ${u.demands.includes(t.id)?'on':''}" onclick="toggleCfgDemand(${i},'${t.id}')">${t.em} ${t.label}</button>`).join('')}</div>
@@ -6102,7 +6171,7 @@ function renderCheckList(){
 function addCheck(){checkDraft.push({id:uid(),label:''});renderCheckList();renderTypesList();}
 
 async function saveConfig(){
-  const users=cfgDraft.filter(u=>u.email.trim()&&(window.floowAuth||String(u.pass||'').trim()));
+  const users=cfgDraft.filter(u=>u.email.trim()&&(soGoogle()||String(u.pass||'').trim()));
   if(!users.some(u=>u.isAdmin)){toast('Tem que haver pelo menos 1 admin');return;}
   const emails=users.map(u=>u.email.trim().toLowerCase());
   if(new Set(emails).size!==emails.length){toast('Há e-mails repetidos');return;}
@@ -6111,11 +6180,11 @@ async function saveConfig(){
   const check=checkDraft.filter(c=>c.label.trim());
   const validLinks=new Set(check.map(c=>c.id));
   // com login Google: a lista de quem pode entrar (e o papel) também fica no banco — é ela que libera os dados
-  if(window.floowAuth){
+  if(window.floowAuth&&authEmail){ // logado pelo Google: a lista de acesso (tabela equipe) acompanha o Config
     try{await window.floowAuth.salvarEquipe(users.map(u=>({email:u.email,nome:u.name.trim(),papel:u.isAdmin?'admin':(u.isCS?'cs':'operacao')})));}
-    catch(e){toast('⚠️ Não salvei os acessos no banco: '+e.message);return;}
+    catch(e){if(soGoogle()){toast('⚠️ Não salvei os acessos no banco: '+e.message);return;}console.warn('[equipe]',e);}
   }
-  state.users=users.map(u=>({id:u.id,name:u.name.trim()||u.email.split('@')[0],email:u.email.trim(),...(window.floowAuth?{}:{pass:u.pass}),isAdmin:!!u.isAdmin,isCS:!!u.isCS&&!u.isAdmin&&!u.isViewer,soLeitura:!!u.soLeitura&&!!u.isCS&&!u.isAdmin&&!u.isViewer,isViewer:!!u.isViewer&&!u.isAdmin,isTrafego:!!u.isTrafego&&!u.isAdmin&&!u.isCS&&!u.isViewer,funcao:['roteiros','editor','captacao','instagram','catalogo','comercial'].includes(funcaoDe(u))?funcaoDe(u):'',verTipos:(u.isViewer&&!u.isAdmin)?(u.verTipos||[]).filter(d=>types.find(t=>t.id===d)):[],googleSync:!!u.googleSync,color:u.color||'#888888',demands:(u.demands||[]).filter(d=>types.find(t=>t.id===d))}));
+  state.users=users.map(u=>({id:u.id,name:u.name.trim()||u.email.split('@')[0],email:u.email.trim(),...(soGoogle()?{}:{pass:u.pass}),googleEm:u.googleEm||undefined,isAdmin:!!u.isAdmin,isCS:!!u.isCS&&!u.isAdmin&&!u.isViewer,soLeitura:!!u.soLeitura&&!!u.isCS&&!u.isAdmin&&!u.isViewer,isViewer:!!u.isViewer&&!u.isAdmin,isTrafego:!!u.isTrafego&&!u.isAdmin&&!u.isCS&&!u.isViewer,funcao:['roteiros','editor','captacao','instagram','catalogo','comercial'].includes(funcaoDe(u))?funcaoDe(u):'',verTipos:(u.isViewer&&!u.isAdmin)?(u.verTipos||[]).filter(d=>types.find(t=>t.id===d)):[],googleSync:!!u.googleSync,color:u.color||'#888888',demands:(u.demands||[]).filter(d=>types.find(t=>t.id===d))}));
   state.types=types.map(t=>({id:t.id,em:(t.em||'📌').trim()||'📌',label:t.label.trim(),link:(t.link&&validLinks.has(t.link))?t.link:null,dur:Number(t.dur)||0,online:!!t.online,equipe:!!t.equipe}));
   state.checklist=check.map(c=>({id:c.id,label:c.label.trim()}));
   if(driveDraft){state.driveRoot=(driveDraft.root||'').trim();state.driveTree=(driveDraft.tree||'');
@@ -6299,7 +6368,7 @@ function liveIdadeMin(){const q=liveQuando();return q?Math.max(0,Math.round((Dat
 /* ⚡ rodar o robô NA HORA (Aplicativo da Web do Apps Script) — além do automático de 1 em 1 hora */
 const ROBO_CHAVE='floow-agora-2026'; // senha antiga (o robô novo ignora e confere o login pelo t=)
 /* "crachá" do login Google: o robô confere no banco quem é e qual o papel (pausar = só admin) */
-async function roboAuth(){try{const t=window.floowAuth?await window.floowAuth.token():'';return t?'&t='+encodeURIComponent(t):'';}catch(e){return '';}}
+async function roboAuth(){try{const t=soGoogle()?await window.floowAuth.token():'';/* só manda o login do Google depois de trancar (fase 3 do robô) */return t?'&t='+encodeURIComponent(t):'';}catch(e){return '';}}
 function setRobotUrl(v){state.robotUrl=(v||'').trim();saveData();toast(state.robotUrl?'Link do robô salvo ✓':'Link do robô apagado');}
 let roboRodando=false;
 async function rodarRoboAgora(){
@@ -6348,7 +6417,7 @@ let catDados=null,catCarregando=false,catErro='',catAtivosEm=0,catAberta=null,ca
 async function lojaCall(body){
   const r=await fetch(LOJA_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({},body,{senha:catSenha(),quem:currentUser?currentUser.name:''}))});
   const j=await r.json().catch(()=>({}));
-  if(!j.ok){const e=new Error(j.erro||('Erro '+r.status));e.status=r.status;throw e;}
+  if(!j.ok){const e=new Error(j.erro||('Erro '+r.status));e.status=r.status;e.dados=j;throw e;}
   return j;
 }
 /* 📅 SEU PROJETO no FLOOW APP: a plataforma lê esta agenda sozinha a cada 5 min. Quando alguém com a senha
@@ -8157,7 +8226,7 @@ async function rastCall(body){
   const extra={senha:rastSenha()};if(String(body.acao||'').startsWith('ed_')&&state&&state.edChave)extra.edk=state.edChave;
   const r=await fetch(RAST_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({},body,extra))});
   const j=await r.json().catch(()=>({}));
-  if(!j.ok){const e=new Error(j.erro||('Erro '+r.status));e.status=r.status;throw e;}
+  if(!j.ok){const e=new Error(j.erro||('Erro '+r.status));e.status=r.status;e.dados=j;throw e;}
   return j;
 }
 const rastCod=c=>{const n=parseInt(String(c==null?'':c).replace(/\D/g,''),10);return isNaN(n)?'':String(n);};

@@ -238,6 +238,46 @@
   .scrm-form input,.scrm-form select{background:var(--surface-2);border:1px solid var(--line);border-radius:7px;padding:5px 7px;color:inherit;font:inherit;min-width:0}
   .scrm-hist{font-size:11.5px;color:var(--txt-faint);border-top:1px dashed var(--line);padding-top:6px;line-height:1.5}
   .scrm-alerta{border:1px solid #f2675c66;background:#f2675c10;border-radius:12px;padding:10px 12px;margin-bottom:12px}
+  /* 💸 cobrança pelo robô (04/12/2026) */
+  .cob{border:1px solid var(--line);background:var(--surface);border-radius:16px;padding:14px 16px;margin:0 0 14px}
+  .cob-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .cob-tit{font-weight:800;font-size:15px;margin-right:auto}
+  .cob-pill{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:700;padding:5px 11px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);color:var(--txt-dim);cursor:pointer}
+  .cob-pill i{width:8px;height:8px;border-radius:50%;background:#36d399;box-shadow:0 0 0 3px #36d39926}
+  .cob-pill.off{color:#f2675c;border-color:#f2675c55}.cob-pill.off i{background:#f2675c;box-shadow:0 0 0 3px #f2675c26}
+  .cob-ib{border:1px solid var(--line);background:transparent;color:var(--txt-dim);border-radius:9px;height:30px;min-width:30px;padding:0 9px;font-size:13px;cursor:pointer}
+  .cob-ib:hover,.cob-ib.on{color:var(--txt);border-color:var(--brand)}
+  .cob-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+  .cob-kpi{background:var(--surface-2);border:1px solid transparent;border-radius:12px;padding:10px 12px;cursor:pointer;text-align:left;color:inherit;font:inherit}
+  .cob-kpi:hover{border-color:var(--line)}.cob-kpi.on{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 7%,var(--surface-2))}
+  .cob-kpi b{display:block;font-size:22px;line-height:1.15}.cob-kpi span{font-size:12px;color:var(--txt-dim)}
+  .cob-kpi.alerta b{color:#f2675c}.cob-kpi.esp b{color:#e0b000}
+  .cob-body{margin-top:12px;border-top:1px solid var(--line-soft);padding-top:10px}
+  .cob-row{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr) 104px 30px;gap:4px;align-items:center;padding:2px 4px;border-radius:9px}
+  .cob-row:hover{background:var(--surface-2)}
+  .cob-row.h{font-size:10.5px;font-weight:800;color:var(--txt-faint);text-transform:uppercase;letter-spacing:.06em;padding:4px}.cob-row.h:hover{background:none}
+  .cob-cli{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cob-in{width:100%;box-sizing:border-box;background:transparent;border:1px solid transparent;border-radius:8px;color:var(--txt);padding:6px 8px;font:inherit;font-size:13px}
+  .cob-in:hover{border-color:var(--line)}.cob-in:focus{outline:0;border-color:var(--brand);background:var(--ink)}.cob-in::placeholder{color:var(--txt-faint)}
+  .cob-dot{width:7px;height:7px;border-radius:50%;display:inline-block;margin-right:7px;background:#36d399;vertical-align:middle}.cob-dot.no{background:#f2675c}
+  .cob-it{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:9px 10px;border-radius:10px;background:var(--surface-2);margin-bottom:6px;font-size:13px}
+  .cob-it .q{margin-right:auto;min-width:0}.cob-it small{color:var(--txt-faint)}
+  .cob-chip{border:1px solid var(--line);background:var(--surface);color:var(--txt);border-radius:999px;padding:5px 11px;font-size:12px;font-weight:700;cursor:pointer}
+  .cob-chip:hover{border-color:var(--brand)}.cob-chip.pri{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+  .cob-nada{font-size:13px;color:var(--txt-faint);padding:6px 4px}
+  .cob-conn{margin-top:12px;padding:12px;border-radius:12px;background:var(--surface-2);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .cob-how{font-size:12px;color:var(--txt-faint);line-height:1.5;margin-top:8px}
+  .cobm-h{display:flex;align-items:center;gap:10px;margin-bottom:14px}.cobm-h h3{margin:0;font-size:17px}.cobm-h small{color:var(--txt-faint);font-weight:600}
+  .cobm-info{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-bottom:12px}
+  .cobm-t{background:var(--surface-2);border-radius:12px;padding:10px 12px}.cobm-t small{display:block;font-size:11.5px;color:var(--txt-faint);margin-bottom:2px}.cobm-t b{font-size:15px}
+  .cobm-pix{width:100%;box-sizing:border-box;min-height:84px;border-radius:12px;border:1.5px dashed var(--line);background:var(--ink);color:var(--txt-dim);font:12px Consolas,monospace;padding:10px 12px;resize:vertical}
+  .cobm-pix:focus{outline:0;border-color:var(--brand);border-style:solid}
+  .cobm-st{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:12px 14px;border-radius:12px;background:var(--surface-2)}
+  .cobm-st small{display:block;font-size:11.5px;color:var(--txt-faint)}.cobm-v{font-size:26px;font-weight:800;line-height:1.1}
+  .cobm-msg{margin-top:8px;padding:9px 12px;border-radius:10px;font-size:13px;line-height:1.45}
+  .cobm-msg.w{background:#f5b40014;color:#e0b000;border:1px solid #f5b40055}.cobm-msg.e{background:#f2675c14;color:#f2675c;border:1px solid #f2675c55}
+  .cobm-go{width:100%;margin-top:14px;height:46px;font-size:15px;font-weight:800;border-radius:12px}
+  .cobm-pe{font-size:11.5px;color:var(--txt-faint);text-align:center;margin-top:8px}
   .cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:11px}
   .ccard{background:var(--ink-2);border:1px solid var(--line-soft);border-radius:13px;padding:14px 15px;cursor:pointer;transition:.13s;display:flex;flex-direction:column;gap:9px}
   .ccard:hover{border-color:var(--brand);transform:translateY(-1px)}
@@ -1147,6 +1187,8 @@
     <div id="clDriveAtalhos"></div>
     <label class="f" style="margin-top:16px">🚀 Grupo do WhatsApp <span style="text-transform:none;color:var(--txt-faint)">— números do cliente e criação do grupo de onboarding</span></label>
     <div id="clGrupo"></div>
+    <label class="f" style="margin-top:16px">💸 WhatsApp de cobrança <span style="text-transform:none;color:var(--txt-faint)">— quem recebe o PIX da recarga (o robô manda para o 1º)</span></label>
+    <div id="clCob"></div>
     <label class="f" style="margin-top:16px">📦 Plano do cliente <span style="text-transform:none;color:var(--txt-faint)">— marque o que NÃO está incluso (vira "Não precisa" em Entregas)</span></label>
     <div id="clPlano" class="entg-list"></div>
     <label class="f" style="margin-top:16px">🗓️ Projeto 60 dias</label>
@@ -1624,7 +1666,7 @@ function mergeStates(remote,local){
 }
 /* 🔒 o que a equipe pode gravar: "concluída" das próprias tarefas (e o item da entrega ligado a ela) e os próprios lembretes.
    Gestor de tráfego: também os campos da Otimizações/Resultados. Todo o resto fica igual ao do banco. */
-const CAMPOS_TRAFEGO=['saldoCrm','optDate','optNotes','dailyValue','enquete','semanaStatus','resultStatus','resultNote','pedidosManual','avisoSemana','avisoPor','avisoEm'];
+const CAMPOS_TRAFEGO=['saldoCrm','cobWhats','optDate','optNotes','dailyValue','enquete','semanaStatus','resultStatus','resultNote','pedidosManual','avisoSemana','avisoPor','avisoEm'];
 function soDaEquipe(remote,local){
   if(soComercial()){ // 💼 só ACRESCENTA clientes novos desta pessoa; o resto do banco fica igual
     const ids=new Set((remote.clients||[]).map(c=>c.id)),mortos=(remote.tombstones||{}).clients||{},cods=new Set((remote.clients||[]).map(c=>rastCod(c.code)).filter(Boolean)),nomes=new Set((remote.clients||[]).map(c=>comNorm(c.name)));
@@ -3971,6 +4013,7 @@ function openClient(id){
   if(c.driveUrl&&!(c.driveAtalhos&&c.driveAtalhos.pastas&&c.driveAtalhos.pastas.length))atualizarAtalhosDrive(c.id,true); // 1ª vez: busca sozinho
   renderContactLine();
   onbCliRender();
+  cobCliRender();
   renderPlano();
   renderProjetoResumo();
   renderTimeline();
@@ -4119,10 +4162,12 @@ function onbCliRender(){
       ${ed?`<button class="rm" title="Tirar este número" onclick="onbCliDel(${i})">×</button>`:'<span></span>'}</div>`).join('')||'<div class="empty-hint" style="margin:0 0 6px">Nenhum WhatsApp do cliente ainda.</div>'}
     ${ed?`<button class="btn ghost" onclick="onbCliAdd()">+ Adicionar WhatsApp do cliente</button>`:''}
     <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-      ${ob?`<span style="color:#36d399;font-weight:700;font-size:13px">✅ Grupo criado em ${new Date(ob.em).toLocaleDateString('pt-BR')}${ob.quem?' por '+esc(ob.quem):''}</span>
+      ${ob&&ob.manual?`<span style="color:#36d399;font-weight:700;font-size:13px">✅ Grupo já criado no WhatsApp (marcado em ${new Date(ob.em).toLocaleDateString('pt-BR')}${ob.quem?' por '+esc(ob.quem):''})</span>
+        ${ed&&canManage()?`<button class="btn ghost" onclick="onbDesfazerJaTem()">Desfazer</button>`:''}`
+      :ob?`<span style="color:#36d399;font-weight:700;font-size:13px">✅ Grupo criado em ${new Date(ob.em).toLocaleDateString('pt-BR')}${ob.quem?' por '+esc(ob.quem):''}</span>
         ${ob.convidados&&ob.convidados.length?`<span class="empty-hint" style="margin:0">🔗 link enviado no privado: ${esc(ob.convidados.join(', '))}</span>`:''}
         ${ed&&canManage()&&novos.length?`<button class="btn" onclick="onbAdicionar()">➕ Pôr ${novos.length} número(s) novo(s) no grupo</button>`:''}`
-      :ed&&canManage()?`<button class="btn primary" onclick="onbAbrir()">🚀 Criar grupo de onboarding</button>`:''}
+      :ed&&canManage()?`<button class="btn primary" onclick="onbAbrir()">🚀 Criar grupo de onboarding</button><button class="btn" onclick="onbJaTem()">✅ Grupo já criado</button>`:''}
     </div></div>`;
 }
 function onbCliSet(i,k,v){const c=clientById(openClientId);if(!c||!podeAlterar())return;const x=(c.whatsGrupo||[])[i];if(!x)return;
@@ -4177,8 +4222,15 @@ function onbPendHTML(){
   if(!canManage())return '';
   const ls=state.clients.filter(c=>c.grupoPend&&!c.onboarding&&c.status!=='arquivado');if(!ls.length)return '';
   return `<div class="panel" style="margin-bottom:14px;border-color:var(--brand)"><b>🚀 Grupos para criar (${ls.length})</b>${ls.map(c=>{const tem=(c.whatsGrupo||[]).some(x=>onbDig(x.numero).length>=10);
-    return `<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line);margin-top:8px"><span><span class="ccode">#${esc(c.code)}</span> <b>${esc(c.name)}</b> <span class="empty-hint" style="margin:0">${tem?'📱 WhatsApp ok':'⚠️ falta o WhatsApp do cliente'}</span></span><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn primary opt-link" onclick="onbPendCriar('${c.id}')">🚀 Criar grupo</button><button class="btn ghost opt-link" onclick="onbPendTirar('${c.id}')">Não vai ter grupo</button></span></div>`;}).join('')}</div>`;
+    return `<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line);margin-top:8px"><span><span class="ccode">#${esc(c.code)}</span> <b>${esc(c.name)}</b> <span class="empty-hint" style="margin:0">${tem?'📱 WhatsApp ok':'⚠️ falta o WhatsApp do cliente'}</span></span><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn primary opt-link" onclick="onbPendCriar('${c.id}')">🚀 Criar grupo</button><button class="btn opt-link" onclick="onbJaTem('${c.id}')">✅ Grupo já criado</button><button class="btn ghost opt-link" onclick="onbPendTirar('${c.id}')">Não vai ter grupo</button></span></div>`;}).join('')}</div>`;
 }
+/* ✅ 04/12/2026: o grupo foi criado fora do Gestão (à mão no WhatsApp) → marca como feito e sai da lista */
+function onbJaTem(id){const c=clientById(id||openClientId);if(!c||!canManage()||c.onboarding)return;
+  if(!confirm('O grupo de '+c.name+' já foi criado no WhatsApp? Ele sai da lista de grupos para criar.'))return;
+  c.onboarding={manual:true,em:new Date().toISOString(),quem:currentUser?currentUser.name:''};delete c.grupoPend;touch(c);saveData();
+  if(openClientId===c.id)onbCliRender();render();toast('✅ Marcado: grupo já criado');}
+function onbDesfazerJaTem(){const c=clientById(openClientId);if(!c||!c.onboarding||!c.onboarding.manual||!canManage())return;
+  delete c.onboarding;touch(c);saveData();onbCliRender();render();}
 function onbPendCriar(id){const c=clientById(id);if(!c||!canManage())return;openClient(id);
   if((c.whatsGrupo||[]).some(x=>onbDig(x.numero).length>=10))onbAbrir();else{onbPerguntar(id);}}
 function onbPendTirar(id){const c=clientById(id);if(!c||!canManage())return;if(!confirm('Tirar '+c.name+' da lista de grupos para criar?'))return;delete c.grupoPend;touch(c);saveData();render();}
@@ -7352,6 +7404,7 @@ function scrmMsgPadrao(){if(!confirm('Voltar as duas mensagens para o texto padr
 function renderSaldos(app){
   if(!saldosLoaded)loadSaldos();if(!liveLoaded)loadLive();if(!painelLoaded)loadPainel();
   app.insertAdjacentHTML('beforeend','<div id="scrmWrap"></div>');renderSaldosInner();
+  if(rastSenha())cobCarregar();
 }
 function renderSaldosInner(){
   const w=$('#scrmWrap');if(!w)return;
@@ -7373,15 +7426,17 @@ function renderSaldosInner(){
       ${o.col==='cartao'?'<div class="scrm-r"><span>Pagamento</span><span>💳 cartão</span></div>':`
       <div class="scrm-r"><span>Saldo</span><b style="color:${cor};font-size:16px">${fmtBRL(o.s)}</b></div>
       <div class="scrm-r"><span>Gasta por dia</span><span>${o.g!=null?fmtBRL(o.g):'—'}</span></div>
+      ${(()=>{const n=cobPrim(c),rc=cobRecarga(c);return `<div class="scrm-r"><span>Recarga</span><span>${rc?`<b style="color:var(--brand)">${fmtBRL(rc)}</b>`:`<span style="color:var(--txt-faint)">${o.g?'~'+fmtBRL(cobSugestao(o.g)):'—'}</span>`}${n?` <span style="color:var(--txt-faint)">· 📱 ${esc(n.nome||onbFone(n.numero))}</span>`:''}</span></div>`;})()}
       ${o.ultPag?`<div class="scrm-r"><span>Último pagamento</span><span>${scrmDDMM(o.ultPag)}${o.conta.rec&&o.conta.rec.d===o.ultPag&&o.conta.rec.v?' · '+fmtBRL(o.conta.rec.v):crm.pago&&crm.pago.d===o.ultPag&&crm.pago.v?' · '+fmtBRL(crm.pago.v):''}</span></div>`:''}
       <div class="scrm-tags">${o.s<=0?'<span class="scrm-p red">⛔ anúncio parado</span>':acaba?`<span class="scrm-p ${o.dias<=SCRM.acabaDias?'org':'grn'}">${acaba}</span>`:''}
         ${o.quando?`<span class="scrm-p blu">📅 ${esc(o.quando)}</span>`:''}
         ${o.col==='aguardando'?`<span class="scrm-p yel">cobrado ${scrmDif(crm.cobrado.d,hj)===0?'hoje':'há '+scrmDif(crm.cobrado.d,hj)+' dia(s)'}</span>`:''}
         ${o.col==='pausa'?`<span class="scrm-p blu">⏸️ sem tráfego até ${scrmDDMM(crm.pausa.ate)}${crm.pausa.obs?' · '+esc(crm.pausa.obs):''}</span>`:''}
         ${o.tags.map(t=>`<span class="scrm-p red">${esc(t)}</span>`).join('')}
+        ${cobTag(o)}
         ${o.alerta?`<span class="scrm-p red">⚠️ pagou ${scrmDDMM(o.ultPag)} e já está abaixo de ${fmtBRL(SCRM.alerta)}</span>${crm.analise===o.ultPag?'<span class="scrm-p org">🔎 em análise mais profunda</span>':''}`:''}</div>
       <div class="scrm-btns">
-        ${['cobrar','aguardando','combinado'].includes(o.col)||o.s<SCRM.limite?`<button class="btn primary" onclick="scrmCopiar('${id}')">📋 Copiar cobrança</button><button class="btn ghost" onclick="scrmAcao('${id}','cobrei')">💬 Cobrei</button>`:''}
+        ${['cobrar','aguardando','combinado'].includes(o.col)||o.s<SCRM.limite?`${cobPrim(c)?`<button class="btn primary" onclick="cobAbrir('${id}')">💸 Mandar PIX</button>`:`<button class="btn" onclick="cobPorNumero('${id}')">➕ Pôr WhatsApp de cobrança</button>`}<button class="btn ghost" onclick="scrmCopiar('${id}')">📋 Copiar cobrança</button><button class="btn ghost" onclick="scrmAcao('${id}','cobrei')">💬 Cobrei</button>`:''}
         <button class="btn ghost" onclick="scrmAcao('${id}','pagou')">✅ Pagou</button>
         ${o.col!=='ok'?`<button class="btn ghost" onclick="scrmAcao('${id}','combinou')">📅 Combinou dia</button>`:''}
         ${o.alerta?`<button class="btn ghost" style="color:#36d399" onclick="scrmAcao('${id}','alertaok')">✔️ Resolvido</button>${crm.analise===o.ultPag?'':`<button class="btn ghost" style="color:#f5a623" onclick="scrmAcao('${id}','analise')">🔎 Precisa de análise mais profunda</button>`}`:''}
@@ -7418,6 +7473,7 @@ function renderSaldosInner(){
       <div class="empty-hint" style="margin:6px 0 8px">Use <b>{saldo}</b> para o valor e <b>{dias}</b> para quantos dias ainda dá. *texto* fica em negrito no WhatsApp.</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" onclick="scrmMsgSalvar()">Salvar mensagens</button><button class="btn ghost" onclick="scrmMsgPadrao()">↩️ Voltar ao padrão</button></div>
     </details>
+    ${cobPainel()}
     ${alertas.length?`<div class="scrm-alerta"><b>⚠️ Para o gestor de tráfego olhar:</b> pagou há poucos dias e o saldo já está quase no fim. Veja se a campanha tem problema.<div class="scrm-board" style="margin-top:8px">${alertas.map(card).join('')}</div></div>`:''}
     <div class="scrm-board">
       ${col('cobrar','🔴 Cobrar hoje')}${col('aguardando','💬 Cobrado · aguardando',`cobra de novo após ${SCRM.reCobrar} dias`)}${col('combinado','📅 Dia combinado')}${col('pago','✅ Pagou há pouco')}
@@ -7448,6 +7504,8 @@ function scrmAcao(cid,tipo){
   else if(tipo==='analise'){const r=prompt('O que precisa ser analisado? (opcional)','');if(r===null)return;
     crm.analise=o.ultPag||hj;scrmHist(c,'🔎 Alerta de saldo: precisa de análise mais profunda'+(r.trim()?': '+r.trim():''));}
   touch(c);saveData();renderSaldosInner();
+  if((tipo==='pagou'||tipo==='combinou')&&rastSenha()){const e=cobUltimo(c.code); // 💸 o robô para de cobrar
+    if(e&&['aguardando','gestor'].includes(e.status))rastCall({acao:'cob_status',code:rastCod(c.code),status:tipo==='pagou'?'pago':'combinado',quem:respName(myMember())}).then(cobCarregar).catch(x=>toast('⚠️ Robô de cobrança: '+x.message));}
 }
 function scrmSalvarPref(cid){
   const c=clientById(cid);if(!c)return;const crm=c.saldoCrm=c.saldoCrm||{};
@@ -7458,6 +7516,222 @@ function scrmSalvarPref(cid){
   if(!mud.length){toast('Nada mudou');return;}
   scrmHist(c,mud.join(' · '));touch(c);saveData();toast('✅ Salvo');renderSaldosInner();
 }
+/* ===================== 💸 COBRANÇA PELO ROBÔ (04/12/2026) =====================
+   Cada cliente tem o "WhatsApp de cobrança" (c.cobWhats [{nome,numero}], igual aos números do grupo; o robô usa o 1º).
+   💸 Mandar PIX: cola o PIX copia e cola do Gerenciador → o número de cobrança (instância floow-cobranca, outra pessoa)
+   manda o texto + o código. Não pagou: 1º lembrete no dia útil seguinte, 2º no outro (textos diferentes), depois
+   🚨 Gestor resolver. O robô do Meta (Apps Script, dias úteis 10h) confere o saldo: subiu = pagou, o robô para.
+   Trava: o mesmo PIX não sai para dois clientes (fica guardado 7 dias). Tudo mora na rastreio-api (cob_*). */
+let cobData=null,cobCarregando=false,cobErro='',cobInst=null,cobInstQr=null,cobInstCod=null,cobInstTimer=null,cobDet={num:false,msg:false},cobBuscaN='';
+let cobM=null; // modal {cid, pix, valor, rep, conferindo, enviando, erro}
+const cobLista=c=>Array.isArray(c.cobWhats)?c.cobWhats:[];
+const cobPrim=c=>cobLista(c).find(x=>onbDig(x.numero).length>=10)||null;
+/* 💰 quanto cada cliente recarrega (c.saldoCrm.recarga): o gestor já sabe o valor do PIX que vai gerar */
+const cobRecarga=c=>{const v=Number(c&&c.saldoCrm&&c.saldoCrm.recarga);return v>0?v:null;};
+const cobSugestao=g=>Math.max(50,Math.round(g*7/50)*50); // 7 dias de gasto, arredondado de 50 em 50
+function cobRecargaSet(cid,v){
+  const c=clientById(cid);if(!c||!cobPodeEditar())return;const crm=c.saldoCrm=c.saldoCrm||{},ant=cobRecarga(c);
+  const n=Number(String(v||'').replace(/[^\d,.]/g,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.'))||0;
+  if(n>0)crm.recarga=Math.round(n*100)/100;else delete crm.recarga;
+  if((ant||0)!==(cobRecarga(c)||0))scrmHist(c,cobRecarga(c)?'💰 Recarga combinada: '+fmtBRL(cobRecarga(c)):'💰 Tirou o valor da recarga');
+  touch(c);saveData();toast(cobRecarga(c)?'✅ Recarga de '+fmtBRL(cobRecarga(c))+' salva':'Valor tirado');
+}
+function cobUltimo(code){const k=rastCod(code);if(!cobData||!k)return null;return (cobData.envios||[]).find(e=>String(e.code)===k)||null;}
+const cobDia=t=>t?new Date(t).toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'}).replace('.',''):'';
+function cobTag(o){
+  const e=cobUltimo(o.c.code);if(!e)return '';
+  if(e.status==='aguardando')return `<span class="scrm-p yel">💸 PIX ${e.valor?fmtBRL(Number(e.valor))+' ':''}enviado ${esc(cobDia(e.enviado_em))} · ${e.lembretes?e.lembretes+'º lembrete já foi':'lembrete no próximo dia útil'}</span>${e.erro?`<span class="scrm-p red">⚠️ ${esc(e.erro)}</span>`:''}`;
+  if(e.status==='gestor')return '<span class="scrm-p red">🚨 gestor resolver · 2 lembretes sem pagamento</span>';
+  return '';
+}
+async function cobCarregar(){
+  if(!rastSenha()||cobCarregando)return;cobCarregando=true;
+  try{const [l,e]=await Promise.all([rastCall({acao:'cob_lista'}),rastCall({acao:'cob_inst_estado'})]);cobData=l;cobInst=e;cobErro='';}
+  catch(x){cobErro=x.message;}
+  cobCarregando=false;renderSaldosInner();
+}
+function cobSenha(){const v=(($('#cobSenhaIn')||{}).value||'').trim();if(!v)return;try{localStorage.setItem('floow-rastreio-senha',v);}catch(e){}cobCarregar();}
+const cobPodeEditar=()=>canManage()||(typeof isTrafego==='function'&&isTrafego());
+let cobAba=null,cobConn=false; // aba aberta no quadro: 'resolver' | 'aguardando' | 'clientes' | 'msgs'
+function cobAbaSet(a){cobAba=cobAba===a?null:a;renderSaldosInner();}
+function cobPainel(){
+  if(!rastSenha())return `<div class="cob"><div class="cob-top"><span class="cob-tit">💸 Cobrança automática</span></div>
+    <div class="cob-conn"><span style="font-size:13px;margin-right:auto">Digite a senha da FLOOW uma vez neste computador para usar o robô.</span>
+      <input class="t" type="password" id="cobSenhaIn" style="max-width:200px" placeholder="Senha da FLOOW"><button class="btn primary" onclick="cobSenha()">Entrar</button></div></div>`;
+  const i=cobInst||{},on=i.estado==='open',env=(cobData&&cobData.envios)||[];
+  const ag=env.filter(e=>e.status==='aguardando'),ge=env.filter(e=>e.status==='gestor');
+  const ativos=state.clients.filter(c=>c.status!=='arquivado'&&!clientInterno(c));
+  const comNum=ativos.filter(c=>cobPrim(c)).length,ed=cobPodeEditar(),m=(cobData&&cobData.msgs)||{};
+  const fone=n=>n?esc(onbFone(String(n).replace(/^55(?=\d{10,11}$)/,''))):'';
+  const cliDe=code=>state.clients.find(x=>rastCod(x.code)===String(code));
+  const nomeCli=(e,c)=>`<span class="ccode">#${esc(e.code)}</span> <b>${esc(c?c.name:e.cliente||'')}</b>`;
+  const pill=cobInst==null?'<span class="cob-pill"><i style="background:var(--txt-faint);box-shadow:none"></i>conferindo…</span>'
+    :on?`<span class="cob-pill" title="Número de cobrança" onclick="cobConn=!cobConn;renderSaldosInner()"><i></i>${esc(i.nome||'Conectado')}${i.numero?' · '+fone(i.numero):''}</span>`
+    :'<span class="cob-pill off" onclick="cobConn=true;renderSaldosInner()"><i></i>Número desconectado</span>';
+  const conn=!canManage()||!(cobConn||cobInstQr||cobInstCod||(cobInst&&!on))?'':`<div class="cob-conn">
+    ${on?`<span style="font-size:13px;margin-right:auto">🟢 Cobrando pelo WhatsApp de <b>${esc(i.nome||'')}</b> ${fone(i.numero)}. As respostas dos clientes chegam no celular dessa pessoa.</span>
+      <button class="cob-chip" onclick="cobInstDesligar()">Desconectar</button>`
+    :`<span style="font-size:13px;margin-right:auto"><b>Conecte o WhatsApp de quem cobra</b><br><span style="color:var(--txt-faint);font-size:12px">QR Code (com a pessoa do lado) ou código de 8 letras pelo número dela</span></span>
+      <button class="btn primary" onclick="cobInstConectar(false)">📷 QR Code</button>
+      <input class="t" id="cobInstIn" style="max-width:160px" inputmode="tel" placeholder="Número com DDD"><button class="btn" onclick="cobInstConectar(true)">Gerar código</button>`}
+    ${cobInstQr?`<div style="flex-basis:100%;display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:6px"><img src="${cobInstQr}" alt="QR Code" style="width:200px;height:200px;background:#fff;border-radius:12px;padding:8px">
+      <span style="font-size:12.5px;color:var(--txt-dim);max-width:300px">No celular de quem cobra: WhatsApp → ⋮ → <b>Dispositivos conectados</b> → <b>Conectar dispositivo</b> → aponte para o QR Code.</span></div>`:''}
+    ${cobInstCod?`<div style="flex-basis:100%;margin-top:6px"><div style="font:800 28px monospace;letter-spacing:6px;color:var(--brand)">${esc(cobInstCod)}</div>
+      <span style="font-size:12.5px;color:var(--txt-dim)">Mande este código para a pessoa. No celular dela: WhatsApp → ⋮ → <b>Dispositivos conectados</b> → <b>Conectar com número de telefone</b>.</span></div>`:''}
+  </div>`;
+  let corpo='';
+  if(cobAba==='resolver')corpo=ge.map(e=>{const c=cliDe(e.code),cid=c?esc(c.id):'';return `<div class="cob-it"><span class="q">${nomeCli(e,c)} <small>· PIX ${e.valor?fmtBRL(Number(e.valor))+' ':''}de ${esc(cobDia(e.enviado_em))}${e.contato?' · '+esc(e.contato):''} · 2 lembretes sem pagar</small></span>
+      ${c?`<button class="cob-chip" onclick="scrmAcao('${cid}','pagou')">✅ Pagou</button><button class="cob-chip" onclick="scrmAcao('${cid}','combinou')">📅 Combinou</button>`:''}<button class="cob-chip" onclick="cobResolver('${esc(e.code)}')">✔️ Resolvido</button></div>`;}).join('')||'<div class="cob-nada">Ninguém para o gestor resolver. 🎉</div>';
+  else if(cobAba==='aguardando')corpo=ag.map(e=>{const c=cliDe(e.code),cid=c?esc(c.id):'';return `<div class="cob-it"><span class="q">${nomeCli(e,c)} <small>· PIX ${e.valor?fmtBRL(Number(e.valor))+' ':''}de ${esc(cobDia(e.enviado_em))} · ${e.lembretes?e.lembretes+'º lembrete enviado':'1º lembrete no próximo dia útil'}${e.erro?' · ⚠️ '+esc(e.erro):''}</small></span>
+      ${c?`<button class="cob-chip" onclick="scrmAcao('${cid}','pagou')">✅ Pagou</button><button class="cob-chip" onclick="scrmAcao('${cid}','combinou')">📅 Combinou</button>`:''}</div>`;}).join('')||'<div class="cob-nada">Nenhum PIX aguardando pagamento.</div>';
+  else if(cobAba==='clientes'){
+    let ls=ativos.slice().sort((a,b)=>(!!cobPrim(a)-!!cobPrim(b))||((parseInt(rastCod(a.code))||1e9)-(parseInt(rastCod(b.code))||1e9)));
+    if(cobBuscaN)ls=ls.filter(c=>matchCliente(c,cobBuscaN));
+    corpo=`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px"><input class="search" id="cobQN" style="max-width:240px" placeholder="🔍 Buscar cliente…" value="${esc(cobBuscaN)}" oninput="cobBuscaN=this.value;renderSaldosInner();focoBusca('#cobQN')">
+      <span style="font-size:12px;color:var(--txt-faint)">Em cinza, a recarga sugerida (7 dias do gasto atual).</span></div>
+      <div class="cob-row h"><span>Cliente</span><span>Quem recebe</span><span>WhatsApp</span><span>Recarga</span><span></span></div>
+      <div style="max-height:420px;overflow:auto">${ls.map(c=>{const n=cobLista(c)[0]||{},g=(c.whatsGrupo||[]).find(x=>onbDig(x.numero).length>=10),cid=esc(c.id),rc=cobRecarga(c),gs=scrmGasto(c.code);
+        return `<div class="cob-row"><span class="cob-cli"><span class="cob-dot ${cobPrim(c)?'':'no'}"></span>${c.code?`<span class="ccode">#${esc(c.code)}</span> `:''}${esc(c.name)}</span>
+          <input class="cob-in" value="${esc(n.nome||'')}" placeholder="Nome" ${ed?`onchange="cobNumSet('${cid}','nome',this.value)"`:'disabled'}>
+          <input class="cob-in" value="${esc(onbFone(n.numero||''))}" placeholder="(00) 00000-0000" inputmode="tel" ${ed?`onchange="cobNumSet('${cid}','numero',this.value)"`:'disabled'}>
+          <input class="cob-in" value="${rc?esc(String(rc).replace('.',',')):''}" placeholder="${gs?'~ '+esc(String(cobSugestao(gs))):'R$'}" title="Quanto este cliente recarrega${gs?' · sugestão: '+esc(fmtBRL(cobSugestao(gs))):''}" inputmode="decimal" ${ed?`onchange="cobRecargaSet('${cid}',this.value)"`:'disabled'}>
+          ${ed&&!n.numero&&g?`<button class="cob-ib" title="Usar o número do grupo: ${esc(onbFone(g.numero))}" onclick="cobDoGrupo('${cid}')">↺</button>`:'<span></span>'}</div>`;}).join('')||'<div class="cob-nada">Nenhum cliente.</div>'}</div>`;
+  }
+  else if(cobAba==='msgs')corpo=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px">
+      ${[['cobMp','💸 Junto com o PIX',m.pix],['cobM1','🔁 1º lembrete · 1º dia útil',m.l1],['cobM2','🔁 2º lembrete · 2º dia útil',m.l2]].map(([id,t,v])=>`<label style="display:flex;flex-direction:column;gap:6px;font-size:12.5px;font-weight:700">${t}<textarea class="t" id="${id}" style="min-height:120px;font-weight:400">${esc(v||'')}</textarea></label>`).join('')}</div>
+    <div class="cob-how"><b>{saudacao}</b> bom dia / boa tarde · <b>{nome}</b> 1º nome de quem recebe · <b>{valor}</b> valor do PIX · o código sai sozinho numa 2ª mensagem</div>
+    <div style="display:flex;gap:8px;margin-top:10px"><button class="btn primary" onclick="cobMsgsSalvar(false)">Salvar</button><button class="btn ghost" onclick="cobMsgsSalvar(true)">↩️ Padrão</button></div>`;
+  const kpi=(a,n,t,cls)=>`<button class="cob-kpi ${cls||''} ${cobAba===a?'on':''}" onclick="cobAbaSet('${a}')"><b>${n}</b><span>${t}</span></button>`;
+  return `<div class="cob">
+    <div class="cob-top"><span class="cob-tit">💸 Cobrança automática</span>${pill}
+      ${canManage()?`<button class="cob-ib ${cobAba==='msgs'?'on':''}" title="Mensagens do robô" onclick="cobAbaSet('msgs')">✏️</button>`:''}
+      <button class="cob-ib" title="Como funciona: sexta vocês mandam o PIX. Sem pagamento, o robô lembra no 1º e no 2º dia útil (sábado e domingo não contam) e depois passa para o gestor. Se o saldo sobe no robô do Meta, entende que pagou e para sozinho. O mesmo PIX nunca sai para dois clientes.">ⓘ</button>
+      <button class="cob-ib" title="Atualizar" onclick="cobCarregar()">↻</button></div>
+    ${conn}
+    ${cobErro?`<div class="cobm-msg e">⚠️ ${esc(cobErro)}</div>`:''}
+    <div class="cob-kpis">${kpi('resolver',ge.length,'🚨 Gestor resolver',ge.length?'alerta':'')}${kpi('aguardando',ag.length,'💬 Aguardando pagamento',ag.length?'esp':'')}${kpi('clientes',`${comNum}<small style="font-size:13px;color:var(--txt-faint);font-weight:600"> / ${ativos.length}</small>`,'📱 Números e recarga')}</div>
+    ${cobAba?`<div class="cob-body">${corpo}</div>`:''}
+  </div>`;
+}
+function cobNumSet(cid,k,v){
+  const c=clientById(cid);if(!c||!cobPodeEditar())return;if(!Array.isArray(c.cobWhats))c.cobWhats=[];if(!c.cobWhats[0])c.cobWhats[0]={nome:'',numero:''};
+  const x=c.cobWhats[0];x[k]=k==='numero'?onbDig(v):String(v||'').trim().slice(0,60);
+  if(k==='numero'&&x.numero&&x.numero.length<10){toast('⚠️ Número incompleto: coloque o DDD');}
+  if(!x.nome&&!x.numero)c.cobWhats.splice(0,1);
+  touch(c);saveData();toast('Salvo ✓');
+}
+function cobDoGrupo(cid){const c=clientById(cid);if(!c)return;const g=(c.whatsGrupo||[]).find(x=>onbDig(x.numero).length>=10);if(!g)return;
+  if(!Array.isArray(c.cobWhats))c.cobWhats=[];c.cobWhats.unshift({nome:g.nome||'',numero:onbDig(g.numero)});touch(c);saveData();toast('✅ Usando o número do grupo');renderSaldosInner();}
+function cobPorNumero(cid){
+  const c=clientById(cid);if(!c||!cobPodeEditar())return;const g=(c.whatsGrupo||[]).find(x=>onbDig(x.numero).length>=10);
+  const r=prompt('WhatsApp de cobrança de '+c.name+' (com DDD):',g?onbFone(g.numero):'');if(r===null)return;const num=onbDig(r);
+  if(num.length<10){toast('⚠️ Coloque o número com DDD');return;}
+  const nome=prompt('Nome de quem recebe (ex.: Ana). Pode deixar vazio:',g&&onbDig(g.numero)===num?(g.nome||''):'');
+  if(!Array.isArray(c.cobWhats))c.cobWhats=[];c.cobWhats.unshift({nome:String(nome||'').trim().slice(0,60),numero:num});
+  touch(c);saveData();toast('✅ WhatsApp de cobrança salvo');renderSaldosInner();
+}
+async function cobInstConectar(porNumero){
+  let numero='';if(porNumero){numero=onbDig(($('#cobInstIn')||{}).value);if(numero.length<10){toast('Digite o número de cobrança com DDD');return;}}
+  try{toast(numero?'Gerando o código…':'Gerando o QR Code…');
+    const j=await rastCall(Object.assign({acao:'cob_inst_conectar'},numero?{numero}:{}));
+    if(j.estado==='open'){cobInstQr=cobInstCod=null;cobCarregar();return;}
+    cobInstQr=j.qr||null;cobInstCod=j.codigo||null;renderSaldosInner();
+    clearInterval(cobInstTimer);let k=0;
+    cobInstTimer=setInterval(async()=>{k++;if(!$('#scrmWrap')||k>45){clearInterval(cobInstTimer);cobInstQr=cobInstCod=null;return;}
+      try{const e=await rastCall({acao:'cob_inst_estado'});if(e.estado==='open'){clearInterval(cobInstTimer);cobInstQr=cobInstCod=null;toast('✅ Número de cobrança conectado');cobCarregar();}}catch(x){}},4000);
+  }catch(e){toast('⚠️ '+e.message);}
+}
+async function cobInstDesligar(){if(!confirm('Desconectar o número de cobrança do servidor? (o WhatsApp continua normal no celular, mas o robô para de cobrar)'))return;await rastCall({acao:'cob_inst_desconectar'}).catch(()=>{});cobCarregar();}
+async function cobResolver(code){
+  const r=prompt('O que foi resolvido? (ex.: falei com a dona, paga segunda)','');if(r===null)return;
+  try{await rastCall({acao:'cob_status',code,status:'resolvido',quem:respName(myMember())+(r.trim()?': '+r.trim().slice(0,40):'')});
+    const c=state.clients.find(x=>rastCod(x.code)===String(code));if(c){scrmHist(c,'✔️ Cobrança do robô resolvida pelo gestor'+(r.trim()?': '+r.trim():''));touch(c);saveData();}
+    toast('✔️ Resolvido');cobCarregar();}catch(e){toast('⚠️ '+e.message);}
+}
+async function cobMsgsSalvar(padrao){
+  if(padrao&&!confirm('Voltar as 3 mensagens do robô para o texto padrão?'))return;
+  const msgs=padrao?{}:{pix:($('#cobMp')||{}).value||'',l1:($('#cobM1')||{}).value||'',l2:($('#cobM2')||{}).value||''};
+  try{await rastCall({acao:'cob_msgs',msgs});toast('✅ Mensagens do robô salvas');cobCarregar();}catch(e){toast('⚠️ '+e.message);}
+}
+/* PIX copia e cola (BR Code): lê o valor (campo 54) e confere o dígito final (CRC), para não mandar código cortado */
+function pixLer(s){
+  s=String(s||'').replace(/[\r\n\t]+/g,'').trim();const o={ok:false,valor:null}; // espaços do nome do recebedor fazem parte do código
+  if(!/^000201/.test(s)||!/br\.gov\.bcb\.pix/i.test(s)||s.length<50)return o;
+  const b=new TextEncoder().encode(s.slice(0,-4));let crc=0xFFFF;
+  for(const x of b){crc^=x<<8;for(let j=0;j<8;j++)crc=(crc&0x8000)?((crc<<1)^0x1021)&0xFFFF:(crc<<1)&0xFFFF;}
+  if(s.slice(-8,-4)!=='6304'||crc.toString(16).toUpperCase().padStart(4,'0')!==s.slice(-4).toUpperCase())return o;
+  o.ok=true;let i=0;
+  while(i+4<=s.length){const id=s.substr(i,2),n=parseInt(s.substr(i+2,2),10);if(isNaN(n))break;const v=s.substr(i+4,n);if(id==='54'){const x=Number(v);if(x>0)o.valor=x;}i+=4+n;}
+  return o;
+}
+function cobAbrir(cid){
+  const c=clientById(cid);if(!c)return;
+  if(!rastSenha()){toast('Digite a senha da FLOOW no quadro 💸 Cobrança automática');return;}
+  if(!cobPrim(c)){cobPorNumero(cid);return;}
+  const e=cobUltimo(c.code);
+  if(e&&e.status==='aguardando'&&!confirm(`Já tem um PIX${e.valor?' de '+fmtBRL(Number(e.valor)):''} enviado ${cobDia(e.enviado_em)} aguardando pagamento.\nMandar um PIX novo no lugar dele?`))return;
+  cobM={cid,pix:'',valor:null,valorMao:cobRecarga(c),rep:null,conferindo:false,enviando:false,erro:''}; // PIX sem valor dentro → já vem o combinado
+  let sc=$('#cobScrim');
+  if(!sc){document.body.insertAdjacentHTML('beforeend','<div class="scrim" id="cobScrim"><div class="modal" id="cobModal" style="max-width:500px"></div></div>');sc=$('#cobScrim');}
+  sc.classList.add('on');cobRender();setTimeout(()=>{const t=$('#cobPix');if(t)t.focus();},50);
+}
+function cobFechar(){if(cobM&&cobM.enviando)return;const sc=$('#cobScrim');if(sc)sc.classList.remove('on');cobM=null;}
+function cobRender(){
+  const w=$('#cobModal'),c=cobM&&clientById(cobM.cid);if(!w||!c)return;const n=cobPrim(c),px=pixLer(cobM.pix),tem=cobM.pix.trim().length>0;
+  const valor=px.valor||cobM.valorMao||null,pode=px.ok&&!cobM.rep&&!cobM.conferindo&&!cobM.enviando&&!!valor,rc=cobRecarga(c);
+  const difere=px.ok&&rc&&valor&&Math.abs(valor-rc)>=0.01;
+  w.innerHTML=`<div class="cobm-h"><h3>💸 Mandar PIX</h3><small>${c.code?'#'+esc(c.code)+' · ':''}${esc(c.name)}</small><button class="cob-ib" style="margin-left:auto" title="Fechar" onclick="cobFechar()" ${cobM.enviando?'disabled':''}>✕</button></div>
+    <div class="cobm-info">
+      <div class="cobm-t"><small>Vai para</small><b>${esc(n.nome?n.nome+' · ':'')}${esc(onbFone(n.numero))}</b></div>
+      <div class="cobm-t" style="text-align:right"><small>Gere o PIX de</small><b style="color:var(--brand);font-size:18px">${rc?fmtBRL(rc):'—'}</b></div></div>
+    <textarea class="cobm-pix" id="cobPix" placeholder="Cole aqui o PIX copia e cola do Gerenciador (Adicionar fundos → PIX)" oninput="cobPixMudou(this.value)" ${cobM.enviando?'disabled':''}>${esc(cobM.pix)}</textarea>
+    ${tem&&!px.ok?'<div class="cobm-msg e">⚠️ Código incompleto ou não é um PIX copia e cola. Copie de novo, inteiro, no Gerenciador.</div>':''}
+    ${px.ok?`<div class="cobm-st"><div><small>Valor do PIX</small>${px.valor?`<div class="cobm-v">${fmtBRL(px.valor)}</div>`
+        :`<input class="t" id="cobValIn" style="max-width:150px;margin-top:4px" inputmode="decimal" placeholder="Digite o valor" value="${cobM.valorMao?String(cobM.valorMao).replace('.',','):''}" onchange="cobM.valorMao=Number(String(this.value).replace(/[^\\d,]/g,'').replace(',','.'))||null;cobRender()">`}</div>
+      <div style="font-weight:700;font-size:13px;color:${cobM.conferindo?'var(--txt-faint)':cobM.rep?'#f2675c':'#36d399'}">${cobM.conferindo?'⏳ conferindo…':cobM.rep?'⛔ já usado':'✓ código novo'}</div></div>`:''}
+    ${difere&&!cobM.rep?`<div class="cobm-msg w">⚠️ O PIX é de <b>${fmtBRL(valor)}</b> e a recarga combinada é <b>${fmtBRL(rc)}</b>. Confira o valor (pode mandar assim mesmo).</div>`:''}
+    ${cobM.rep?`<div class="cobm-msg e">⛔ <b>Este PIX já foi mandado</b> para #${esc(cobM.rep.code)} ${esc(cobM.rep.cliente||'')} em ${esc(new Date(cobM.rep.enviado_em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}))}. Gere um PIX novo para este cliente.</div>`:''}
+    ${cobM.erro?`<div class="cobm-msg e">⚠️ ${esc(cobM.erro)}</div>`:''}
+    <button class="btn primary cobm-go" id="cobBtn" onclick="cobEnviar()" ${pode?'':'disabled style="opacity:.45"'}>${cobM.enviando?'⏳ Mandando…':'💸 Cobrar'+(valor&&px.ok?' '+fmtBRL(valor):'')}</button>
+    <div class="cobm-pe">Sai em 2 mensagens (texto + código). Sem pagamento: lembrete no 1º e no 2º dia útil, depois o gestor.</div>`;
+}
+let cobConfT=null;
+function cobPixMudou(v){
+  if(!cobM)return;cobM.pix=v;cobM.rep=null;cobM.erro='';const px=pixLer(v);
+  clearTimeout(cobConfT);
+  if(px.ok){cobM.conferindo=true;const alvo=v;
+    cobConfT=setTimeout(async()=>{try{const j=await rastCall({acao:'cob_conferir',pix:alvo});if(cobM&&cobM.pix===alvo){cobM.rep=j.repetido||null;cobM.conferindo=false;cobRender();}}
+      catch(e){if(cobM){cobM.conferindo=false;cobM.erro=e.message;cobRender();}}},400);}
+  else cobM.conferindo=false;
+  const t=$('#cobPix'),pos=t?t.selectionStart:0;cobRender();const t2=$('#cobPix');if(t2){t2.focus();try{t2.setSelectionRange(pos,pos);}catch(e){}}
+}
+async function cobEnviar(){
+  if(!cobM||cobM.enviando)return;const c=clientById(cobM.cid);if(!c)return;const n=cobPrim(c),px=pixLer(cobM.pix),valor=px.valor||cobM.valorMao;
+  if(!px.ok||!valor||cobM.rep)return;
+  const conta=contaDoCliente(c.code);
+  cobM.enviando=true;cobM.erro='';cobRender();
+  try{
+    const j=await rastCall({acao:'cob_enviar',code:rastCod(c.code),cliente:c.name,contato:n.nome||'',numero:n.numero,pix:cobM.pix,valor,saldo:conta&&conta.saldo!=null?Number(conta.saldo):null,quem:respName(myMember())});
+    const crm=c.saldoCrm=c.saldoCrm||{};crm.cobrado={d:scrmHoje()};scrmHist(c,'💸 Mandou o PIX de '+fmtBRL(valor)+' pelo robô para '+(n.nome||onbFone(n.numero)));touch(c);saveData();
+    cobM.enviando=false;cobFechar();toast(j.codigoSaiu===false?'⚠️ O texto saiu, mas o código não. Mande o código de novo.':'✅ PIX enviado para '+(n.nome||c.name));cobCarregar();renderSaldosInner();
+  }catch(e){if(!cobM)return;cobM.enviando=false;if(e.dados&&e.dados.repetido)cobM.rep=e.dados.repetido;else cobM.erro=e.message;cobRender();}
+}
+/* na ficha do cliente: mesmo formato dos números do grupo */
+function cobCliRender(){
+  const box=$('#clCob');if(!box)return;const c=clientById(openClientId);if(!c){box.innerHTML='';return;}
+  const ed=podeAlterar(),ls=cobLista(c),g=(c.whatsGrupo||[]).find(x=>onbDig(x.numero).length>=10);
+  box.innerHTML=`<div class="cfg-card" style="margin:0">
+    ${ls.map((x,i)=>`<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:center;margin:0 0 6px">
+      <input class="t" value="${esc(x.nome||'')}" placeholder="Nome (ex.: Ana, dona)" ${ed?`onchange="cobCliSet(${i},'nome',this.value)"`:'disabled'}>
+      <input class="t" value="${esc(onbFone(x.numero))}" placeholder="WhatsApp com DDD" inputmode="tel" ${ed?`onchange="cobCliSet(${i},'numero',this.value)"`:'disabled'}>
+      ${ed?`<button class="rm" title="Tirar este número" onclick="cobCliDel(${i})">×</button>`:'<span></span>'}</div>`).join('')||'<div class="empty-hint" style="margin:0 0 6px">Nenhum WhatsApp de cobrança ainda.</div>'}
+    ${ed?`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" onclick="cobCliAdd()">+ Adicionar número</button>${!ls.length&&g?`<button class="btn ghost" onclick="cobDoGrupo('${esc(c.id)}');cobCliRender()">↺ Usar o do grupo (${esc(onbFone(g.numero))})</button>`:''}</div>`:''}
+  </div>`;
+}
+function cobCliSet(i,k,v){const c=clientById(openClientId);if(!c||!podeAlterar())return;const x=(c.cobWhats||[])[i];if(!x)return;
+  x[k]=k==='numero'?onbDig(v):String(v||'').trim().slice(0,60);touch(c);saveData();if(k==='numero')cobCliRender();}
+function cobCliAdd(){const c=clientById(openClientId);if(!c||!podeAlterar())return;if(!Array.isArray(c.cobWhats))c.cobWhats=[];c.cobWhats.push({nome:'',numero:''});touch(c);saveData();cobCliRender();}
+function cobCliDel(i){const c=clientById(openClientId);if(!c||!podeAlterar())return;c.cobWhats.splice(i,1);touch(c);saveData();cobCliRender();}
 function painelRange(){
   const today=new Date();
   if(painelPeriod==='mes'){const s=new Date(today.getFullYear(),today.getMonth(),1),e=new Date(today.getFullYear(),today.getMonth()+1,0);return {from:iso(s),to:iso(e)};}

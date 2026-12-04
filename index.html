@@ -1610,7 +1610,7 @@ function mergeStates(remote,local){
     ...remote, ...local,
     users:cfgSrc.users, types:cfgSrc.types, checklist:cfgSrc.checklist, prjDuracoes:cfgSrc.prjDuracoes, prjRespPadrao:cfgSrc.prjRespPadrao, koPdfUrl:cfgSrc.koPdfUrl, doisFatores:cfgSrc.doisFatores,
     driveRoot:cfgSrc.driveRoot, driveTree:cfgSrc.driveTree, driveShares:cfgSrc.driveShares, driveTemplates:cfgSrc.driveTemplates,
-    onb:cfgSrc.onb,
+    onb:cfgSrc.onb, scrmMsgs:cfgSrc.scrmMsgs,
     cfgUpdatedAt:Math.max(local.cfgUpdatedAt||0,remote.cfgUpdatedAt||0),
     events:mergeArrById(remote.events,local.events,tomb.events),
     clients:mergeArrById(remote.clients,local.clients,tomb.clients),
@@ -7334,11 +7334,21 @@ function scrmLista(){
   return state.clients.filter(c=>c.status!=='arquivado'&&!clientInterno(c)).map(scrmInfo).filter(Boolean);
 }
 function scrmBadge(){try{if(!saldosCache)return 0;return scrmLista().filter(o=>o.col==='cobrar'||o.alerta).length;}catch(e){return 0;}}
+/* ✏️ 04/12/2026: as mensagens de saldo podem ser editadas na própria aba (state.scrmMsgs). {saldo} e {dias} são trocados sozinhos. */
+const SCRM_MSG_PADRAO={
+  zero:'Olá! Tudo bem? 😊 O saldo da conta de anúncios acabou. Como as campanhas voltam na segunda, já vale deixar o *saldo garantido* para a próxima semana: assim a performance melhora. 🚀',
+  baixo:'Oi! Tudo bem? 😊 O saldo da conta de anúncios está em *{saldo}*, o que dá para mais ou menos *{dias}*. Para os anúncios não pararem, consegue fazer uma recarga? Quando fizer, me avisa aqui. 🙏'};
+const scrmMsgTxt=k=>((state.scrmMsgs&&state.scrmMsgs[k])||SCRM_MSG_PADRAO[k]);
 function scrmMsg(o){
   const n=o.dias!=null?Math.max(0,Math.floor(o.dias)):null;
-  return o.s<=0?`Oi! Tudo bem? 😊 O saldo da conta de anúncios *acabou* e os anúncios estão parados. Consegue fazer uma recarga hoje para voltarem a rodar? Quando fizer, me avisa aqui. 🙏`
-    :`Oi! Tudo bem? 😊 Passando para avisar que o saldo da conta de anúncios está em *${fmtBRL(o.s)}*${n!=null?`, o que dá para mais ou menos *${n<=1?'1 dia':n+' dias'}*`:''}. Para os anúncios não pararem, consegue fazer uma recarga? Quando fizer, me avisa aqui. 🙏`;
+  return scrmMsgTxt(o.s<=0?'zero':'baixo').replace(/\{saldo\}/g,fmtBRL(o.s)).replace(/\{dias\}/g,n==null?'alguns dias':(n<=1?'1 dia':n+' dias'));
 }
+function scrmMsgSalvar(){
+  if(!canManage())return;const z=($('#scrmMz')||{}).value,b=($('#scrmMb')||{}).value;
+  state.scrmMsgs={zero:String(z||'').trim()||SCRM_MSG_PADRAO.zero,baixo:String(b||'').trim()||SCRM_MSG_PADRAO.baixo};
+  state.cfgUpdatedAt=Date.now();saveData();toast('✅ Mensagens salvas');renderSaldosInner();
+}
+function scrmMsgPadrao(){if(!confirm('Voltar as duas mensagens para o texto padrão?'))return;delete state.scrmMsgs;state.cfgUpdatedAt=Date.now();saveData();toast('↩️ Mensagens padrão');renderSaldosInner();}
 function renderSaldos(app){
   if(!saldosLoaded)loadSaldos();if(!liveLoaded)loadLive();if(!painelLoaded)loadPainel();
   app.insertAdjacentHTML('beforeend','<div id="scrmWrap"></div>');renderSaldosInner();
@@ -7400,6 +7410,14 @@ function renderSaldosInner(){
       <select class="t" style="width:auto" onchange="scrmFiltro=this.value;renderSaldosInner()"><option value="todos">Todos os gestores</option><option value="meus" ${scrmFiltro==='meus'?'selected':''}>Só os meus</option>${gNomes.map(u=>`<option value="${esc(u)}" ${scrmFiltro===u?'selected':''}>${esc(respName(u))}</option>`).join('')}</select>
       <span class="empty-hint" style="margin:0">Saldo atualizado ${esc(upd)} · gasto por dia = média dos últimos dias</span>
     </div>
+    <details class="scrm-det" style="margin:0 0 12px"><summary>✏️ Editar as mensagens de saldo</summary>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;margin-top:10px">
+        <label style="display:flex;flex-direction:column;gap:6px"><b>⛔ Saldo acabou</b><textarea class="t" id="scrmMz" style="min-height:110px">${esc(scrmMsgTxt('zero'))}</textarea></label>
+        <label style="display:flex;flex-direction:column;gap:6px"><b>⚠️ Saldo baixo</b><textarea class="t" id="scrmMb" style="min-height:110px">${esc(scrmMsgTxt('baixo'))}</textarea></label>
+      </div>
+      <div class="empty-hint" style="margin:6px 0 8px">Use <b>{saldo}</b> para o valor e <b>{dias}</b> para quantos dias ainda dá. *texto* fica em negrito no WhatsApp.</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" onclick="scrmMsgSalvar()">Salvar mensagens</button><button class="btn ghost" onclick="scrmMsgPadrao()">↩️ Voltar ao padrão</button></div>
+    </details>
     ${alertas.length?`<div class="scrm-alerta"><b>⚠️ Para o gestor de tráfego olhar:</b> pagou há poucos dias e o saldo já está quase no fim. Veja se a campanha tem problema.<div class="scrm-board" style="margin-top:8px">${alertas.map(card).join('')}</div></div>`:''}
     <div class="scrm-board">
       ${col('cobrar','🔴 Cobrar hoje')}${col('aguardando','💬 Cobrado · aguardando',`cobra de novo após ${SCRM.reCobrar} dias`)}${col('combinado','📅 Dia combinado')}${col('pago','✅ Pagou há pouco')}

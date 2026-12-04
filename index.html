@@ -4108,24 +4108,65 @@ function onbNumHTML(){
       ${op('grupos','Número de criação (recomendado)','Chip só para criar grupos. Protege o número do CS de ser bloqueado.')}
       ${op('cs','Número do CS','O mesmo número da enquete e das vitórias.')}
     </div>
-    ${rastSenha()?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center">
-      ${n.grupos.estado==='open'?`<button class="btn ghost" onclick="onbNumDesligar()">Desconectar o número de criação</button>`
-        :`<button class="btn primary" onclick="onbNumConectar(false)">📷 Conectar o número de criação (QR Code)</button>
-          <input class="t" id="onbNumIn" style="max-width:190px" inputmode="tel" placeholder="ou o número com DDD"><button class="btn" onclick="onbNumConectar(true)">Gerar código</button>`}
-      <button class="btn ghost" onclick="onbNumCarregar()">↻ Conferir</button></div>`:''}
-    ${n.qr?`<div style="margin-top:12px;display:flex;gap:14px;align-items:center;flex-wrap:wrap"><img src="${n.qr}" alt="QR Code" style="width:220px;height:220px;background:#fff;border-radius:12px;padding:8px">
-      <div class="empty-hint" style="margin:0;max-width:300px">No celular do <b>número de criação</b>: WhatsApp → ⋮ → <b>Dispositivos conectados</b> → <b>Conectar dispositivo</b> → aponte para o QR Code. Ele se atualiza sozinho.</div></div>`:''}
-    ${n.codigo?`<div style="margin-top:12px"><div style="font:800 28px monospace;letter-spacing:6px;color:var(--brand)">${esc(n.codigo)}</div>
-      <div class="empty-hint" style="margin:4px 0 0">No celular: WhatsApp → ⋮ → <b>Dispositivos conectados</b> → <b>Conectar com número de telefone</b> → digite este código.</div></div>`:''}
-    ${n.erro?`<div style="color:var(--danger);margin-top:8px;font-size:13px">⚠️ ${esc(n.erro)}</div>`:''}
-    <div class="empty-hint" style="margin:10px 0 0">Se o número escolhido estiver bloqueado pelo WhatsApp, o Gestão oferece criar pelo outro na hora.</div>
+    <div class="empty-hint" style="margin:10px 0 0">Para conectar ou desconectar, use <b>📱 Números de WhatsApp</b>, logo acima. Se o número escolhido estiver bloqueado pelo WhatsApp, o Gestão oferece criar pelo outro na hora.</div>
+  </div>`;
+}
+/* 📱 04/12/2026 — OS 3 NÚMEROS DO ROBÔ NUM LUGAR SÓ (Configurações): CS (floow-enquete), criação de grupos (floow-grupos), cobrança (floow-cobranca) */
+async function cobInstCarregar(){if(!rastSenha())return;try{cobInst=await rastCall({acao:'cob_inst_estado'});}catch(e){cobInst={erro:e.message};}numCfgRender();}
+function numSenha(){const v=(($('#numSenhaIn')||{}).value||'').trim();if(!v)return;try{localStorage.setItem('floow-rastreio-senha',v);}catch(e){}onbNum.lido=false;onbNumCarregar();cobInstCarregar();}
+let numCs={qr:null,codigo:null},numCsTimer=null;
+async function numCsConectar(porNumero){
+  let numero='';if(porNumero){numero=onbDig(($('#numCsIn')||{}).value);if(numero.length<10){toast('Digite o número do CS com DDD');return;}}
+  try{toast(numero?'Gerando o código…':'Gerando o QR Code…');const j=await rastCall(Object.assign({acao:'enq_conectar'},numero?{numero}:{}));
+    if(j.estado==='open'){numCs={qr:null,codigo:null};onbNumCarregar();return;}
+    numCs={qr:j.qr||null,codigo:j.codigo||null};if(numero&&!j.codigo)toast('⚠️ O código não veio. Tente de novo em alguns segundos ou use o QR Code.');numCfgRender();
+    clearInterval(numCsTimer);let k=0;
+    numCsTimer=setInterval(async()=>{k++;if(!$('#numCfg')||k>45){clearInterval(numCsTimer);numCs={qr:null,codigo:null};numCfgRender();return;}
+      try{const e=await rastCall({acao:'enq_estado'});if(e.estado==='open'){clearInterval(numCsTimer);numCs={qr:null,codigo:null};toast('✅ Número do CS conectado');onbNumCarregar();}}catch(x){}},4000);
+  }catch(e){toast('⚠️ '+e.message);}
+}
+async function numCsDesligar(){if(!confirm('Desconectar o número do CS do servidor? A enquete, as vitórias e as boas-vindas param até conectar de novo. (O WhatsApp dele continua normal no celular.)'))return;await rastCall({acao:'enq_desconectar'}).catch(()=>{});onbNumCarregar();}
+function numCfgRender(){
+  const box=$('#numCfg');if(!box)return;
+  if(!rastSenha()){box.innerHTML=`<div class="cfg-card" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span style="margin-right:auto">Digite a senha da FLOOW uma vez neste computador para ver e conectar os números.</span>
+    <input class="t" type="password" id="numSenhaIn" style="max-width:200px" placeholder="Senha da FLOOW"><button class="btn primary" onclick="numSenha()">Entrar</button></div>`;return;}
+  const n=onbNum,ci=cobInst;
+  const st=(x,lendo)=>lendo?'<span class="empty-hint" style="margin:0">conferindo…</span>'
+    :x&&x.estado==='open'?`<span style="color:#36d399;font-weight:700">🟢 Conectado</span>${x.numero?' <span class="empty-hint" style="margin:0">· '+esc(onbFone(String(x.numero).replace(/^55(?=\d{10,11}$)/,'')))+(x.nome?' · '+esc(x.nome):'')+'</span>':''}`
+    :'<span style="color:#f2675c;font-weight:700">🔴 Desconectado</span>';
+  const conecta=(qr,cod,quem)=>`${qr?`<div style="margin-top:10px;display:flex;gap:14px;align-items:center;flex-wrap:wrap"><img src="${qr}" alt="QR Code" style="width:200px;height:200px;background:#fff;border-radius:12px;padding:8px">
+      <div class="empty-hint" style="margin:0;max-width:300px">No celular ${quem}: WhatsApp → ⋮ → <b>Dispositivos conectados</b> → <b>Conectar dispositivo</b> → aponte para o QR Code. Ele se atualiza sozinho.</div></div>`:''}
+    ${cod?`<div style="margin-top:10px"><div style="font:800 28px monospace;letter-spacing:6px;color:var(--brand)">${esc(cod)}</div>
+      <div class="empty-hint" style="margin:4px 0 0">No celular ${quem}: WhatsApp → ⋮ → <b>Dispositivos conectados</b> → <b>Conectar com número de telefone</b> → digite este código.</div></div>`:''}`;
+  const linha=(ico,tit,sub,stat,acoes,extra)=>`<div style="padding:12px 0;border-top:1px solid var(--line)">
+    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+      <span style="font-size:22px">${ico}</span>
+      <span style="flex:1;min-width:220px"><b>${tit}</b><br><span class="empty-hint" style="margin:0">${sub}</span><br>${stat}</span>
+      <span style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${acoes}</span></div>${extra||''}</div>`;
+  const gOn=n.grupos&&n.grupos.estado==='open',cOn=ci&&ci.estado==='open';
+  box.innerHTML=`<div class="cfg-card" style="padding-top:4px">
+    ${linha('🎧','Número do CS','Enquete de sexta, vitórias do dia e boas-vindas nos grupos.',st(n.cs,!n.lido),
+      !isAdmin()?'<span class="empty-hint" style="margin:0">só o admin conecta</span>'
+      :n.cs&&n.cs.estado==='open'?`<button class="btn ghost" onclick="numCsDesligar()">Desconectar</button>`
+        :`<button class="btn primary" onclick="numCsConectar(false)">📷 QR Code</button><input class="t" id="numCsIn" style="max-width:170px" inputmode="tel" placeholder="Número com DDD"><button class="btn" onclick="numCsConectar(true)">Gerar código</button>`,
+      conecta(numCs.qr,numCs.codigo,'do <b>CS</b>'))}
+    ${linha('🚀','Número de criação de grupos','Chip só para criar os grupos de onboarding.',st(n.grupos,!n.lido),
+      gOn?`<button class="btn ghost" onclick="onbNumDesligar()">Desconectar</button>`
+        :`<button class="btn primary" onclick="onbNumConectar(false)">📷 QR Code</button><input class="t" id="onbNumIn" style="max-width:170px" inputmode="tel" placeholder="Número com DDD"><button class="btn" onclick="onbNumConectar(true)">Gerar código</button>`,
+      conecta(n.qr,n.codigo,'do <b>número de criação</b>'))}
+    ${linha('💸','Número de cobrança','Gestão de anúncios: manda o PIX e os lembretes. As respostas dos clientes chegam no celular dessa pessoa.',st(ci,ci==null),
+      cOn?`<button class="btn ghost" onclick="cobInstDesligar()">Desconectar</button>`
+        :`<button class="btn primary" onclick="cobInstConectar(false)">📷 QR Code</button><input class="t" id="cobInstIn" style="max-width:170px" inputmode="tel" placeholder="Número com DDD"><button class="btn" onclick="cobInstConectar(true)">Gerar código</button>`,
+      conecta(cobInstQr,cobInstCod,'de <b>quem cobra</b>'))}
+    ${n.erro||(ci&&ci.erro)?`<div style="color:var(--danger);margin-top:8px;font-size:13px">⚠️ ${esc(n.erro||ci.erro)}</div>`:''}
+    <div style="margin-top:8px"><button class="btn ghost" onclick="onbNumCarregar();cobInstCarregar()">↻ Conferir os 3</button></div>
   </div>`;
 }
 async function onbNumCarregar(){
   if(!rastSenha())return;onbNum.carregando=true;
   try{const j=await rastCall({acao:'onb_inst_estado'});onbNum.cs=j.cs||{};onbNum.grupos=j.grupos||{};onbNum.erro='';}
   catch(e){onbNum.erro=e.message;}
-  onbNum.carregando=false;onbNum.lido=true;onbCfgRender();
+  onbNum.carregando=false;onbNum.lido=true;onbCfgRender();numCfgRender();
 }
 async function onbNumConectar(porNumero){
   let numero='';
@@ -4133,7 +4174,7 @@ async function onbNumConectar(porNumero){
   try{toast(numero?'Gerando o código…':'Gerando o QR Code…');
     const j=await rastCall(Object.assign({acao:'onb_inst_conectar'},numero?{numero}:{}));
     if(j.estado==='open'){onbNum.qr=null;onbNum.codigo=null;onbNumCarregar();return;}
-    onbNum.qr=j.qr||null;onbNum.codigo=j.codigo||null;onbCfgRender();
+    onbNum.qr=j.qr||null;onbNum.codigo=j.codigo||null;numCfgRender();
     clearInterval(onbNumTimer);let k=0;
     onbNumTimer=setInterval(async()=>{k++;if(!$('#onbCfg')||k>45){clearInterval(onbNumTimer);return;}
       try{const e=await rastCall({acao:'onb_inst_estado'});if(e.grupos&&e.grupos.estado==='open'){clearInterval(onbNumTimer);onbNum.qr=null;onbNum.codigo=null;toast('✅ Número de criação conectado');onbNumCarregar();}}catch(x){}},4000);
@@ -6195,6 +6236,9 @@ function renderConfig(app){
     <div id="checkList"></div>
     <button class="btn ghost cfg-add" onclick="addCheck()">+ Adicionar entrega</button>
 
+    ${canManage()?`<div class="cfg-sec-h" id="numCfgSec">📱 Números de WhatsApp <span class="cfg-side">os 3 números do robô no servidor · conecte e confira aqui</span></div>
+    <div id="numCfg"></div>`:''}
+
     ${canManage()?`<div class="cfg-sec-h">🚀 Grupo de onboarding <span class="cfg-side">quem entra no grupo novo do cliente e as mensagens de boas-vindas (salva sozinho)</span></div>
     <div id="onbCfg"></div>`:''}
 
@@ -6208,7 +6252,7 @@ function renderConfig(app){
     <div class="modal-actions" style="max-width:320px"><button class="btn primary" style="flex:1;justify-content:center" onclick="saveConfig()">Salvar tudo</button></div>`);
   renderCfgList();renderTypesList();renderCheckList();renderGcalConfig();renderDriveConfig();
   renderRotinasCfg();
-  if(canManage())onbCfgRender();
+  if(canManage()){onbCfgRender();numCfgRender();if(rastSenha())cobInstCarregar();}
   if(isAdmin()&&window.floowRpc)loadBackups();
 }
 /* ---------- 🛟 Cópias de segurança (só admin) ----------
@@ -7566,19 +7610,9 @@ function cobPainel(){
   const cliDe=code=>state.clients.find(x=>rastCod(x.code)===String(code));
   const nomeCli=(e,c)=>`<span class="ccode">#${esc(e.code)}</span> <b>${esc(c?c.name:e.cliente||'')}</b>`;
   const pill=cobInst==null?'<span class="cob-pill"><i style="background:var(--txt-faint);box-shadow:none"></i>conferindo…</span>'
-    :on?`<span class="cob-pill" title="Número de cobrança" onclick="cobConn=!cobConn;renderSaldosInner()"><i></i>${esc(i.nome||'Conectado')}${i.numero?' · '+fone(i.numero):''}</span>`
-    :'<span class="cob-pill off" onclick="cobConn=true;renderSaldosInner()"><i></i>Número desconectado</span>';
-  const conn=!canManage()||!(cobConn||cobInstQr||cobInstCod||(cobInst&&!on))?'':`<div class="cob-conn">
-    ${on?`<span style="font-size:13px;margin-right:auto">🟢 Cobrando pelo WhatsApp de <b>${esc(i.nome||'')}</b> ${fone(i.numero)}. As respostas dos clientes chegam no celular dessa pessoa.</span>
-      <button class="cob-chip" onclick="cobInstDesligar()">Desconectar</button>`
-    :`<span style="font-size:13px;margin-right:auto"><b>Conecte o WhatsApp de quem cobra</b><br><span style="color:var(--txt-faint);font-size:12px">QR Code (com a pessoa do lado) ou código de 8 letras pelo número dela</span></span>
-      <button class="btn primary" onclick="cobInstConectar(false)">📷 QR Code</button>
-      <input class="t" id="cobInstIn" style="max-width:160px" inputmode="tel" placeholder="Número com DDD"><button class="btn" onclick="cobInstConectar(true)">Gerar código</button>`}
-    ${cobInstQr?`<div style="flex-basis:100%;display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:6px"><img src="${cobInstQr}" alt="QR Code" style="width:200px;height:200px;background:#fff;border-radius:12px;padding:8px">
-      <span style="font-size:12.5px;color:var(--txt-dim);max-width:300px">No celular de quem cobra: WhatsApp → ⋮ → <b>Dispositivos conectados</b> → <b>Conectar dispositivo</b> → aponte para o QR Code.</span></div>`:''}
-    ${cobInstCod?`<div style="flex-basis:100%;margin-top:6px"><div style="font:800 28px monospace;letter-spacing:6px;color:var(--brand)">${esc(cobInstCod)}</div>
-      <span style="font-size:12.5px;color:var(--txt-dim)">Mande este código para a pessoa. No celular dela: WhatsApp → ⋮ → <b>Dispositivos conectados</b> → <b>Conectar com número de telefone</b>.</span></div>`:''}
-  </div>`;
+    :on?`<span class="cob-pill" title="Número de cobrança · conectar/desconectar em Configurações → 📱 Números de WhatsApp"${canManage()?' onclick="cobIrNumeros()"':''}><i></i>${esc(i.nome||'Conectado')}${i.numero?' · '+fone(i.numero):''}</span>`
+    :`<span class="cob-pill off" title="Conectar em Configurações → 📱 Números de WhatsApp"${canManage()?' onclick="cobIrNumeros()"':''}><i></i>Número desconectado${canManage()?' · conectar ›':''}</span>`;
+  const conn='';
   let corpo='';
   if(cobAba==='resolver')corpo=ge.map(e=>{const c=cliDe(e.code),cid=c?esc(c.id):'';return `<div class="cob-it"><span class="q">${nomeCli(e,c)} <small>· PIX ${e.valor?fmtBRL(Number(e.valor))+' ':''}de ${esc(cobDia(e.enviado_em))}${e.contato?' · '+esc(e.contato):''} · 2 lembretes sem pagar</small></span>
       ${c?`<button class="cob-chip" onclick="scrmAcao('${cid}','pagou')">✅ Pagou</button><button class="cob-chip" onclick="scrmAcao('${cid}','combinou')">📅 Combinou</button>`:''}<button class="cob-chip" onclick="cobResolver('${esc(e.code)}')">✔️ Resolvido</button></div>`;}).join('')||'<div class="cob-nada">Ninguém para o gestor resolver. 🎉</div>';
@@ -7634,14 +7668,15 @@ async function cobInstConectar(porNumero){
   let numero='';if(porNumero){numero=onbDig(($('#cobInstIn')||{}).value);if(numero.length<10){toast('Digite o número de cobrança com DDD');return;}}
   try{toast(numero?'Gerando o código…':'Gerando o QR Code…');
     const j=await rastCall(Object.assign({acao:'cob_inst_conectar'},numero?{numero}:{}));
-    if(j.estado==='open'){cobInstQr=cobInstCod=null;cobCarregar();return;}
-    cobInstQr=j.qr||null;cobInstCod=j.codigo||null;renderSaldosInner();
+    if(j.estado==='open'){cobInstQr=cobInstCod=null;cobInstCarregar();return;}
+    cobInstQr=j.qr||null;cobInstCod=j.codigo||null;numCfgRender();
     clearInterval(cobInstTimer);let k=0;
-    cobInstTimer=setInterval(async()=>{k++;if(!$('#scrmWrap')||k>45){clearInterval(cobInstTimer);cobInstQr=cobInstCod=null;return;}
-      try{const e=await rastCall({acao:'cob_inst_estado'});if(e.estado==='open'){clearInterval(cobInstTimer);cobInstQr=cobInstCod=null;toast('✅ Número de cobrança conectado');cobCarregar();}}catch(x){}},4000);
+    cobInstTimer=setInterval(async()=>{k++;if(!$('#numCfg')||k>45){clearInterval(cobInstTimer);cobInstQr=cobInstCod=null;numCfgRender();return;}
+      try{const e=await rastCall({acao:'cob_inst_estado'});if(e.estado==='open'){clearInterval(cobInstTimer);cobInstQr=cobInstCod=null;toast('✅ Número de cobrança conectado');cobInstCarregar();}}catch(x){}},4000);
   }catch(e){toast('⚠️ '+e.message);}
 }
-async function cobInstDesligar(){if(!confirm('Desconectar o número de cobrança do servidor? (o WhatsApp continua normal no celular, mas o robô para de cobrar)'))return;await rastCall({acao:'cob_inst_desconectar'}).catch(()=>{});cobCarregar();}
+async function cobInstDesligar(){if(!confirm('Desconectar o número de cobrança do servidor? (o WhatsApp continua normal no celular, mas o robô para de cobrar)'))return;await rastCall({acao:'cob_inst_desconectar'}).catch(()=>{});cobInstCarregar();}
+function cobIrNumeros(){setTab('config');setTimeout(()=>{const s=$('#numCfgSec');if(s)s.scrollIntoView({behavior:'smooth',block:'start'});},150);}
 async function cobResolver(code){
   const r=prompt('O que foi resolvido? (ex.: falei com a dona, paga segunda)','');if(r===null)return;
   try{await rastCall({acao:'cob_status',code,status:'resolvido',quem:respName(myMember())+(r.trim()?': '+r.trim().slice(0,40):'')});

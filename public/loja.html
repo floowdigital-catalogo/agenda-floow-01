@@ -422,7 +422,41 @@ nav.tab button.mais-btn{box-shadow:0 10px 24px rgba(245,180,0,.35),0 0 0 5px var
   nav.tab .side-h{justify-content:center;padding:6px 10px 16px}.side-logo{width:150px;height:auto;display:block}
   .side-sec{color:var(--faint);margin:16px 9px 4px}
   .toast{left:calc(50% + 121px)}
-}</style>
+}
+/* 💳 PDV · venda no balcão (05/12/2026) */
+.pdv-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pdv-vend{height:40px;border-radius:12px;border:1px solid var(--line);background:var(--blue-bg);color:var(--blue);font-weight:800;font-size:14px;padding:0 10px;margin-left:auto;max-width:230px}
+.pdv-busca{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px}
+.pdv-busca .btn{height:52px}
+.pdv-cats{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}.pdv-cats::-webkit-scrollbar{display:none}
+.pdv-cats .chip{flex:none;cursor:pointer}.pdv-cats .chip.on{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.pdv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
+.pdv-p{all:unset;cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;box-sizing:border-box}
+.pdv-p:active{transform:scale(.97)}.pdv-p .ft{aspect-ratio:1/1;background:#20242c center/cover no-repeat;display:grid;place-items:center;font-size:30px;color:var(--mut)}
+.pdv-p .tx{padding:8px 10px 10px;display:flex;flex-direction:column;gap:2px}.pdv-p b{font-size:13px;line-height:1.25;max-height:32px;overflow:hidden}
+.pdv-p .pr{color:var(--brand);font-weight:800;font-size:14px}.pdv-p small{font-size:11.5px;color:var(--mut)}.pdv-p small.low{color:var(--bad)}
+.pdv-p.sem{opacity:.55}
+.pdv-cart{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.pdv-it{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.pdv-it small{display:block;color:var(--mut);font-size:12px}.pdv-it .qt button{width:30px;height:30px;border-radius:9px;border:1px solid var(--line);background:var(--card2);color:var(--txt);font-weight:800}
+.pdv-ln{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;color:var(--mut)}
+.pdv-ln .in{height:42px;max-width:130px;text-align:right;font-size:15px}
+.pdv-tot{display:flex;justify-content:space-between;align-items:baseline}.pdv-tot b{font-size:30px;font-weight:800}
+.pdv-fm{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.pdv-fm button{all:unset;cursor:pointer;text-align:center;border:1px solid var(--line);border-radius:12px;padding:10px 2px;font-size:12.5px;font-weight:700;background:var(--card2)}
+.pdv-fm button.on{border-color:var(--brand);color:var(--brand);background:var(--warn-bg)}
+.pdv-pg{border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.pdv-troco{background:var(--ok-bg);color:var(--ok);border-radius:12px;padding:9px 12px;font-size:14px;font-weight:700}
+.pdv-erro{background:var(--bad-bg);color:var(--bad);border-radius:12px;padding:9px 12px;font-size:13.5px;font-weight:700}
+.pdv-bar{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:19;height:56px;border-radius:16px;border:0;background:var(--brand);color:var(--brand-ink);font:inherit;font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.pdv-kp{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pdv-kp div{background:var(--card2);border-radius:14px;padding:11px 13px}.pdv-kp b{display:block;font-size:20px}.pdv-kp span{font-size:12px;color:var(--mut)}
+.pdv-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.pdv-bar2{height:6px;border-radius:9px;background:var(--card2);margin-top:5px}.pdv-bar2 i{display:block;height:6px;border-radius:9px;background:var(--brand)}
+.pdv-var{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px}
+.pdv-var button{all:unset;cursor:pointer;text-align:center;border:1px solid var(--line);border-radius:12px;padding:10px 4px;background:var(--card2);font-weight:800;font-size:14px}
+.pdv-var button small{display:block;font-weight:600;font-size:11.5px;color:var(--mut)}.pdv-var button.z{opacity:.45}
+@media (min-width:1000px){.pdv-wrap{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:18px;align-items:start}.pdv-wrap .pdv-cart{position:sticky;top:14px}.pdv-bar{display:none}}
+</style>
 </head>
 <body>
 <div class="app" id="app"></div>
@@ -564,10 +598,12 @@ async function carregar(){
     else if(a==='produtos'){const r=await chamar('app_produtos');st.dados.produtos=r.produtos;st.coresPlanilha=!!r.cores_planilha;st.corFoto=!!r.cor_foto;}
     else if(a==='excursoes')st.dados.excursoes=(await chamar('app_excursoes',{uf:st.uf})).excursoes;
     else if(a==='projeto'||a==='mais')st.dados.projeto=await chamar('app_projeto');
+    else if(a==='pdv'){pdvE();st.dados.pdv=await chamar('app_pdv');if(st.pdv.aba==='vendas')pdvVendasCarregar();if(st.pdv.aba==='caixa')pdvCaixaCarregar();}
     else if(a==='fabrica'){const r=await chamar('app_fabrica');st.dados.fab=r;if(st.fabAba==='separar')sepCarregar();if(st.fabAba==='mov'&&!st.dados.mov)movCarregar();if(st.fabEd&&st.fabPeca){const p=(r.produtos||[]).find(x=>x.id===st.fabPeca);if(p)st.fabEd=Object.assign({},p.estoque);}}
     if(st.aba!==a)return; // trocou de tela enquanto carregava
     render();
     if(a==='projeto')projMarcarVisto();
+    if(a==='pdv'&&st.pdv.aba==='vender')pdvFocar();
     if(a==='inicio')perguntasCarregar();
     if((a==='inicio'||a==='pedidos')&&!st.dados.produtos)prodsGarantir().then(()=>{if(st.aba===a&&!document.querySelector('.sheet')&&!document.querySelector('.card.ped details[open]'))render();}).catch(()=>{}); // 🖼️ fotos das peças nos pedidos
     if(a==='inicio'&&tourI<0)setTimeout(()=>tourIniciar(false),500); // 1ª vez no app: tour
@@ -575,7 +611,7 @@ async function carregar(){
 }
 function somaDias(s,n){const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10);}
 // telas: 4 abas embaixo (Início, Pedidos, Produtos, Mais) + o botão + (registrar venda); o resto fica dentro de Mais
-const SOB_MAIS=['projeto','excursoes','playbook','clientes','relatorios','historico','config','compartilhar','dados','info','suporte'];
+const SOB_MAIS=['projeto','excursoes','playbook','clientes','relatorios','historico','config','compartilhar','dados','info','suporte','pdv'];
 const SOB_CONFIG=['compartilhar','dados','info'];
 const ANTIGAS={vendas:'pedidos',site:'produtos',registrar:'vender'}; // nomes do layout anterior
 function ir(aba,sub){aba=sub?(ANTIGAS[sub]||sub):(ANTIGAS[aba]||aba);st.aba=aba;render();carregar();window.scrollTo(0,0);}
@@ -914,6 +950,7 @@ function telaMais(){
   const ini=String(S.nome||'?').trim().split(/\s+/).map(x=>x[0]).slice(0,2).join('').toUpperCase();
   return `<div class="mh"><div class="mh-top"><div class="logo mh-logo">${S.logo?`<img src="${esc(S.logo)}" alt="">`:esc(ini)}</div><div style="min-width:0"><b>${esc(S.nome||'')}</b><small>${esc(S.email||'')}</small></div></div>
       <div class="mh-acts"><a class="btn pri" href="${esc(linkCatalogo())}" target="_blank" rel="noopener">🛍️ Visitar loja</a><button class="btn" onclick="ir('compartilhar')">🔗 Compartilhar</button></div></div>
+    <button class="mi" style="background:var(--warn-bg);border:1px solid var(--brand);border-radius:18px" onclick="ir('pdv')"><span class="ic">💳</span><span class="tx">Venda no balcão (PDV)<small>Vender na loja física com o mesmo estoque do catálogo</small></span><span class="seta">›</span></button>
     ${sec('Atalhos')}<div class="mg2">
       ${tile('projeto','📅','#8FB0FF','Seu projeto','Agenda com a FLOOW',n)}
       ${tile('clientes','💬','#36D399','Chamar de volta','Clientes que sumiram')}
@@ -924,6 +961,328 @@ function telaMais(){
     ${sec('Configurações')}<div class="lista">${it('dados','🏬','Dados da loja','WhatsApp, pedido mínimo, endereço')}${it('info','🔔','Aviso e ajuda',av)}${it('suporte','🎧','Suporte FLOOW','Fale com o time da FLOOW')}${S.lojas&&S.lojas.length>1?`<button class="mi" onclick="trocarLoja()"><span class="ic">🔁</span><span class="tx">Trocar de loja<small>Você tem acesso a ${S.lojas.length} lojas</small></span><span class="seta">›</span></button>`:''}</div>
     <button class="link" style="color:var(--bad);margin:14px auto 4px;display:block" onclick="if(confirm('Sair do app neste aparelho?'))sair()">↩ Sair do app</button>`;
 }
+// 💳 PDV · VENDA NO BALCÃO (05/12/2026): vender no ponto físico com o MESMO estoque do catálogo.
+// Produto com código de barras: bipa (leitor USB/câmera); sem código: toca na foto; fora do cadastro: item avulso.
+// Vários vendedores (ou só o dono), pagamento dividido, desconto, troco, caixa do dia (abrir/fechar) e comprovante no WhatsApp.
+const PDV_FORMAS=[['pix','⚡ PIX'],['dinheiro','💵 Dinheiro'],['debito','💳 Débito'],['credito','💳 Crédito']];
+const pdvFormaNome=f=>(PDV_FORMAS.find(x=>x[0]===f)||[0,'Outro'])[1];
+const PDV_ABAS=[['vender','🛒 Vender'],['vendas','🧾 Vendas'],['caixa','💰 Caixa'],['ajustes','👤 Equipe']];
+// leitor USB/bluetooth: mesmo com o cursor fora do campo de busca, o que for bipado (rápido + Enter) vira produto
+let pdvBuf='',pdvBufEm=0;
+document.addEventListener('keydown',ev=>{
+  if(!S||st.aba!=='pdv'||!st.pdv||st.pdv.aba!=='vender'||document.querySelector('.sheet'))return;
+  const t=ev.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'))return;
+  const agora=Date.now();if(agora-pdvBufEm>80)pdvBuf='';pdvBufEm=agora;
+  if(ev.key==='Enter'){if(pdvBuf.length>=4){ev.preventDefault();const c=pdvBuf;pdvBuf='';pdvBipe(c);}return;}
+  if(ev.key.length===1)pdvBuf+=ev.key;
+});
+const r2=x=>Math.round((Number(x)||0)*100)/100;
+const pdvNum=s=>{s=String(s==null?'':s).replace(/[^\d,.]/g,'');if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');const n=Number(s);return isFinite(n)?n:0;};
+function pdvE(){
+  if(!st.pdv||st.pdv.code!==S.code){let vend='';try{vend=localStorage.getItem('floow-pdv-vend-'+S.code)||'';}catch(e){}
+    st.pdv={code:S.code,aba:'vender',itens:[],desc:'',descPct:false,pags:[{forma:'pix',valor:''}],recebido:'',cliente:'',whats:'',cat:'',busca:'',vend,dia:hoje()};}
+  return st.pdv;
+}
+const pdvD=()=>st.dados.pdv;
+const pdvProd=id=>((pdvD()&&pdvD().produtos)||[]).find(p=>p.id===id);
+const pdvCtrl=p=>!!(pdvD()&&pdvD().fabrica&&p&&fabControla(p));
+const pdvNoCarrinho=(id,k)=>pdvE().itens.filter(i=>i.id===id&&(k==null||fabK(i.cor,i.tam)===k)).reduce((s,i)=>s+i.qtd,0);
+const pdvSub=()=>r2(pdvE().itens.reduce((s,i)=>s+i.qtd*(Number(i.preco)||0),0));
+const pdvDesc=()=>{const e=pdvE(),v=pdvNum(e.desc),s=pdvSub();return Math.min(s,Math.max(0,r2(e.descPct?s*v/100:v)));};
+const pdvTotal=()=>r2(pdvSub()-pdvDesc());
+function pdvPags(){ // o último pagamento é sempre "o resto"
+  const e=pdvE(),t=pdvTotal(),n=e.pags.length;let soma=0;
+  const ls=e.pags.map((p,i)=>{const v=i<n-1?r2(pdvNum(p.valor)):0;soma+=v;return {forma:p.forma,valor:v};});
+  ls[n-1].valor=r2(t-soma);return ls;
+}
+function pdvTroco(){const din=pdvPags().filter(p=>p.forma==='dinheiro').reduce((s,p)=>s+p.valor,0),rec=pdvNum(pdvE().recebido);return din>0&&rec>0?r2(rec-din):null;}
+function pdvVendedores(){return (pdvD()&&pdvD().vendedores)||[];}
+function pdvVendAtual(){const e=pdvE(),vs=pdvVendedores();if(e.vend&&vs.includes(e.vend))return e.vend;
+  const eu=S.lojas&&S.lojas.find(l=>l.code===S.code);return vs.length===1?vs[0]:(vs.length?'':(eu&&eu.papel==='vendedor'?'':'Dono'));}
+function pdvSetVend(v){const e=pdvE();e.vend=v;try{localStorage.setItem('floow-pdv-vend-'+S.code,v);}catch(x){}}
+
+function telaPdv(){
+  const e=pdvE(),d=pdvD();
+  const seg=`<div class="fab-seg">${PDV_ABAS.map(([k,t])=>`<button class="${e.aba===k?'on':''}" onclick="pdvAba('${k}')">${t}</button>`).join('')}</div>`;
+  if(!d)return `<div class="h2">💳 Venda no balcão</div>${seg}<div class="sk" style="height:360px"></div>`;
+  const corpo={vendas:pdvTelaVendas,caixa:pdvTelaCaixa,ajustes:pdvTelaAjustes}[e.aba]||pdvTelaVender;
+  return `<div class="pdv-top"><div class="h2">💳 Venda no balcão</div>${pdvVendSel()}</div>${seg}${corpo()}`;
+}
+function pdvVendSel(){const vs=pdvVendedores(),at=pdvVendAtual();
+  if(!vs.length)return `<button class="link" style="margin-left:auto" onclick="pdvAba('ajustes')">👤 Cadastrar vendedores</button>`;
+  return `<select class="pdv-vend" aria-label="Quem está vendendo" onchange="pdvSetVend(this.value)"><option value="">👤 Quem vende?</option>${vs.map(v=>`<option ${v===at?'selected':''}>${esc(v)}</option>`).join('')}</select>`;}
+function pdvAba(k){const e=pdvE();e.aba=k;render();if(k==='vendas')pdvVendasCarregar();if(k==='caixa')pdvCaixaCarregar();if(k==='vender')pdvFocar();}
+function pdvFocar(){if(DESK())setTimeout(()=>{const i=$('#pdvScan');if(i&&!document.querySelector('.sheet'))i.focus();},60);}
+
+// ── 🛒 vender ──
+function pdvTelaVender(){
+  const e=pdvE(),d=pdvD(),cats=[...new Set(d.produtos.map(p=>p.categoria).filter(Boolean))];
+  const semCaixa=!d.caixa?`<div class="dica" style="background:var(--warn-bg);color:var(--brand);padding:9px 12px;border-radius:12px">💰 O caixa está fechado. Dá para vender, mas <button class="link" onclick="pdvAba('caixa')">abra o caixa</button> para conferir o dinheiro no fim do dia.</div>`:'';
+  return `${semCaixa}<div class="pdv-wrap"><div style="display:flex;flex-direction:column;gap:10px;min-width:0">
+    <div class="pdv-busca"><input class="in" id="pdvScan" autocomplete="off" placeholder="🔍 Buscar pelo nome ou bipar o código" aria-label="Buscar produto ou bipar código de barras" value="${esc(e.busca)}"
+      oninput="pdvE().busca=this.value;pdvPintarGrid()" onkeydown="if(event.key==='Enter'){event.preventDefault();pdvBipe(this.value)}">
+      ${'BarcodeDetector' in window?'<button class="btn" onclick="pdvCamera()" title="Ler o código com a câmera">📷</button>':''}
+      <button class="btn" onclick="pdvAvulso()" title="Produto que não está cadastrado">➕ Avulso</button></div>
+    ${cats.length>1?`<div class="pdv-cats"><span class="chip ${!e.cat?'on':''}" onclick="pdvCat('')">Todos</span>${cats.map(c=>`<span class="chip ${e.cat===c?'on':''}" onclick="pdvCat(${esc(JSON.stringify(c))})">${esc(c)}</span>`).join('')}</div>`:''}
+    <div class="pdv-grid" id="pdvGrid">${pdvGridHTML()}</div></div>
+    ${DESK()?`<div class="pdv-cart" id="pdvCart">${pdvCartHTML()}</div>`:''}</div>
+    ${DESK()?'':`<div style="height:64px"></div><button class="pdv-bar" id="pdvBar" onclick="pdvAbrirCart()">${pdvBarHTML()}</button>`}`;
+}
+function pdvCat(c){pdvE().cat=c;render();}
+function pdvFiltrados(){const e=pdvE(),b=semAcento(e.busca.trim());
+  return pdvD().produtos.filter(p=>(!e.cat||p.categoria===e.cat)&&(!b||semAcento([p.nome,p.sku,p.categoria].join(' ')).includes(b)));}
+function pdvGridHTML(){
+  const ls=pdvFiltrados();
+  if(!ls.length)return `<div class="vazio" style="grid-column:1/-1">${pdvD().produtos.length?'Nenhum produto com esse nome. Bipou um código novo? Aperte Enter para cadastrar.':'A loja ainda não tem produtos. Use o ➕ Avulso.'}</div>`;
+  return ls.slice(0,240).map(p=>{const c=pdvCtrl(p),n=c?fabSoma(p.estoque)-pdvNoCarrinho(p.id):null;
+    return `<button class="pdv-p${c&&n<=0?' sem':''}" onclick="pdvClique('${esc(p.id)}')"><span class="ft" ${p.foto?`style="background-image:url('${esc(p.foto)}')"`:''}>${p.foto?'':'🛍️'}</span>
+      <span class="tx"><b>${esc(p.nome)}</b><span class="pr">${p.preco!=null?brl(p.preco):'sem preço'}</span>${c?`<small class="${n<=3?'low':''}">${n<=0?'sem estoque':n<=3?'⚠️ só '+n:n+' no estoque'}</small>`:''}</span></button>`;}).join('')
+    +(ls.length>240?`<div class="dica" style="grid-column:1/-1">Mostrando 240 de ${ls.length}. Use a busca.</div>`:'');
+}
+function pdvPintarGrid(){const g=$('#pdvGrid');if(g)g.innerHTML=pdvGridHTML();}
+function pdvBarHTML(){const n=pdvE().itens.reduce((s,i)=>s+i.qtd,0);return n?`<span>🛒 ${n} ${n===1?'item':'itens'}</span><span>${brl(pdvTotal())} · Pagar ›</span>`:'<span>🛒 Carrinho vazio</span><span>toque num produto</span>';}
+function pdvPintar(){ // atualiza só o que muda (o campo de bipar não perde o foco)
+  pdvPintarGrid();const c=$('#pdvCart');if(c)c.innerHTML=pdvCartHTML();const b=$('#pdvBar');if(b)b.innerHTML=pdvBarHTML();
+  const s=$('#pdvCartBox');if(s)s.innerHTML=pdvCartHTML(true);
+}
+// variações: cores × tamanhos (só pergunta quando a peça tem mais de uma)
+function pdvVars(p){const cs=fabCores(p).map(c=>typeof c==='string'?c:(c&&c.nome)||''),ts=fabTams(p),o=[];cs.forEach(c=>ts.forEach(t=>o.push([c,t])));
+  if(pdvCtrl(p)){const ks=Object.keys(p.estoque);if(ks.length&&!o.some(([c,t])=>ks.includes(fabK(c,t))))return ks.map(k=>k.split('|'));}
+  return o;}
+function pdvClique(id){const p=pdvProd(id);if(!p)return;const vs=pdvVars(p);if(vs.length<=1){const [c,t]=vs[0]||['',''];pdvAdd(p,c,t);}else pdvEscolherVar(p,(c,t)=>pdvAdd(p,c,t));}
+function pdvAdd(p,cor,tam){
+  const e=pdvE(),k=fabK(cor,tam),a=e.itens.find(i=>i.id===p.id&&fabK(i.cor,i.tam)===k);
+  if(pdvCtrl(p)&&p.estoque[k]!=null){const tem=Number(p.estoque[k])||0;if(pdvNoCarrinho(p.id,k)+1>tem)toast(`⚠️ No estoque só tem ${tem} de ${p.nome}${cor||tam?' ('+[cor,tam].filter(Boolean).join(' ')+')':''}`);}
+  if(a)a.qtd=Math.min(9999,a.qtd+1);else{if(e.itens.length>=80){toast('No máximo 80 produtos por venda');return;}e.itens.push({id:p.id,sku:p.sku||'',nome:p.nome,preco:Number(p.preco)||0,cor:cor||'',tam:tam==='Único'&&!pdvCtrl(p)?'':(tam||''),qtd:1});}
+  if(navigator.vibrate)try{navigator.vibrate(30);}catch(x){}
+  pdvPintar();
+}
+function pdvEscolherVar(p,cb,extra){
+  const el=document.createElement('div');el.className='sheet';el.onclick=ev=>{if(ev.target===el)el.remove();};
+  const vs=pdvVars(p),c=pdvCtrl(p),porCor={};vs.forEach(([co,t])=>{(porCor[co]=porCor[co]||[]).push(t);});
+  el.innerHTML=`<div class="box"><div class="barra"><div class="h2" style="font-size:17px">${esc(p.nome)}</div><button class="btn sm" onclick="this.closest('.sheet').remove()">Fechar</button></div>
+    ${extra||''}${Object.entries(porCor).map(([co,ts])=>`${co?`<div class="flbl">${esc(co)}</div>`:''}<div class="pdv-var">${ts.map(t=>{const k=fabK(co,t),n=c&&p.estoque[k]!=null?(Number(p.estoque[k])||0)-pdvNoCarrinho(p.id,k):null;
+      return `<button class="${n!=null&&n<=0?'z':''}" data-c="${esc(co)}" data-t="${esc(t)}">${esc(t||'Único')}${n!=null?`<small>${n<=0?'sem estoque':n+' no estoque'}</small>`:''}</button>`;}).join('')}</div>`).join('')}</div>`;
+  el.querySelector('.box').addEventListener('click',ev=>{const b=ev.target.closest('button[data-t]');if(!b)return;el.remove();cb(b.dataset.c,b.dataset.t);pdvFocar();});
+  document.body.appendChild(el);
+}
+// 🔫 leitor de código de barras (o leitor USB "digita" o código e aperta Enter)
+function pdvBipe(v){
+  v=String(v||'').trim();if(!v)return;const d=pdvD(),e=pdvE();
+  const limpar=()=>{e.busca='';const i=$('#pdvScan');if(i)i.value='';pdvPintarGrid();};
+  const m=(d.codigos||{})[v];
+  if(m){const p=pdvProd(m.id);if(p){limpar();if(m.chave){const [c,t]=m.chave.split('|');pdvAdd(p,c,t);}else pdvClique(p.id);return;}}
+  const ps=d.produtos.filter(x=>x.sku&&String(x.sku).toLowerCase()===v.toLowerCase());
+  if(ps.length===1){limpar();pdvClique(ps[0].id);return;}
+  const ms=pdvFiltrados();
+  if(ms.length===1){limpar();pdvClique(ms[0].id);return;}
+  if(/^\d{6,}$/.test(v)){limpar();pdvCodigoNovo(v);return;}
+  toast(ms.length?'Toque no produto certo na lista':'Nenhum produto com esse nome');
+}
+function pdvCodigoNovo(cod){ // código que a loja ainda não cadastrou: liga a um produto uma vez só
+  const el=document.createElement('div');el.className='sheet';el.onclick=ev=>{if(ev.target===el)el.remove();};
+  el.innerHTML=`<div class="box"><div class="barra"><div class="h2" style="font-size:17px">Código novo: ${esc(cod)}</div><button class="btn sm" onclick="this.closest('.sheet').remove()">Fechar</button></div>
+    <div class="mut">Esse código ainda não está cadastrado. Toque no produto dele: das próximas vezes, é só bipar.</div>
+    <input class="in" id="pcBusca" style="flex:none" placeholder="🔍 Buscar produto" autocomplete="off"><div id="pcLista" style="display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto"></div></div>`;
+  document.body.appendChild(el);
+  const pintar=()=>{const b=semAcento(el.querySelector('#pcBusca').value);el.querySelector('#pcLista').innerHTML=pdvD().produtos.filter(p=>!b||semAcento(p.nome+' '+(p.sku||'')).includes(b)).slice(0,60)
+    .map(p=>`<button class="btn" style="justify-content:space-between;height:auto;min-height:48px;padding:8px 14px;text-align:left" data-id="${esc(p.id)}"><span>${esc(p.nome)}</span><span class="mut">${p.preco!=null?brl(p.preco):''}</span></button>`).join('')||'<div class="vazio">Nenhum produto.</div>';};
+  el.querySelector('#pcBusca').oninput=pintar;pintar();
+  el.querySelector('#pcLista').onclick=ev=>{const b=ev.target.closest('button[data-id]');if(!b)return;const p=pdvProd(b.dataset.id);if(!p)return;el.remove();
+    const salvar=async(chave)=>{try{const r=await chamar('app_pdv_config',{codigo:cod,produto_id:p.id,chave});pdvD().codigos=r.codigos;toast('✅ Código ligado a '+p.nome);}catch(x){toast(x.message);}
+      if(chave){const [c,t]=chave.split('|');pdvAdd(p,c,t);}else pdvClique(p.id);};
+    if(pdvVars(p).length<=1){const [c,t]=pdvVars(p)[0]||['',''];salvar(fabK(c,t));}
+    else pdvEscolherVar(p,(c,t)=>salvar(fabK(c,t)),'<div class="mut">De qual cor e tamanho é este código?</div>');};
+  setTimeout(()=>{const i=el.querySelector('#pcBusca');if(i)i.focus();},60);
+}
+async function pdvCamera(){ // 📷 Android (Chrome): lê o código pela câmera
+  const el=document.createElement('div');el.className='sheet';
+  el.innerHTML=`<div class="box"><div class="barra"><div class="h2" style="font-size:17px">📷 Aponte para o código</div><button class="btn sm" id="pcFechar">Fechar</button></div>
+    <video id="pcVid" playsinline muted style="width:100%;border-radius:16px;background:#000;max-height:55vh"></video></div>`;
+  document.body.appendChild(el);let fim=false,stream=null;
+  const parar=()=>{fim=true;if(stream)stream.getTracks().forEach(t=>t.stop());el.remove();};
+  el.querySelector('#pcFechar').onclick=parar;
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});const v=el.querySelector('#pcVid');v.srcObject=stream;await v.play();
+    const det=new BarcodeDetector();
+    const loop=async()=>{if(fim)return;try{const r=await det.detect(v);if(r&&r[0]){const c=r[0].rawValue;parar();pdvBipe(c);return;}}catch(x){}setTimeout(loop,250);};loop();}
+  catch(x){parar();toast('Não deu para abrir a câmera');}
+}
+function pdvAvulso(){
+  const el=document.createElement('div');el.className='sheet';el.onclick=ev=>{if(ev.target===el)el.remove();};
+  el.innerHTML=`<div class="box"><div class="barra"><div class="h2" style="font-size:17px">➕ Item avulso</div><button class="btn sm" onclick="this.closest('.sheet').remove()">Fechar</button></div>
+    <div class="mut">Produto que não está cadastrado (não mexe no estoque).</div>
+    <label class="f"><span>Nome</span><input class="in" id="avNome" maxlength="120" placeholder="Ex.: Capinha avulsa"></label>
+    <label class="f"><span>Valor</span><input class="in" id="avVal" inputmode="decimal" placeholder="R$ 0,00" oninput="fmtValor(this)"></label>
+    <button class="btn pri big" id="avOk">Pôr na venda</button></div>`;
+  document.body.appendChild(el);
+  el.querySelector('#avOk').onclick=()=>{const n=el.querySelector('#avNome').value.trim(),v=pdvNum(el.querySelector('#avVal').value);
+    if(!n){toast('Digite o nome');return;}if(!(v>0)){toast('Digite o valor');return;}
+    pdvE().itens.push({id:'',sku:'',nome:n,preco:r2(v),cor:'',tam:'',qtd:1,avulso:true});el.remove();pdvPintar();pdvFocar();};
+  setTimeout(()=>{const i=el.querySelector('#avNome');if(i)i.focus();},60);
+}
+// carrinho + pagamento
+function pdvCartHTML(sheet){
+  const e=pdvE(),its=e.itens;
+  if(!its.length)return `<div class="h2" style="font-size:17px">🛒 Venda</div><div class="vazio" style="padding:22px 6px">Toque num produto ou bipe o código para começar.</div>`;
+  const pg=pdvPags(),t=pdvTotal(),troco=pdvTroco(),erro=pg.some(x=>x.valor<0)?'Os valores dos pagamentos passam do total.':'';
+  return `<div class="pdv-ln"><div class="h2" style="font-size:17px;color:var(--txt)">🛒 Venda</div><button class="link" style="color:var(--bad)" onclick="pdvLimpar()">🗑️ Limpar</button></div>
+    <div>${its.map((i,k)=>`<div class="pdv-it"><span style="min-width:0"><b>${esc(i.nome)}</b><small>${[i.cor,i.tam].filter(Boolean).map(esc).join(' · ')}${i.cor||i.tam?' · ':''}${brl(i.preco)}${i.avulso?' · avulso':''}</small></span>
+      <span class="qt"><button aria-label="Menos" onclick="pdvQtd(${k},-1)">−</button><span style="min-width:22px;text-align:center">${i.qtd}</span><button aria-label="Mais" onclick="pdvQtd(${k},1)">+</button></span><b>${brl(i.qtd*i.preco)}</b></div>`).join('')}</div>
+    <div class="pdv-ln"><span>Subtotal</span><span id="pdvSubV">${brl(pdvSub())}</span></div>
+    <div class="pdv-ln"><span>Desconto <button class="chip" style="height:28px;padding:0 10px;margin-left:4px" onclick="pdvDescTipo()">${e.descPct?'%':'R$'}</button></span>
+      <input class="in" inputmode="decimal" placeholder="${e.descPct?'0 %':'R$ 0,00'}" value="${esc(e.desc)}" oninput="pdvE().desc=this.value;pdvNumeros()"></div>
+    <div class="pdv-tot"><span class="mut">TOTAL</span><b id="pdvTotV">${brl(t)}</b></div>
+    ${e.pags.map((p,i)=>`<div class="pdv-pg"><div class="pdv-fm">${PDV_FORMAS.map(([k,n])=>`<button class="${p.forma===k?'on':''}" onclick="pdvForma(${i},'${k}')">${n}</button>`).join('')}</div>
+      ${e.pags.length>1?`<div class="pdv-ln"><span>Valor ${i===e.pags.length-1?'(o resto)':''}</span>${i<e.pags.length-1?`<input class="in" inputmode="decimal" placeholder="R$ 0,00" value="${esc(p.valor)}" oninput="pdvE().pags[${i}].valor=this.value;pdvNumeros()">`:`<b id="pdvRestV">${brl(pg[i].valor)}</b>`}
+        <button class="link" style="color:var(--bad)" onclick="pdvTirarPag(${i})">✕</button></div>`:''}</div>`).join('')}
+    ${e.pags.length<3?`<button class="link" style="align-self:flex-start" onclick="pdvDividir()">➗ Dividir o pagamento</button>`:''}
+    ${pg.some(x=>x.forma==='dinheiro')?`<div class="pdv-ln"><span>💵 Recebido em dinheiro</span><input class="in" inputmode="decimal" placeholder="R$ 0,00" value="${esc(e.recebido)}" oninput="pdvE().recebido=this.value;pdvNumeros()"></div>
+      <div class="pdv-troco" id="pdvTrocoV" style="${troco==null?'display:none':''}">${troco!=null?(troco>=0?'Troco: '+brl(troco):'⚠️ Faltam '+brl(-troco)):''}</div>`:''}
+    <div class="pdv-erro" id="pdvErroV" style="${erro?'':'display:none'}">${erro}</div>
+    <details${e.cliente||e.whats?' open':''}><summary class="mut" style="cursor:pointer;font-size:13.5px">👤 Cliente (opcional: para mandar o comprovante)</summary>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><input class="in" placeholder="Nome" value="${esc(e.cliente)}" oninput="pdvE().cliente=this.value"><input class="in" inputmode="tel" placeholder="WhatsApp com DDD" value="${esc(e.whats)}" oninput="pdvE().whats=this.value"></div></details>
+    <button class="btn pri big" id="pdvFin" onclick="pdvFinalizar()">✅ Finalizar venda · <span id="pdvFinV">${brl(t)}</span></button>`;
+}
+function pdvNumeros(){ // digitou um valor: atualiza os números sem redesenhar (não perde o foco)
+  const pg=pdvPags(),t=pdvTotal(),tr=pdvTroco(),set=(id,v)=>{const el=$('#'+id);if(el)el.textContent=v;};
+  set('pdvSubV',brl(pdvSub()));set('pdvTotV',brl(t));set('pdvFinV',brl(t));set('pdvRestV',brl(pg[pg.length-1].valor));
+  const te=$('#pdvTrocoV');if(te){te.style.display=tr==null?'none':'';te.textContent=tr==null?'':tr>=0?'Troco: '+brl(tr):'⚠️ Faltam '+brl(-tr);}
+  const er=$('#pdvErroV');if(er){const bad=pg.some(x=>x.valor<0);er.style.display=bad?'':'none';er.textContent=bad?'Os valores dos pagamentos passam do total.':'';}
+  const b=$('#pdvBar');if(b)b.innerHTML=pdvBarHTML();
+}
+function pdvQtd(k,n){const its=pdvE().itens,i=its[k];if(!i)return;if(n>0&&i.id){const p=pdvProd(i.id);if(p){pdvAdd(p,i.cor,i.tam);return;}}i.qtd=Math.min(9999,i.qtd+n);if(i.qtd<1)its.splice(k,1);pdvPintar();}
+function pdvLimpar(){const e=pdvE();if(e.itens.length&&!confirm('Limpar a venda?'))return;Object.assign(e,{itens:[],desc:'',pags:[{forma:e.pags[0].forma,valor:''}],recebido:'',cliente:'',whats:''});pdvPintar();}
+function pdvDescTipo(){const e=pdvE();e.descPct=!e.descPct;e.desc='';pdvPintar();}
+function pdvForma(i,f){pdvE().pags[i].forma=f;pdvPintar();}
+function pdvDividir(){const e=pdvE();if(e.pags.length>=3)return;e.pags.push({forma:e.pags[e.pags.length-1].forma==='pix'?'credito':'pix',valor:''});pdvPintar();}
+function pdvTirarPag(i){const e=pdvE();e.pags.splice(i,1);if(!e.pags.length)e.pags=[{forma:'pix',valor:''}];if(e.pags.length===1)e.pags[0].valor='';pdvPintar();}
+function pdvAbrirCart(){
+  const el=document.createElement('div');el.className='sheet';el.onclick=ev=>{if(ev.target===el)el.remove();};
+  el.innerHTML=`<div class="box" style="max-height:92vh;overflow:auto"><div class="barra"><span></span><button class="btn sm" onclick="this.closest('.sheet').remove()">‹ Produtos</button></div><div id="pdvCartBox" style="display:flex;flex-direction:column;gap:10px">${pdvCartHTML(true)}</div></div>`;
+  document.body.appendChild(el);
+}
+async function pdvFinalizar(){
+  const e=pdvE(),d=pdvD();if(!e.itens.length){toast('A venda está vazia');return;}
+  const pg=pdvPags(),t=pdvTotal(),vend=pdvVendAtual();
+  if(pg.some(x=>x.valor<0)){toast('Os pagamentos passam do total');return;}
+  if(pdvVendedores().length&&!vend){toast('Escolha quem está vendendo (lá em cima)');const s=document.querySelector('.pdv-vend');if(s)s.focus();return;}
+  const tr=pdvTroco();if(tr!=null&&tr<0&&!confirm('O dinheiro recebido é menor que o valor. Finalizar mesmo assim?'))return;
+  const b=$('#pdvFin');if(b)b.disabled=true;
+  try{
+    const r=await chamar('app_pdv_vender',{itens:e.itens.map(i=>({sku:i.sku,nome:i.nome,cor:i.cor,tam:i.tam,qtd:i.qtd,preco:i.preco})),desconto:pdvDesc(),pagamentos:pg.filter(x=>x.valor>0),vendedor:vend,cliente:e.cliente.trim(),whats:e.whats});
+    // o estoque daqui já desconta (sem esperar recarregar)
+    e.itens.forEach(i=>{const p=i.id&&pdvProd(i.id),k=fabK(i.cor,i.tam);if(p&&pdvCtrl(p)&&p.estoque[k]!=null)p.estoque[k]=Math.max(0,(Number(p.estoque[k])||0)-i.qtd);});
+    d.resumo=r.resumo;
+    const rec={id:r.id,itens:e.itens.slice(),total:t,desconto:pdvDesc(),pags:pg.filter(x=>x.valor>0),troco:tr,whats:e.whats.replace(/\D/g,''),cliente:e.cliente.trim(),vend};
+    Object.assign(e,{itens:[],desc:'',pags:[{forma:e.pags[0].forma,valor:''}],recebido:'',cliente:'',whats:''});
+    document.querySelectorAll('.sheet').forEach(x=>x.remove());pdvPintar();pdvRecibo(rec);
+  }catch(x){toast(x.message);if(b)b.disabled=false;}
+}
+function pdvTextoRecibo(r){
+  const agora=new Date().toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+  return `*${S.nome}*\nComprovante da compra nº ${r.id} · ${agora}\n\n`+r.itens.map(i=>`${i.qtd}x ${i.nome}${i.cor||i.tam?' ('+[i.cor,i.tam].filter(Boolean).join(' ')+')':''} · ${brl(i.qtd*i.preco)}`).join('\n')
+    +(r.desconto?`\nDesconto: −${brl(r.desconto)}`:'')+`\n*Total: ${brl(r.total)}*\nPagamento: ${r.pags.map(p=>pdvFormaNome(p.forma).replace(/^\S+\s/,'')+' '+brl(p.valor)).join(' + ')}`
+    +(r.vend&&r.vend!=='Dono'?`\nAtendido por: ${r.vend}`:'')+`\n\nObrigado pela preferência! 💛`;
+}
+function pdvRecibo(r){
+  const el=document.createElement('div');el.className='sheet';el.onclick=ev=>{if(ev.target===el){el.remove();pdvFocar();}};
+  const zap=r.whats.length>=10?'https://wa.me/'+(r.whats.length<=11?'55':'')+r.whats+'?text='+encodeURIComponent(pdvTextoRecibo(r)):'';
+  el.innerHTML=`<div class="box" style="text-align:center"><div style="font-size:44px">✅</div><div class="h2">Venda nº ${r.id} · ${brl(r.total)}</div>
+    ${r.troco!=null&&r.troco>0?`<div class="pdv-troco" style="font-size:18px">Troco: ${brl(r.troco)}</div>`:''}
+    <div class="mut">${r.pags.map(p=>pdvFormaNome(p.forma)+' '+brl(p.valor)).join(' + ')}${r.vend?' · '+esc(r.vend):''}<br>O estoque já baixou (no catálogo também).</div>
+    ${zap?`<a class="btn big" style="background:#25D366;color:#06230f;border-color:#25D366" href="${esc(zap)}" target="_blank" rel="noopener">💬 Mandar comprovante no WhatsApp</a>`
+      :`<button class="btn big" id="rcZap">💬 Mandar comprovante (escolher contato)</button>`}
+    <button class="btn pri big" onclick="this.closest('.sheet').remove();pdvFocar()">🛒 Nova venda</button></div>`;
+  document.body.appendChild(el);
+  const z=el.querySelector('#rcZap');if(z)z.onclick=()=>window.open('https://wa.me/?text='+encodeURIComponent(pdvTextoRecibo(r)),'_blank','noopener');
+}
+
+// ── 🧾 vendas do dia ──
+async function pdvVendasCarregar(){const e=pdvE();st.dados.pdvVendas=null;if(e.aba==='vendas')render();
+  try{const r=await chamar('app_pdv_vendas',{data:e.dia});st.dados.pdvVendas=r.vendas;}catch(x){toast(x.message);st.dados.pdvVendas=[];}if(st.aba==='pdv'&&e.aba==='vendas')render();}
+function pdvTelaVendas(){
+  const e=pdvE(),vs=st.dados.pdvVendas,tot=(vs||[]).reduce((s,v)=>s+(Number(v.valor)||0),0);
+  return `<div class="pdv-ln"><input class="in" type="date" style="max-width:190px" value="${esc(e.dia)}" max="${hoje()}" onchange="pdvE().dia=this.value;pdvVendasCarregar()">
+      ${vs?`<span><b style="color:var(--txt)">${vs.length}</b> venda${vs.length===1?'':'s'} · <b style="color:var(--brand)">${brl(tot)}</b></span>`:''}</div>
+    ${!vs?'<div class="sk" style="height:200px"></div>':vs.length?`<div class="lista">${vs.map(v=>{const h=new Date(v.criado_em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+      const its=(v.itens||[]).map(i=>`${i.qtd}x ${i.nome}`).join(', ');
+      return `<div style="padding:12px 16px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:flex-start">
+        <div style="flex:1;min-width:0"><div><b>nº ${v.id}</b> · ${h}${v.vendedor?` · 👤 ${esc(v.vendedor)}`:''}${v.cliente&&v.cliente!=='Cliente do balcão'?` · ${esc(v.cliente)}`:''}</div>
+          <div class="mut" style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(its)}</div>
+          <div class="mut" style="font-size:12.5px">${(v.pagamentos||[]).map(p=>pdvFormaNome(p.forma)+' '+brl(p.valor)).join(' + ')}${Number(v.desconto)?' · desconto '+brl(v.desconto):''}</div></div>
+        <div style="text-align:right"><b>${brl(v.valor)}</b>${Date.now()-new Date(v.criado_em).getTime()<24*3600e3?`<br><button class="link" style="color:var(--bad);font-size:13px" onclick="pdvCancelar(${v.id})">Cancelar</button>`:''}</div></div>`;}).join('')}</div>`
+      :'<div class="vazio">Nenhuma venda no balcão neste dia.</div>'}`;
+}
+async function pdvCancelar(id){
+  if(!confirm('Cancelar a venda nº '+id+'? As peças voltam para o estoque.'))return;
+  try{await chamar('app_venda_apagar',{id});toast('Venda cancelada · estoque devolvido');st.dados.pdv=(await chamar('app_pdv'));pdvVendasCarregar();}catch(x){toast(x.message);}
+}
+
+// ── 💰 caixa ──
+async function pdvCaixaCarregar(){try{const r=await chamar('app_pdv_caixa',{});const d=pdvD();if(d){d.caixa=r.caixa;d.resumo=r.resumo;}st.dados.pdvCaixas=r.historico||[];}catch(x){toast(x.message);}if(st.aba==='pdv'&&pdvE().aba==='caixa')render();}
+function pdvTelaCaixa(){
+  const d=pdvD(),cx=d.caixa,r=d.resumo||{},e=pdvE();
+  const vend=Object.entries(r.por_vendedor||{}).sort((a,b)=>b[1].valor-a[1].valor),maxV=vend.length?vend[0][1].valor||1:1;
+  const kp=`<div class="pdv-kp"><div><b>${brl(r.balcao)}</b><span>vendido no balcão hoje</span></div><div><b>${brl(r.online)}</b><span>vendido no online hoje</span></div>
+    <div><b>${r.balcao_n||0}</b><span>vendas no balcão</span></div><div><b>${brl(r.balcao_n?r.balcao/r.balcao_n:0)}</b><span>ticket médio</span></div></div>`;
+  const porV=vend.length?`<div class="card"><span class="lbl">Por vendedor</span>${vend.map(([n,x])=>`<div><div class="pdv-ln" style="color:var(--txt)"><span>👤 ${esc(n)} · ${x.n} venda${x.n===1?'':'s'}</span><b>${brl(x.valor)}</b></div><div class="pdv-bar2"><i style="width:${Math.max(4,Math.round(x.valor/maxV*100))}%"></i></div></div>`).join('')}</div>`:'';
+  const porF=`<div class="card"><span class="lbl">Por forma de pagamento</span>${PDV_FORMAS.concat([['outro','Outro']]).filter(([k])=>(r.por_forma||{})[k]).map(([k,n])=>`<div class="pdv-ln" style="color:var(--txt)"><span>${n}</span><b>${brl(r.por_forma[k])}</b></div>`).join('')||'<div class="mut">Nenhuma venda ainda.</div>'}</div>`;
+  const hist=(st.dados.pdvCaixas||[]).length?`<div class="card"><span class="lbl">Caixas anteriores</span>${st.dados.pdvCaixas.slice(0,10).map(c=>{const dif=r2((Number(c.contado)||0)-(Number(c.esperado)||0));
+    return `<div class="pdv-ln" style="color:var(--txt)"><span>${new Date(c.aberto_em).toLocaleDateString('pt-BR')} · ${brl((c.resumo&&c.resumo.balcao)||0)}</span><span class="pill ${Math.abs(dif)<.01?'p-ok':'p-bad'}">${Math.abs(dif)<.01?'✅ bateu':(dif>0?'sobrou ':'faltou ')+brl(Math.abs(dif))}</span></div>`;}).join('')}</div>`:'';
+  if(!cx)return `<div class="card" style="text-align:center;gap:12px"><div style="font-size:38px">💰</div><div class="h2" style="font-size:18px">O caixa está fechado</div>
+      <div class="mut">Abra o caixa no começo do dia. No fim do dia, o app mostra quanto dinheiro deveria ter na gaveta.</div>
+      <label class="f" style="text-align:left"><span>Troco que já está na gaveta</span><input class="in" id="cxFundo" inputmode="decimal" placeholder="R$ 0,00" oninput="fmtValor(this)"></label>
+      <button class="btn pri big" onclick="pdvCaixaAbrir()">🔓 Abrir caixa</button></div>${kp}${porV}${porF}${hist}`;
+  const dif=e.contado!=null&&e.contado!==''?r2(pdvNum(e.contado)-(r.esperado||0)):null;
+  return `<div class="pdv-ln"><span class="pill p-ok">🔓 Caixa aberto · ${new Date(cx.aberto_em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</span><button class="link" onclick="pdvCaixaCarregar()">↻ Atualizar</button></div>
+    ${kp}${porV}${porF}
+    <div class="card"><span class="lbl">Fechar o caixa</span>
+      <div class="pdv-ln" style="color:var(--txt)"><span>Troco do começo</span><b>${brl(cx.fundo)}</b></div>
+      <div class="pdv-ln" style="color:var(--txt)"><span>+ Vendas em dinheiro</span><b>${brl(r.dinheiro_caixa)}</b></div>
+      <div class="pdv-ln" style="color:var(--txt)"><span>= Deveria ter na gaveta</span><b style="color:var(--brand);font-size:18px">${brl(r.esperado)}</b></div>
+      <label class="f"><span>Quanto tem na gaveta (conte o dinheiro)</span><input class="in" id="cxCont" inputmode="decimal" placeholder="R$ 0,00" value="${esc(e.contado||'')}" oninput="fmtValor(this);pdvE().contado=this.value;pdvCxDif()"></label>
+      <div id="cxDif">${pdvCxDifHTML(dif)}</div>
+      <input class="in" id="cxObs" maxlength="300" placeholder="Observação (opcional)">
+      <button class="btn pri big" onclick="pdvCaixaFechar()">🔒 Fechar caixa</button></div>${hist}`;
+}
+function pdvCxDifHTML(dif){return dif==null?'':Math.abs(dif)<.01?'<div class="pdv-troco">✅ Bateu certinho</div>':`<div class="pdv-erro">${dif>0?'Sobrou':'Faltou'} ${brl(Math.abs(dif))}</div>`;}
+function pdvCxDif(){const e=pdvE(),r=pdvD().resumo||{},el=$('#cxDif');if(el)el.innerHTML=pdvCxDifHTML(e.contado?r2(pdvNum(e.contado)-(r.esperado||0)):null);}
+async function pdvCaixaAbrir(){try{const r=await chamar('app_pdv_caixa',{op:'abrir',fundo:pdvNum(($('#cxFundo')||{}).value)});const d=pdvD();d.caixa=r.caixa;d.resumo=r.resumo;toast('🔓 Caixa aberto');render();}catch(x){toast(x.message);}}
+async function pdvCaixaFechar(){
+  const e=pdvE();if(!e.contado){toast('Conte o dinheiro da gaveta e digite o valor');const i=$('#cxCont');if(i)i.focus();return;}
+  if(!confirm('Fechar o caixa agora?'))return;
+  try{const r=await chamar('app_pdv_caixa',{op:'fechar',contado:pdvNum(e.contado),obs:($('#cxObs')||{}).value||''});const d=pdvD();d.caixa=null;d.resumo=r.resumo;e.contado='';
+    const c=r.caixa,rs=r.resumo,dif=r2((Number(c.contado)||0)-(Number(c.esperado)||0));
+    const txt=`*${S.nome}* · Fechamento do caixa ${new Date().toLocaleDateString('pt-BR')}\n\nBalcão: ${brl(rs.balcao)} (${rs.balcao_n} vendas)\nOnline: ${brl(rs.online)}\n\n`
+      +Object.entries(rs.por_forma||{}).map(([k,v])=>`${pdvFormaNome(k).replace(/^\S+\s/,'')}: ${brl(v)}`).join('\n')
+      +(Object.keys(rs.por_vendedor||{}).length?'\n\n'+Object.entries(rs.por_vendedor).map(([n,x])=>`👤 ${n}: ${brl(x.valor)} (${x.n})`).join('\n'):'')
+      +`\n\nGaveta: deveria ter ${brl(c.esperado)}, tinha ${brl(c.contado)} → ${Math.abs(dif)<.01?'✅ bateu':(dif>0?'sobrou ':'faltou ')+brl(Math.abs(dif))}`;
+    pdvCaixaCarregar();
+    const el=document.createElement('div');el.className='sheet';el.onclick=ev=>{if(ev.target===el)el.remove();};
+    el.innerHTML=`<div class="box" style="text-align:center"><div style="font-size:40px">🔒</div><div class="h2">Caixa fechado</div>${pdvCxDifHTML(dif)}
+      <pre style="white-space:pre-wrap;text-align:left;font:inherit;font-size:13.5px;background:var(--card2);padding:12px;border-radius:12px;margin:0">${esc(txt.replace(/\*/g,''))}</pre>
+      <button class="btn big" id="cxZap">💬 Mandar resumo no WhatsApp</button><button class="btn pri big" onclick="this.closest('.sheet').remove()">Pronto</button></div>`;
+    document.body.appendChild(el);el.querySelector('#cxZap').onclick=()=>window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank','noopener');
+  }catch(x){toast(x.message);}
+}
+
+// ── ⚙️ vendedores e códigos ──
+function pdvTelaAjustes(){
+  const d=pdvD(),vs=pdvVendedores(),cods=Object.entries(d.codigos||{});
+  return `<div class="card"><span class="lbl">👤 Quem vende no balcão</span>
+      <div class="mut" style="font-size:13.5px">Cada venda fica no nome de quem vendeu (dá para ver no caixa e calcular comissão). Se só o dono vende, pode deixar vazio.</div>
+      ${vs.map((v,i)=>`<div class="pdv-ln" style="color:var(--txt)"><span>👤 ${esc(v)}</span><button class="link" style="color:var(--bad)" onclick="pdvVendTirar(${i})">Tirar</button></div>`).join('')}
+      <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px"><input class="in" id="vdNovo" maxlength="60" placeholder="Nome (ex.: Carla)" onkeydown="if(event.key==='Enter')pdvVendAdd()"><button class="btn" style="height:52px" onclick="pdvVendAdd()">Adicionar</button></div></div>
+    <div class="card"><span class="lbl">🔫 Códigos de barras</span>
+      <div class="mut" style="font-size:13.5px">Funciona com leitor de código de barras USB ou bluetooth (é só bipar com o campo de busca aberto)${'BarcodeDetector' in window?' e com a câmera deste aparelho (📷)':''}. Bipou um código que o app não conhece? Ele pergunta de qual produto é, uma vez só.</div>
+      ${cods.length?cods.slice(0,200).map(([c,m])=>{const p=pdvProd(m.id);return `<div class="pdv-ln" style="color:var(--txt)"><span><b>${esc(c)}</b> · ${p?esc(p.nome):'peça removida'}${m.chave&&m.chave!=='|'?' · '+esc(m.chave.split('|').filter(Boolean).join(' ')):''}</span><button class="link" style="color:var(--bad)" onclick="pdvCodTirar(${esc(JSON.stringify(c))})">Tirar</button></div>`;}).join('')
+        :'<div class="mut">Nenhum código cadastrado ainda. Se a peça já tem o código no campo SKU, ela é achada sozinha.</div>'}</div>`;
+}
+async function pdvVendSalvar(vs){try{const r=await chamar('app_pdv_config',{vendedores:vs});pdvD().vendedores=r.vendedores;render();}catch(x){toast(x.message);}}
+function pdvVendAdd(){const i=$('#vdNovo'),n=(i&&i.value||'').trim();if(!n){toast('Digite o nome');return;}const vs=pdvVendedores();if(vs.includes(n)){toast('Já está na lista');return;}pdvVendSalvar([...vs,n]);}
+function pdvVendTirar(i){const vs=pdvVendedores().slice();if(!confirm('Tirar '+vs[i]+' da lista? As vendas dela continuam registradas.'))return;vs.splice(i,1);pdvVendSalvar(vs);}
+async function pdvCodTirar(c){if(!confirm('Tirar o código '+c+'?'))return;try{const r=await chamar('app_pdv_config',{codigo:c,produto_id:null});pdvD().codigos=r.codigos;render();}catch(x){toast(x.message);}}
+
 // 🏭 FÁBRICA (27/11/2026): estoque do fabricante. Abinhas 📦 Estoque · 🧵 Produção · 🔥 Produzir.
 // O servidor guarda o estoque por "Cor|Tam" em cada peça; pedido novo reserva, "Virou venda" desconta,
 // "Não fechou" devolve, zerou → esgota no catálogo sozinho. Peça só entra no controle depois da 1ª contagem.
@@ -1777,7 +2136,7 @@ function render(){
   if(st.aba==='compartilhar'){const link=linkCatalogo();st.__msgs=[`Olá! 😍 Conheça a coleção da ${S.nome} no atacado: escolha as peças, monte seu pedido e mande direto no nosso WhatsApp 👉 ${link}`,`Chegou novidade na ${S.nome}! 🔥 Veja as peças novas e garanta as suas antes de esgotar: ${link}`,`🛍️ Catálogo atacado · pedido pelo WhatsApp 👇\n${link}`];}
   const TELAS={inicio:telaInicio,pedidos:telaPedidos,vender:telaVender,produtos:telaProdutos,mais:telaMais,projeto:telaProjeto,excursoes:telaExcursoes,
     playbook:()=>'<div class="h2">Playbook de vendas</div>'+telaPlaybook(),clientes:telaClientes,relatorios:telaRelatorios,
-    historico:()=>'<div class="h2">Vendas registradas</div>'+telaHistorico(),config:telaConfig,compartilhar:telaCompartilhar,dados:telaDados,info:telaInfo,fabrica:telaFabrica,suporte:telaSuporte};
+    historico:()=>'<div class="h2">Vendas registradas</div>'+telaHistorico(),config:telaConfig,compartilhar:telaCompartilhar,dados:telaDados,info:telaInfo,fabrica:telaFabrica,suporte:telaSuporte,pdv:telaPdv};
   if(!TELAS[st.aba])st.aba='inicio';
   const volta=SOB_MAIS.includes(st.aba)?voltar():'';
   const tela=volta+TELAS[st.aba]();
@@ -1785,12 +2144,12 @@ function render(){
   const bt=(k,t,bd)=>`<button class="${abaNav===k?'on':''}" data-tour="tab-${k}" onclick="ir('${k}')">${svg(ICON[k])}${t}${bd?`<span class="bd">${bd}</span>`:''}</button>`;
   a.innerHTML=`<header class="top"><div class="logo">${S.logo?`<img src="${esc(S.logo)}" alt="">`:esc(ini)}</div><div class="n"><small>${saud()} 👋</small><b>${esc(S.nome)}</b></div>
       <a class="visitar" href="${esc(linkCatalogo())}" target="_blank" rel="noopener" title="Abrir o seu catálogo">${svg('<path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M9 20v-6h6v6"/>',17)}Visitar loja</a></header>
-    <main class="${['fabrica','pedidos','clientes','inicio'].includes(st.aba)?'wide':''}">${tela}</main>
+    <main class="${['fabrica','pedidos','clientes','inicio','pdv'].includes(st.aba)?'wide':''}">${tela}</main>
     <nav class="tab" aria-label="Menu"><div class="in2"><div class="dk side-h"><img class="side-logo" src="${LOGO_APP}" alt="FLOOW APP"></div><div class="dk side-loja"><div class="logo">${S.logo?`<img src="${esc(S.logo)}" alt="">`:esc(ini)}</div><div class="sl-tx"><b>${esc(S.nome)}</b><a href="${esc(linkCatalogo())}" target="_blank" rel="noopener">Visitar loja ↗</a></div></div>
       ${bt('inicio','Início')}${bt('pedidos','Pedidos',novos)}
       <button class="mais-btn${st.aba==='vender'?' on':''}" data-tour="vender" onclick="ir('vender')" aria-label="Registrar venda" title="Registrar venda">${svg('<path d="M12 5v14M5 12h14"/>',30)}<span class="dk">Registrar venda</span></button>
       ${bt('produtos','Site')}${bt('fabrica','Fábrica')}${bt('mais','Mais',nProj)}
-      <div class="dk side-sec">Atalhos</div>${[['clientes','💬','Chamar de volta'],['relatorios','📊','Relatórios'],['historico','🧾','Vendas'],['excursoes','🚌','Excursões'],['playbook','📖','Playbook'],['projeto','📅','Seu projeto'],['dados','🏪','Dados da loja']].map(([k,e,t])=>`<button class="dk side-at${st.aba===k?' on':''}" onclick="ir('${k}')"><span>${e}</span>${t}</button>`).join('')}</div></nav>`;
+      <div class="dk side-sec">Atalhos</div>${[['pdv','💳','Venda no balcão'],['clientes','💬','Chamar de volta'],['relatorios','📊','Relatórios'],['historico','🧾','Vendas'],['excursoes','🚌','Excursões'],['playbook','📖','Playbook'],['projeto','📅','Seu projeto'],['dados','🏪','Dados da loja']].map(([k,e,t])=>`<button class="dk side-at${st.aba===k?' on':''}" onclick="ir('${k}')"><span>${e}</span>${t}</button>`).join('')}</div></nav>`;
 }
 function saud(){const h=new Date().getHours();return h<12?'Bom dia':h<18?'Boa tarde':'Boa noite';}
 
